@@ -135,7 +135,7 @@ Kurzívou jsou karty, které se teprve odemykají. Aby šel styl opravdu složit
 | **Kyselá královna** | 180 | 1,5 | 36 s | Plive na hradbu z dálky a jen pomalu se plazí blíž, obránkyň si nevšímá |
 | **Slizí dvojče** | 150 | 5 | 36 s | Když druhé padne, pohybuje se i útočí dvakrát rychleji |
 
-S každou další vlnou mají slizy o 20 % základních životů a útoku víc. Stejně sílí i léčení Šamanky, hrnec ubírá pořád stejně.
+S každou další vlnou mají slizy o 21 % základních životů a útoku víc. Stejně sílí i léčení Šamanky, hrnec ubírá pořád stejně.
 
 | Vlna | Klidnější cesta | Těžší cesta |
 |---|---|---|
@@ -169,6 +169,12 @@ Hltoun s plným břichem a Šamanka zůstávají vzadu, dokud na jejich straně 
 Ve 4. a 7. vlně se losuje miniboss. Na Velký sliz stačí vydržet a střílet, na Sliz v hrnci jsou potřeba silné rány nebo vylepšené obránkyně.
 
 U těchto čtyř druhů je v předpovědi vlny i při volbě cesty napsané, co umí. U ostatních se popis ukáže po najetí myší. Že na každý platí něco jiného, hlídá test.
+
+### Loužičky
+
+Z rozpláclého slizu zbude na 8 s loužička, tím větší, čím větší byl sliz. Ostatní slizy v ní lezou i útočí o 30 % pomaleji. Skokani ji přeskočí. Víc loužiček se nesčítá a se Smetanou platí jen ta, která je silnější.
+
+Vyplatí se tak rozplácnout první slizy dřív, než k hradbě dorazí ostatní. Loužičky se schválně nedají sbírat, protože klikat na ně uprostřed boje by bylo jen o rychlosti.
 
 ### Finální bossové
 
@@ -338,7 +344,7 @@ Obtížnost měří automatický hráč přímo na pravidlech hry. Čísla jsou 
 | K tomu Starostka, vylepšování a cesty podle síly obrany | 81 % |
 | Totéž, ale pomaleji (karta za 4 s) | 72 % |
 
-Proti verzi 0.7.0 jsou čísla vyšší hlavně proto, že bot od té doby líp vybírá karty. Nové slizy s ním obtížnost skoro nezměnily: na 1. stupni vyhrává 81 % místo 80 %, na 5. stupni 60 % místo 58 %.
+Proti verzi 0.7.0 jsou čísla vyšší hlavně proto, že bot od té doby líp vybírá karty. Nové slizy s ním obtížnost skoro nezměnily: na 1. stupni vyhrává 81 % místo 80 %, na 5. stupni 60 % místo 58 %. Čísla v tabulkách jsou z verze 0.8.0, loužičky a o něco rychlejší růst slizů z verze 0.9.0 v nich ještě nejsou.
 
 Volba cesty má vliv. Tentýž hráč vyhraje 75 % her, když volí vždy klidnější cestu, 72 % s vždy těžší a 81 %, když se rozhoduje podle síly obrany. Vyplácí se tedy riskovat jen tehdy, když na to obrana stačí.
 
@@ -371,9 +377,8 @@ Bot nepřesouvá obránkyně, nevolá vlny dřív a neodstraňuje karty. Nepozn�
 
 ## 10. Nápady na později
 
-- **Slizové loužičky:** poražený sliz nechá na zemi louži, která zpomaluje, nebo se dá sebrat jako surovina.
 - **Devět životů:** každá kočko-holka má jméno a po boji se vrací zkušenější.
-- **Další vůdkyně:** alchymistka (pracuje se slizem).
+- **Další vůdkyně:** alchymistka, která by uměla využít loužičky.
 
 ## 11. Co je z Ratropolis a co je moje
 

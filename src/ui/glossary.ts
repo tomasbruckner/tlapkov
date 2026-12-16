@@ -111,6 +111,7 @@ export function glossary(stars: number, click: () => void, start: Tab = 'units')
     else if (tab === 'slimes') {
       body.replaceChildren(
         el('p', '', tr('Slizy každou vlnu sílí. Na vyšších stupních obtížnosti jsou ještě o něco silnější.')),
+        el('p', '', tr('Z rozpláclého slizu zbude na {0} s loužička. Ostatní slizy v ní lezou i útočí o {1} % pomaleji.', RULES.puddleSeconds, Math.round((1 - RULES.puddleSlow) * 100))),
         ...(Object.keys(ENEMIES) as EnemyKey[]).map(slimeEntry),
       );
     } else if (tab === 'cards') {

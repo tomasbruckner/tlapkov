@@ -85,6 +85,9 @@ export interface Building {
 /** Jedna z cest na rozcestí. Těžší má odměnu navíc. */
 export interface Path { wave: WaveDef; reward: RewardKey | null }
 
+/** Loužička po rozpláclém slizu. Zpomaluje slizy, které jsou v ní. */
+export interface Puddle { side: Side; d: number; r: number; left: number; key: EnemyKey }
+
 export type Choice =
   | { kind: 'card'; wave: number; options: CardKey[]; up: boolean }
   | { kind: 'path'; wave: number; options: Path[] } // wave = číslo vlny, o které se rozhoduje
@@ -152,6 +155,7 @@ export class Game {
   discard: Card[] = [];
 
   walls: [Wall[], Wall[]];
+  puddles: Puddle[] = [];
   cream: [number, number] = [0, 0]; // zbývající sekundy smetany vlevo a vpravo
   units: Unit[] = [];
   enemies: Enemy[] = [];
@@ -840,6 +844,8 @@ export class Game {
     this.leaderTimer = Math.max(0, this.leaderTimer - dt);
     for (const w of this.walls.flat()) w.meow = Math.max(0, w.meow - dt);
     for (const s of [0, 1] as const) this.cream[s] = Math.max(0, this.cream[s] - dt);
+    for (const p of this.puddles) p.left -= dt;
+    if (this.puddles.some((p) => p.left <= 0)) this.puddles = this.puddles.filter((p) => p.left > 0);
 
     this.taxTimer -= dt;
     if (this.taxTimer <= 0) {
@@ -973,7 +979,7 @@ export class Game {
   private stepEnemies(dt: number): void {
     for (const e of [...this.enemies]) {
       const def = ENEMIES[e.key];
-      const pace = (this.cream[e.side] > 0 ? RULES.creamSlow : 1) * (this.enraged(e) ? TWIN_RAGE : 1);
+      const pace = this.slowed(e) * (this.enraged(e) ? TWIN_RAGE : 1);
       if (def.heals) this.mend(e, def.heals * e.mul, dt);
       if (def.spawns && e.d < GEO.spawn - 100) {
         e.spawnCd -= dt;
@@ -1077,6 +1083,16 @@ export class Game {
     if (freed) this.reslot();
   }
 
+  /** Loužička, ve které sliz vězí. Skokani je přeskočí. */
+  puddleAt(e: Enemy): Puddle | undefined {
+    return ENEMIES[e.key].jumps ? undefined : this.puddles.find((p) => p.side === e.side && Math.abs(p.d - e.d) <= p.r);
+  }
+
+  /** Smetana a loužička se nesčítají, platí ta silnější. */
+  private slowed(e: Enemy): number {
+    return this.cream[e.side] > 0 ? RULES.creamSlow : this.puddleAt(e) ? RULES.puddleSlow : 1;
+  }
+
   private dropWall(wall: Wall): void {
     wall.hp = 0;
     wall.up = false;
@@ -1163,6 +1179,7 @@ export class Game {
     for (const e of dead) {
       this.stats.splats++;
       this.emit({ k: 'splat', x: enemyX(e), key: e.key });
+      this.puddles.push({ side: e.side, d: e.d, r: ENEMIES[e.key].radius * RULES.puddleSize, left: RULES.puddleSeconds, key: e.key });
       const twin = ENEMIES[e.key].twin && this.enemies.find((o) => o.key === e.key);
       if (twin) this.emit({ k: 'rage', x: enemyX(twin), key: e.key });
       if (ENEMIES[e.key].splits) {

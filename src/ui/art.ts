@@ -496,6 +496,43 @@ export interface SlimePose {
 }
 
 /** Dívá se doleva (k městu na pravé straně); pro levou stranu se zrcadlí. */
+/** Loužička po rozpláclém slizu. Na konci se scvrkne, aby bylo vidět, že přestává platit. */
+export function drawPuddle(c: Ctx, key: EnemyKey, r: number, left: number, t: number): void {
+  const [light, mid, dark] = SLIME[key];
+  const k = Math.min(1, 0.35 + left * 0.4);
+  const w = r * 1.15 * k;
+  const h = Math.max(5, r * 0.22) * k;
+  c.save();
+  c.lineJoin = 'round';
+  c.globalAlpha = 0.9 * Math.min(1, left);
+  shape(c, mid, () => {
+    c.moveTo(-w, 0);
+    c.bezierCurveTo(-w * 0.95, -h * 1.1, -w * 0.4, -h * 0.75, -w * 0.1, -h);
+    c.bezierCurveTo(w * 0.35, -h * 1.3, w * 0.9, -h * 0.9, w, 0);
+    c.bezierCurveTo(w * 0.85, h * 1.1, w * 0.3, h * 0.7, 0, h);
+    c.bezierCurveTo(-w * 0.4, h * 1.2, -w * 0.9, h, -w, 0);
+  }, 2);
+  shape(c, light, ellipse(c, -w * 0.35, -h * 0.35, w * 0.28, h * 0.22), 0);
+  const p = (t * 0.7 + r) % 1;
+  shape(c, light, ellipse(c, w * 0.35, -h * 0.1 - p * 5, 2.6 * (1 - p) + 0.8), 0);
+  shape(c, dark, ellipse(c, w * 0.6, h * 0.25, w * 0.12, h * 0.18), 0);
+  c.restore();
+}
+
+/** Lepkavý okraj přes spodek slizu, který v loužičce vězí. */
+export function drawStuck(c: Ctx, key: EnemyKey, r: number): void {
+  const [light, mid] = SLIME[key];
+  c.save();
+  c.globalAlpha = 0.9;
+  shape(c, mid, () => {
+    c.moveTo(-r * 1.15, 3);
+    for (let i = 0; i < 4; i++) c.quadraticCurveTo(r * (-1.15 + i * 0.575 + 0.29), -9 - (i % 2) * 5, r * (-1.15 + (i + 1) * 0.575), 1);
+    c.quadraticCurveTo(0, 13, -r * 1.15, 3);
+  }, 2);
+  shape(c, light, ellipse(c, -r * 0.5, 2, r * 0.22, 1.8), 0);
+  c.restore();
+}
+
 export function drawSlime(c: Ctx, key: EnemyKey, pose: SlimePose): void {
   const r = ENEMIES[key].radius;
   const [light, mid, dark] = SLIME[key];

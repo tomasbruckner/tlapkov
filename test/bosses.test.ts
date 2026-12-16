@@ -119,7 +119,7 @@ test('osiřelé dvojče zuří a ohlásí to', () => {
 
 test('každý boss chce jinou přípravu', () => {
   const front = (g: Game) => { for (const s of [0, 1] as const) army(g, s, ['sermirka', 4], ['stitonoska', 2]); };
-  const back = (g: Game) => { for (const s of [0, 1] as const) army(g, s, ['lucistnice', 4], ['bomberka', 2]); };
+  const back = (g: Game) => { for (const s of [0, 1] as const) army(g, s, ['lucistnice', 5], ['bomberka', 2]); };
   const oneSided = (g: Game) => {
     army(g, 0, ['drapalka', 2], ['lucistnice', 2]);
     army(g, 1, ['sermirka', 4], ['stitonoska', 2], ['lucistnice', 4], ['bomberka', 1]);
