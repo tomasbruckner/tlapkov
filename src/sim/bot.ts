@@ -1,7 +1,7 @@
 // Jednoduchý automatický hráč pro ověřování obtížnosti.
 import { ADVISORS, CARDS, RULES, UNITS, isUnit } from './data.ts';
 import type { CardKey, Side, StyleKey } from './data.ts';
-import { EVENTS } from './encounters.ts';
+import { EVENTS } from './events.ts';
 import type { Card, Game, Target } from './game.ts';
 
 export interface BotStyle {

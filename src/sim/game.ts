@@ -3,10 +3,10 @@ import {
   LEADERS, LOANS, RULES, SPIT_CREEP, STYLE_KEYS, TWIN_RAGE, UNITS, UNLOCKS, isUnit, modsFor,
 } from './data.ts';
 import type { AdvisorKey, BossKey, CardKey, EnemyKey, LeaderKey, Mods, Side, StyleKey, UnitKey, UnlockKey } from './data.ts';
-import {
-  EVENTS, EVENT_KEYS, REWARD_GOLD, REWARD_HOME, REWARD_KEYS, STAGES, WAVE_COUNT,
-} from './encounters.ts';
-import type { Effect, EventKey, RewardKey, WaveDef } from './encounters.ts';
+import { REWARD_GOLD, REWARD_HOME, REWARD_KEYS, STAGES, WAVE_COUNT } from './encounters.ts';
+import type { RewardKey, WaveDef } from './encounters.ts';
+import { DRAWN_EVENTS, EVENTS, hasSequel } from './events.ts';
+import type { Effect, EventKey } from './events.ts';
 import { tr } from '../i18n.ts';
 import { Rng } from './rng.ts';
 
@@ -189,6 +189,7 @@ export class Game {
   private route: Path[] = []; // co opravdu přijde
   private forks = new Map<number, Path[]>(); // číslo vlny → cesty na výběr
   private omens: EventKey[];
+  private returns: EventKey[] = []; // pokračování, která přijdou místo vylosovaných událostí
   private nextId = 1;
 
   constructor(seed: number, setup: Setup = BASE_SETUP) {
@@ -197,7 +198,7 @@ export class Game {
     this.mods = modsFor(setup.level);
     this.rng = new Rng(seed);
     this.fate = new Rng(seed ^ 0x5f3759df);
-    this.omens = this.fate.shuffle([...EVENT_KEYS]);
+    this.omens = this.fate.shuffle([...DRAWN_EVENTS]);
     STAGES.forEach((s, i) => {
       if ('fixed' in s) {
         this.route.push({ wave: s.fixed, reward: null });
@@ -287,7 +288,7 @@ export class Game {
     const { choice: c } = this;
     const cards = [...this.allCards(), ...this.hand, ...this.buildings].map((x) => x.key);
     const advisors = [...this.advisors];
-    const omens = [...this.omens];
+    const omens = [...this.omens, ...this.returns];
     if (c?.kind === 'card') cards.push(...c.options);
     if (c?.kind === 'shop') cards.push(...c.options.map((o) => o.key));
     if (c?.kind === 'advisor') advisors.push(...c.options);
@@ -375,6 +376,9 @@ export class Game {
 
   /** Vlna, která přijde příště. */
   get nextWave(): WaveDef | undefined { return this.route[this.wave]?.wave; }
+
+  /** Po které vlně přijde další událost. Po poslední události už nic. */
+  get nextEventWave(): number | undefined { return AFTER_WAVE.event.find((w) => w > this.cleared); }
 
   /** Který boss přijde v poslední vlně. */
   get boss(): BossKey {
@@ -826,18 +830,22 @@ export class Game {
         if (wall) this.recruit(e.key, 1, false, wall);
         break;
       }
+      case 'hall': this.hall = Math.max(1, Math.min(RULES.hallHp, this.hall + e.n)); break;
       case 'slimes': {
+        const kind = e.key ?? 'zeleny';
         const next = this.route[this.wave];
         if (!next) break;
         const more = (g: WaveDef['left']): WaveDef['left'] => {
-          const had = g.find(([k]) => k === 'zeleny')?.[1] ?? 0;
-          return [...g.filter(([k]) => k !== 'zeleny'), ['zeleny', had + e.n]];
+          const had = g.find(([k]) => k === kind)?.[1] ?? 0;
+          return [...g.filter(([k]) => k !== kind), [kind, had + e.n]];
         };
         const { name, left, right } = next.wave;
         this.route[this.wave] = { ...next, wave: { name, left: more(left), right: more(right) } };
         break;
       }
-      case 'improve': this.pending.unshift({ kind: 'improve', wave: this.cleared }); break;
+      case 'improve':
+      case 'shop': this.pending.unshift({ kind: e.k, wave: this.cleared }); break;
+      case 'later': this.returns.push(e.key); break;
       case 'heal': for (const u of this.units) u.hp = u.max; break;
     }
     return '';
@@ -857,13 +865,21 @@ export class Game {
     if (p.kind === 'card') {
       this.choice = { kind: 'card', wave, options: this.offer(3 + (this.has('hledacka') ? ADVISORS.hledacka.value : 0)), up: this.route[wave - 1].reward === 'upcard' };
     } else if (p.kind === 'path') this.choice = { kind: 'path', wave, options: this.forks.get(wave)! };
-    else if (p.kind === 'event') this.choice = { kind: 'event', wave, key: this.omens.pop()!, result: null };
+    else if (p.kind === 'event') this.choice = { kind: 'event', wave, key: this.nextEvent(), result: null };
     else if (p.kind === 'improve') this.choice = { kind: 'improve', wave };
     else if (p.kind === 'shop') {
       this.choice = { kind: 'shop', wave, options: this.offer(3).map((key) => ({ key, sold: false })) };
     } else {
       this.choice = { kind: 'advisor', wave, options: this.offerAdvisors() };
     }
+  }
+
+  /** Nejdřív pokračování, jinak další vylosovaná. Událost s pokračováním jen tehdy, když pokračování ještě má kdy přijít. */
+  private nextEvent(): EventKey {
+    const back = this.returns.shift();
+    if (back) return back;
+    const i = this.omens.findLastIndex((k) => this.nextEventWave !== undefined || !hasSequel(k));
+    return this.omens.splice(i, 1)[0];
   }
 
   /** Není mezi odemykanými věcmi, nebo už ji hráč odemkl. */

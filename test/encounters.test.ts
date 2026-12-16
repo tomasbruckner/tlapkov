@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { STEP } from '../src/sim/bot.ts';
 import { ENEMIES, RULES } from '../src/sim/data.ts';
-import { EVENTS, EVENT_KEYS, REWARD_GOLD, STAGES, WAVE_COUNT, variants } from '../src/sim/encounters.ts';
-import type { EventKey, RewardKey, WaveDef } from '../src/sim/encounters.ts';
+import { REWARD_GOLD, STAGES, WAVE_COUNT, variants } from '../src/sim/encounters.ts';
+import type { RewardKey, WaveDef } from '../src/sim/encounters.ts';
+import { EVENTS, EVENT_KEYS } from '../src/sim/events.ts';
+import type { EventKey } from '../src/sim/events.ts';
 import { Game } from '../src/sim/game.ts';
 import type { Choice } from '../src/sim/game.ts';
 

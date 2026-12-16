@@ -2,11 +2,12 @@
 import { plural, tr } from '../i18n.ts';
 import { BOSSES, CARDS, ENEMIES, STYLE_KEYS, cardText } from '../sim/data.ts';
 import type { Side } from '../sim/data.ts';
-import { EVENTS, REWARDS } from '../sim/encounters.ts';
+import { REWARDS } from '../sim/encounters.ts';
+import { EVENTS, sequels } from '../sim/events.ts';
 import type { Card, Choice, Path } from '../sim/game.ts';
 import { app, audio, cancel, note, saveGame } from './app.ts';
-import { drawEvent } from './art.ts';
 import { button, canvas, el } from './dom.ts';
+import { drawEvent } from './event-art.ts';
 import { advisorFace, cardFace, styleTag } from './faces.ts';
 import { report } from './feedback.ts';
 import { hints, slimeList } from './hud.ts';
@@ -49,7 +50,8 @@ export function showChoice(c: Choice): void {
           saveGame();
           showChoice(c);
         });
-        b.append(el('b', '', o.label), el('span', '', o.hint));
+        const back = sequels(o).length ? app.game.nextEventWave : undefined;
+        b.append(el('b', '', o.label), el('span', '', back ? `${o.hint} ${tr('Pokračování přijde po {0}. vlně.', back)}` : o.hint));
         b.disabled = app.game.gold < (o.cost ?? 0);
         body.append(b);
       });
