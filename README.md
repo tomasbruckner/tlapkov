@@ -2,6 +2,8 @@
 
 Karetní obrana města v reálném čase, prototyp. Pravidla a záměr popisuje [NAVRH.md](NAVRH.md).
 
+Hrát můžeš rovnou na https://tomasbruckner.github.io/tlapkov/. Postup se ukládá v prohlížeči, na jiném zařízení tedy začneš od začátku.
+
 ## Spuštění
 
 Potřebuješ Node 24.
