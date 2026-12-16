@@ -14,7 +14,7 @@ Pohled je z boku. Uprostřed stojí radnice, vlevo a vpravo je hradba. Čas bě�
 2. Když ruka dojde, dobereš novou. Dobírání má časovač a za rybky ho můžeš přeskočit.
 3. Každou minutu přijde vlna. Předem vidíš, ze které strany a co v ní je.
 4. Po vlně si vybereš odměnu a tím si upravuješ balíček. Pak zvolíš cestu další vlny, nebo řešíš událost.
-5. Když padne radnice, končíš. Když odrazíš bosse v 10. vlně, vyhráváš.
+5. Když padne radnice, končíš. Když odrazíš bosse v 10. vlně, vyhráváš. Pak si vybereš, jestli hru uzavřeš, nebo budeš [bránit dál](#nekonečný-režim).
 
 Pořád řešíš tři otázky: **vydělávat, nebo se bránit? Vlevo, nebo vpravo? Zahrát kartu hned, nebo si ji nechat?**
 
@@ -202,6 +202,19 @@ V každé hře přijde jeden ze tří bossů, na 10. stupni obtížnosti dva rů
 
 Že každý boss vyžaduje jinou obranu, hlídá test. Automatický hráč poráží všechny tři zhruba v 90 % her, ve kterých se k nim dostane.
 
+### Nekonečný režim
+
+Po výhře jde bránit dál, dokud radnice nepadne. **Výhra i hvězdičky za ni platí hned**, ať to pak dopadne jakkoli, a započítají se jen jednou. Volba počká i po zavření prohlížeče, dokud hráč nezačne novou hru.
+
+- **Vlny se skládají samy** z čísla hry a čísla vlny. Každá je rozcestí s klidnější a těžší cestou, těžší má asi o polovinu víc slizů. Vlnu vede jeden nebo dva druhy slizů a zbytek doplní zelené.
+- **Každá třetí vlna je s bossem** (13., 16., 19. …). Než se některý vrátí, vystřídají se všichni tři.
+- **Slizy sílí čím dál rychleji.** K běžným 21 % se od 11. vlny síla každou vlnu násobí ještě 1,1. Balíček tak rychle růst nemůže, takže hra jednou skončí. Slizů přibývá jen do 20. vlny, aby se na bojiště vešly, pak už jen sílí.
+- **Odměny se dál střídají po třech:** po 10., 13. a 16. vlně rádkyně, po 11. a 14. obchodnice, po 12. a 15. úprava balíčku a událost. Když dojdou rádkyně, nic místo nich není. Když dojdou události, začnou se opakovat.
+- **Hvězdička je jen za každou druhou vlnu** (12., 14., 16. …). Běžná hra dá 15 hvězdiček za 10 vln, další vlny jen půl za každou. Zůstávat v jedné hře se tedy kvůli postupu nevyplatí, hraje se o rekord.
+- **Rekord** v okně *Nová hra* ukazuje nejvyšší odraženou vlnu, jakmile je to víc než 10. Zapisuje se po každé vlně.
+
+Ve 12 zkušebních hrách skončil bot mezi 12. a 20. vlnou.
+
 ### Volba cesty
 
 - Po 1., 2., 4., 5., 7. a 8. vlně si vybereš ze dvou cest další vlny: jedné klidnější a jedné těžší. Z každého seznamu se losuje jedna varianta.
@@ -283,7 +296,7 @@ Odemknout všechno trvá **20 až 25 her**. Potom hvězdičky zdobí město, tak
 
 ### Hvězdičky
 
-- 1 za každou odraženou vlnu, 5 navíc za výhru a za každý stupeň obtížnosti nad první ještě 1, od 6. stupně 2. Výhra na 5. stupni tak dá navíc 9 hvězdiček, na 10. stupni 19. Posune tě tedy i prohra.
+- 1 za každou odraženou vlnu, v [nekonečném režimu](#nekonečný-režim) za každou druhou, 5 navíc za výhru a za každý stupeň obtížnosti nad první ještě 1, od 6. stupně 2. Výhra na 5. stupni tak dá navíc 9 hvězdiček, na 10. stupni 19. Posune tě tedy i prohra.
 - Za vlnu se připíše hned, takže o ni nepřijdeš ani zavřením okna.
 - Neutrácejí se. Jakmile jich máš dost, věc se odemkne a od příští hry se objevuje v odměnách a u obchodnice.
 
@@ -394,7 +407,7 @@ Hra rozehraná ve starší verzi počítá až od aktualizace a souhrn to napí�
 
 ### Menu a ukládání
 
-- **Pokračovat:** rozehraná hra se ukládá průběžně. Když zavřeš prohlížeč, příště navážeš přesně tam, kde jsi skončil, a hra na tebe počká pozastavená. Po výhře, prohře nebo začátku nové hry se uložená hra smaže.
+- **Pokračovat:** rozehraná hra se ukládá průběžně. Když zavřeš prohlížeč, příště navážeš přesně tam, kde jsi skončil, a hra na tebe počká pozastavená. Po prohře nebo začátku nové hry se uložená hra smaže. Po výhře zůstane, aby šlo bránit dál.
 - **Nová hra:** hvězdičky, 6 nejbližších odměn, rekordy a volba stupně a vůdkyně.
 - **Odehrané hry:** výsledek, vlna, styl a délka posledních 50 her a u každé její souhrn.
 - **Úspěchy:** které máš, které chybí a jaká výzdoba za ně je.
@@ -408,7 +421,7 @@ Všechno se ukládá v prohlížeči, takže je v každém prohlížeči a na ka
 
 ## 7. Rozsah prototypu
 
-**Je v něm:** jedna hra na 10 vln (zhruba 10–15 minut), 40 karet ve 4 stylech, 8 druhů slizů, 2 minibossové, 3 finální bossové, 12 rádkyň, 3 vůdkyně, volba cesty, 18 událostí a 8 pokračování, postup mezi hrami, 20 úspěchů, uložení rozehrané hry, čeština a angličtina a jednoduchá kreslená grafika z tvarů.
+**Je v něm:** jedna hra na 10 vln (zhruba 10–15 minut), 40 karet ve 4 stylech, 8 druhů slizů, 2 minibossové, 3 finální bossové, 12 rádkyň, 3 vůdkyně, volba cesty, 18 událostí a 8 pokračování, nekonečný režim po výhře, postup mezi hrami, 20 úspěchů, uložení rozehrané hry, čeština a angličtina a jednoduchá kreslená grafika z tvarů.
 
 **Není v něm:** 30 vln, hudba ani finální ilustrace.
 

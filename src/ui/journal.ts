@@ -59,7 +59,7 @@ export function parseGames(text: string | null): Played[] {
 export function describe(game: Game, log: string[], at = new Date()): Played {
   return {
     at: at.toISOString(), version: VERSION, seed: game.seed, level: game.setup.level, leader: game.setup.leader,
-    result: game.phase === 'won' || game.phase === 'lost' ? game.phase : 'left',
+    result: game.won ? 'won' : game.phase === 'lost' ? 'lost' : 'left',
     wave: game.wave, cleared: game.cleared, time: Math.round(game.time),
     style: game.leadStyles[0] ?? null, advisors: [...game.advisors],
     deck: game.allCards().filter((c) => c.key in CARDS).map((c) => c.key + (c.up ? '+' : '')).sort(),
@@ -70,8 +70,9 @@ export function describe(game: Game, log: string[], at = new Date()): Played {
 
 export const games = (): Played[] => parseGames(read(GAMES));
 
-export function addGame(g: Played): void {
-  store(GAMES, JSON.stringify([g, ...games()].slice(0, GAMES_MAX)));
+/** Zapíše hru. Když se po výhře hrálo dál, nahradí záznam z výhry (`instead` je jeho čas), ať tam není dvakrát. */
+export function addGame(g: Played, instead: string | null = null): void {
+  store(GAMES, JSON.stringify([g, ...games().filter((o) => o.at !== instead)].slice(0, GAMES_MAX)));
 }
 
 /** Řádek deníku s časem hry. */

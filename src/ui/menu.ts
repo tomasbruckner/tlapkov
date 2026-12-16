@@ -1,7 +1,6 @@
 // Hlavní menu a okna, do kterých se z něj chodí.
 import { LANGS, LANG_KEY, lang, num, tr } from '../i18n.ts';
 import { LEADERS } from '../sim/data.ts';
-import { WAVE_COUNT } from '../sim/encounters.ts';
 import { NEW_PROGRESS } from '../sim/progress.ts';
 import { gameTitle, gamesTable, hasNews, newsList, newsRead, reportBox, versionText } from './about.ts';
 import { app, audio, dropGame, save, saveGame, savedGame } from './app.ts';
@@ -18,6 +17,7 @@ import { SPEEDS, change, settings, store } from './settings.ts';
 import { showSetup } from './setup.ts';
 import { starBar } from './stars.ts';
 import { summary } from './summary.ts';
+import { waveText } from './wave.ts';
 
 /** Ještě nehrál, nemá tedy před hrou z čeho vybírat. */
 const newcomer = () => !app.progress.games && !app.progress.stars;
@@ -47,8 +47,7 @@ export function showMenu(note = ''): void {
   };
   const list = el('nav', 'menu');
   if (app.started) {
-    const wave = Math.min(app.game.wave + 1, WAVE_COUNT);
-    const where = [tr('Vlna {0} z {1}', wave, WAVE_COUNT), tr('stupeň {0}', app.game.setup.level), LEADERS[app.game.setup.leader].name];
+    const where = [app.game.phase === 'won' ? tr('Po výhře můžeš bránit dál') : waveText(app.game), tr('stupeň {0}', app.game.setup.level), LEADERS[app.game.setup.leader].name];
     list.append(esc(item(tr('Pokračovat'), where.join(', '), true, resume)));
   }
   list.append(

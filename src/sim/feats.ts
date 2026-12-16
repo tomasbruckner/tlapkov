@@ -28,8 +28,8 @@ const FULL_TOWN = 8;
 const ARMY = 30;
 const TRICKS = 8;
 
-/** Odrazil všechny vlny a k tomu platí podmínka. */
-const win = (more: (g: Game) => boolean) => (g: Game): boolean => g.cleared >= WAVE_COUNT && more(g);
+/** Odrazil všechny vlny a k tomu platí podmínka. Rozhoduje chvíle výhry, ne co se stane potom v nekonečném režimu. */
+const win = (more: (g: Game) => boolean) => (g: Game): boolean => !g.endless && g.cleared >= WAVE_COUNT && more(g);
 
 /** Za celou hru nezahrál žádnou takovou kartu. */
 const never = (cards: (key: CardKey) => boolean) => win((g) => {

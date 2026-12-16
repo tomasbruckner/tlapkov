@@ -29,6 +29,8 @@ export const app = {
   credited: 0,
   /** Úspěchy splněné v téhle hře. */
   gained: [] as FeatKey[],
+  /** Kdy se výhra zapsala do postupu a deníku, nebo null. Podle toho se v nekonečném režimu nezapočítá dvakrát. */
+  wonAt: null as string | null,
   /** Deník rozehrané hry. */
   log: [] as string[],
   /** Chyba v průběhu hry, už se nic neposouvá ani neukládá. */
@@ -71,7 +73,9 @@ export function save(p: Progress): void {
 }
 
 /** Rozehraná hra tak, jak se ukládá do prohlížeče i do zálohy. */
-export const savedGame = () => ({ starsBefore: app.starsBefore, credited: app.credited, gained: app.gained, log: app.log, state: app.game.save() });
+export const savedGame = () => ({
+  starsBefore: app.starsBefore, credited: app.credited, wonAt: app.wonAt, gained: app.gained, log: app.log, state: app.game.save(),
+});
 
 /** Uloží rozehranou hru, aby se k ní šlo vrátit i po zavření prohlížeče. */
 export function saveGame(): void {
@@ -86,6 +90,7 @@ export function loadGame(): boolean {
     if (!old) return false;
     app.game = old;
     app.credited = Number.isInteger(raw.credited) ? raw.credited : old.cleared;
+    app.wonAt = typeof raw.wonAt === 'string' ? raw.wonAt : null;
     app.starsBefore = Number.isInteger(raw.starsBefore) ? raw.starsBefore : app.progress.stars;
     app.gained = FEAT_KEYS.filter((k) => Array.isArray(raw.gained) && raw.gained.includes(k));
     app.log = Array.isArray(raw.log) ? raw.log.map(String) : [];

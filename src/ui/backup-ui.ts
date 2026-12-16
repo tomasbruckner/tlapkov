@@ -1,6 +1,5 @@
 // Obrazovky zálohy: uložení, nahrání a potvrzení. Obsah zálohy řeší backup.ts.
 import { lang, tr } from '../i18n.ts';
-import { WAVE_COUNT } from '../sim/encounters.ts';
 import type { Progress } from '../sim/progress.ts';
 import type { Audio } from './audio.ts';
 import { backupEntries, openBackup, packBackup } from './backup.ts';
@@ -8,6 +7,7 @@ import type { Opened } from './backup.ts';
 import { button, el } from './dom.ts';
 import { games } from './journal.ts';
 import { settings, storeAll } from './settings.ts';
+import { waveText } from './wave.ts';
 
 /** Co je teď ve hře a čím se okna ovládají. */
 export interface Now {
@@ -126,7 +126,7 @@ function showRestore(now: Now): void {
 
 /** Ukáže, o co hráč přijde a co dostane, a teprve pak zálohu zapíše. */
 function confirmRestore(now: Now, b: Opened): void {
-  const waveText = (wave: number) => tr('Vlna {0} z {1}', Math.min(wave + 1, WAVE_COUNT), WAVE_COUNT);
+  const where = (game: unknown) => waveText((game as { state: { wave: number; endless?: boolean } }).state);
   const table = el('table', 'compare');
   const line = (tag: string, ...cells: (string | number)[]) => {
     const r = el('tr');
@@ -138,8 +138,8 @@ function confirmRestore(now: Now, b: Opened): void {
   line('td', tr('Úspěchy'), now.progress.feats.length, b.progress.feats.length);
   line('td', tr('Dohrané hry'), now.progress.games, b.progress.games);
   line('td', tr('Výhry'), now.progress.wins, b.progress.wins);
-  line('td', tr('Rozehraná hra'), now.game ? waveText(Number(now.game.state.wave)) : tr('žádná'),
-    b.gameLost ? tr('nejde načíst') : b.wave === null ? tr('žádná') : waveText(b.wave));
+  line('td', tr('Rozehraná hra'), now.game ? where(now.game) : tr('žádná'),
+    b.gameLost ? tr('nejde načíst') : b.wave === null ? tr('žádná') : where(b.game));
   const made = new Intl.DateTimeFormat(lang, { dateStyle: 'long' }).format(new Date(b.at));
   const error = el('p', 'news');
   error.setAttribute('role', 'alert');
