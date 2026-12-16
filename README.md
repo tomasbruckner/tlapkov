@@ -47,13 +47,15 @@ V prohlížeči se ukládá postup (`tlapkov.progress`), rozehraná hra (`tlapko
 | Kde | Co |
 |---|---|
 | `src/sim/data.ts` | Čísla: pravidla, karty, styly, rádkyně, slizy, odemykání a stupně obtížnosti |
-| `src/sim/encounters.ts` | Vlny, cesty na výběr, jejich odměny a události |
+| `src/sim/encounters.ts` | Vlny, cesty na výběr a jejich odměny |
+| `src/sim/events.ts` | Události a jejich pokračování |
 | `src/sim/game.ts` | Pravidla hry, bez obrazu. Umí se uložit a načíst |
 | `src/sim/ledger.ts` | Účet hry pro souhrn: kdo kolik zranil a co vzala městu která vlna |
 | `src/sim/progress.ts` | Postup mezi hrami: hvězdičky, rekordy, načtení uloženého stavu |
 | `src/sim/feats.ts` | Úspěchy: názvy a podmínky |
 | `src/sim/bot.ts` | Automatický hráč |
 | `src/ui/art.ts` | Kresba postav, slizů, budov a karet |
+| `src/ui/event-art.ts` | Obrázky k událostem |
 | `src/ui/scene.ts` | Bojiště a efekty |
 | `src/ui/main.ts` | Spuštění a smyčka hry |
 | `src/ui/app.ts` | Stav společný pro celou obrazovku, ukládání |

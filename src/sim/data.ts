@@ -1,4 +1,4 @@
-// Čísla hry: pravidla, karty, slizy, odemykání. Vlny a události jsou v encounters.ts.
+// Čísla hry: pravidla, karty, slizy, odemykání. Vlny jsou v encounters.ts, události v events.ts.
 import { num, plural, tr } from '../i18n.ts';
 
 export type Side = 0 | 1; // 0 = vlevo, 1 = vpravo

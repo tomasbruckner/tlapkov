@@ -219,11 +219,10 @@ V každé hře přijde jeden ze tří bossů, na 10. stupni obtížnosti dva rů
 
 ### Události
 
-Krátká situace se dvěma volbami, z nichž aspoň jedna je vždy zdarma. V jedné hře se neopakují. Šance na úspěch je vždy napsaná.
+Krátká situace se dvěma volbami, druhá z nich je vždy zdarma. Losuje se z 18 událostí a v jedné hře se neopakují. Šance na úspěch je vždy napsaná.
 
 | Událost | První volba | Druhá volba |
 |---|---|---|
-| **Toulavá kočka** | *Nakrmit ji:* Zaplatíš 10 rybek. Na 60 % se přidá jako Drápalka, jinak s rybkami uteče. | *Poslat ji dál:* Nic se nestane. |
 | **Velký úlovek** | *Prodat je na trhu:* Dostaneš 20 rybek. | *Nasolit je:* Do balíčku dostaneš vylepšenou Sůl. |
 | **Rodina ze sousední vsi** | *Ubytovat je:* Zaplatíš 30 rybek. Přibydou 2 obyvatelky. | *Ukázat jim cestu dál:* Z vděčnosti ti dají 10 rybek. |
 | **Bublající studna** | *Nabrat sliz:* Vylepší náhodnou kartu. V příští vlně přijde na každé straně 1 zelený sliz navíc. | *Zasypat studnu:* Zbylé kamení opraví hradby o 30 životů. |
@@ -232,6 +231,34 @@ Krátká situace se dvěma volbami, z nichž aspoň jedna je vždy zdarma. V jed
 | **Truhla v příkopu** | *Otevřít ji:* Na 60 % je v ní 35 rybek. Jinak vyletí slizy a každá hradba přijde o 25 životů. | *Prodat ji zavřenou:* Dostaneš 12 rybek. |
 | **Pojízdná kovárna** | *Zatopit v peci:* Zaplatíš 20 rybek. Jednu kartu vylepšíš, nebo odstraníš. | *Prodat jí staré železo:* Dostaneš 8 rybek. |
 | **Svátek tlapek** | *Uspořádat slavnost:* Zaplatíš 15 rybek. Přibyde 1 obyvatelka a všechny obránkyně se vyléčí. | *Slavit doma:* Dostaneš 10 rybek. |
+| **Padající hvězda** | *Vykopat ji:* Na 50 % vylepší 2 náhodné karty. Jinak v příští vlně přijdou na každé straně 2 skokani navíc. | *Něco si přát:* Radnice se opraví o 20 životů. |
+| **Potulný cirkus** | *Přemluvit polykačku ohně:* Zaplatíš 25 rybek. Přidá se jako Bombardérka. | *Vybírat vstupné:* Dostaneš 12 rybek. |
+| **Zapomenutá chodba** | *Prozkoumat ji:* Na 60 % tam najdeš 2 nové obyvatelky. Jinak se strop propadne a radnice přijde o 15 životů. | *Zazdít ji:* Zbylé cihly přidají hradbám 10 životů. |
+| **Zapadlý vůz** | *Vytáhnout vůz:* Obchodnice ti hned nabídne 3 karty na prodej. | *Půjčit jí lopatu:* Dostaneš 12 rybek. |
+| **Sliz s bílým praporkem** | *Vyslechnout ho:* Na 60 % prozradí slabiny slizů a vylepší náhodnou kartu obránkyně. Jinak je to past a každá hradba přijde o 20 životů. | *Vzít mu praporek:* Do balíčku dostaneš Povolávací rozkaz. |
+
+**S pokračováním.** Rozhodnutí po 3. vlně se vrátí po 6. a rozhodnutí po 6. vlně po 9. Hráč předem vidí, po které vlně to bude a s jakou šancí. Jak to dopadne, se rozhodne hned, ale dozví se to až s pokračováním. Po 9. vlně už tyhle události nechodí, pokračování by nemělo kdy přijít.
+
+| Událost | První volba | Druhá volba |
+|---|---|---|
+| **Toulavá kočka** | *Nakrmit ji:* Zaplatíš 10 rybek. Na 60 % se přidá jako Drápalka, jinak s rybkami uteče. | *Poslat ji dál:* Na 60 % se vrátí s pomocí, jinak se slizy v patách. |
+| **Průhledné vejce** | *Zahřívat ho u pece:* Na 65 % se vylíhne kotě, jinak malý sliz. | *Prodat ho kuchařce:* Dostaneš 12 rybek. |
+| **Lichvářka** | *Půjčit si:* Dostaneš 30 rybek. Buď jich pak vrátíš 40, nebo na tebe pošle kyselé slizy. | *Nechat si poradit:* Do balíčku dostaneš Výběr daní. |
+| **Sazenice šanty** | *Zasadit je:* Zaplatíš 10 rybek. Až vyrostou, vybereš si 2 obyvatelky, nebo 35 rybek. | *Usušit je:* Do balíčku dostaneš vylepšenou Šantu. |
+| **Výprava do bažin** | *Vybavit je:* Zaplatíš 15 rybek. Na 70 % se vrátí s pokladem, jinak s prázdnou. | *Nechat je doma:* Z dlouhé chvíle opraví hradby o 30 životů. |
+
+Pokračování přijde místo vylosované události, takže událostí je ve hře pořád stejně.
+
+| Pokračování | Po události | První volba | Druhá volba |
+|---|---|---|---|
+| **Kotě z vejce** | Průhledné vejce | *Dát ho do učení:* Zaplatíš 10 rybek. Přidá se jako Čarodějka. | *Nechat ho ve městě:* Přibyde 1 obyvatelka. |
+| **Sliz z vejce** | Průhledné vejce | *Vykrmit ho:* Zaplatíš 10 rybek. Zbude po něm kaluž, která vylepší náhodnou kartu. | *Vyhnat ho:* Cestou ohlodá hradby, každá přijde o 15 životů. |
+| **Splatnost** | Lichvářka | *Splatit dluh:* Zaplatíš 40 rybek. Tím to končí. | *Zapřít se:* V příští vlně přijdou na každé straně 2 kyselé slizy navíc. |
+| **Šanta kvete** | Sazenice šanty | *Pozvat celý kraj:* Přibydou 2 obyvatelky. | *Prodat úrodu:* Dostaneš 35 rybek. |
+| **Poklad z bažin** | Výprava do bažin | *Vzít si rybky:* Dostaneš 45 rybek. | *Vzít si nářadí:* Dostaneš 20 rybek a jednu kartu vylepšíš, nebo odstraníš. |
+| **Výprava s prázdnou** | Výprava do bažin | *Dát jim novou práci:* Zaplatíš 10 rybek. Jedna se přidá jako Lučištnice. | *Poslat je do vany:* Dostaneš 8 rybek. |
+| **Cizinka se vrátila** | Toulavá kočka | *Pozvat ji na hradby:* Přidá se jako Drápalka. | *Poslat smečku na lov:* Dostaneš 20 rybek. |
+| **Slizy v patách** | Toulavá kočka | *Odlákat je rybkami:* Zaplatíš 15 rybek. Slizy odejdou. | *Zavřít bránu:* V příští vlně přijdou na každé straně 2 zelené slizy navíc. |
 
 Obyvatelky jsou nejcennější odměna, protože každá znamená další obránkyni. Proto jich události dávají málo.
 
@@ -381,7 +408,7 @@ Všechno se ukládá v prohlížeči, takže je v každém prohlížeči a na ka
 
 ## 7. Rozsah prototypu
 
-**Je v něm:** jedna hra na 10 vln (zhruba 10–15 minut), 40 karet ve 4 stylech, 8 druhů slizů, 2 minibossové, 3 finální bossové, 12 rádkyň, 3 vůdkyně, volba cesty, 9 událostí, postup mezi hrami, 20 úspěchů, uložení rozehrané hry, čeština a angličtina a jednoduchá kreslená grafika z tvarů.
+**Je v něm:** jedna hra na 10 vln (zhruba 10–15 minut), 40 karet ve 4 stylech, 8 druhů slizů, 2 minibossové, 3 finální bossové, 12 rádkyň, 3 vůdkyně, volba cesty, 18 událostí a 8 pokračování, postup mezi hrami, 20 úspěchů, uložení rozehrané hry, čeština a angličtina a jednoduchá kreslená grafika z tvarů.
 
 **Není v něm:** 30 vln, hudba ani finální ilustrace.
 

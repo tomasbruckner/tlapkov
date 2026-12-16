@@ -1,13 +1,12 @@
 // Všechny obrázky se kreslí kódem. Počátek souřadnic je vždy u nohou, nahoru je záporné y.
 import { ENEMIES, isUnit } from '../sim/data.ts';
 import type { AdvisorKey, CardKey, DecorKey, EnemyKey, LeaderKey, UnitKey } from '../sim/data.ts';
-import type { EventKey } from '../sim/encounters.ts';
 
-type Ctx = CanvasRenderingContext2D;
+export type Ctx = CanvasRenderingContext2D;
 
 export const INK = '#3a2238';
 
-function shape(c: Ctx, fill: string | CanvasGradient, path: () => void, line = 2.2): void {
+export function shape(c: Ctx, fill: string | CanvasGradient, path: () => void, line = 2.2): void {
   c.beginPath();
   path();
   c.fillStyle = fill;
@@ -19,7 +18,7 @@ function shape(c: Ctx, fill: string | CanvasGradient, path: () => void, line = 2
   }
 }
 
-function stroke(c: Ctx, color: string, width: number, path: () => void): void {
+export function stroke(c: Ctx, color: string, width: number, path: () => void): void {
   c.beginPath();
   path();
   c.lineWidth = width;
@@ -27,8 +26,8 @@ function stroke(c: Ctx, color: string, width: number, path: () => void): void {
   c.stroke();
 }
 
-const ellipse = (c: Ctx, x: number, y: number, rx: number, ry = rx) => () => c.ellipse(x, y, rx, ry, 0, 0, 7);
-const poly = (c: Ctx, ...p: number[]) => () => {
+export const ellipse = (c: Ctx, x: number, y: number, rx: number, ry = rx) => () => c.ellipse(x, y, rx, ry, 0, 0, 7);
+export const poly = (c: Ctx, ...p: number[]) => () => {
   c.moveTo(p[0], p[1]);
   for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]);
   c.closePath();
@@ -787,8 +786,8 @@ export function drawSlime(c: Ctx, key: EnemyKey, pose: SlimePose): void {
 
 // ---------- Budovy ----------
 
-const WOOD = '#b5793f';
-const WOOD_DARK = '#8a5730';
+export const WOOD = '#b5793f';
+export const WOOD_DARK = '#8a5730';
 const PLASTER = '#f7e3c4';
 
 function windowAt(c: Ctx, x: number, y: number, r = 7): void {
@@ -802,7 +801,7 @@ function door(c: Ctx, x: number, w: number, h: number): void {
 }
 
 /** Střecha s kočičíma ušima. */
-function earRoof(c: Ctx, w: number, y: number, h: number, color: string): void {
+export function earRoof(c: Ctx, w: number, y: number, h: number, color: string): void {
   shape(c, color, () => {
     c.moveTo(-w, y);
     c.lineTo(-w * 0.86, y - h * 1.25);
@@ -1450,86 +1449,11 @@ const ICON: Partial<Record<CardKey, (c: Ctx) => void>> = {
   },
 };
 
-const STRANGERS = {
-  toulava: { hair: '#8d8793', eye: '#e0a92b', outfit: '#6b5a4a', trim: '#a08a6a', gear: 'none', style: 'short' },
-  matka: { hair: '#b5793f', eye: '#4f9d45', outfit: '#7d8f5a', trim: '#e9d8a6', gear: 'none', style: 'bob' },
-  dcera: { hair: '#e9b27a', eye: '#3f74c4', outfit: '#c97a8a', trim: '#fff0dc', gear: 'none', style: 'twins' },
-  veteranka: { hair: '#d9dbe4', eye: '#3f74c4', outfit: '#6b3b45', trim: '#c3cad8', gear: 'sword', style: 'long' },
-  kovarka: { hair: '#5a3b3b', eye: '#d98f1f', outfit: '#6f5b4d', trim: '#e0853b', gear: 'hammer', style: 'pony' },
-  rybarka: { hair: '#4f6f8f', eye: '#4f9d45', outfit: '#2f9aa0', trim: '#fff6e6', gear: 'none', style: 'pony' },
-} satisfies Record<string, Look>;
-
-const SCENES: Record<EventKey, (c: Ctx) => void> = {
-  toulava(c) { drawCat(c, STRANGERS.toulava, { t: 0.4 }); },
-  ulovek(c) {
-    put(c, -24, 0, 0.9, () => drawCat(c, STRANGERS.rybarka, { t: 0.4 }));
-    shape(c, WOOD, () => { c.moveTo(0, -26); c.lineTo(60, -26); c.lineTo(52, 0); c.lineTo(8, 0); c.closePath(); });
-    stroke(c, WOOD_DARK, 3, () => { c.moveTo(4, -14); c.lineTo(56, -14); });
-    fish(c, 16, -32, 12, '#8fb7d9');
-    fish(c, 40, -33, 13, '#f2a25c');
-    fish(c, 28, -46, 12, '#ffd24d');
-  },
-  rodina(c) {
-    put(c, -24, 0, 1, () => drawCat(c, STRANGERS.matka, { t: 0.4 }));
-    put(c, 18, 2, 0.66, () => drawCat(c, STRANGERS.dcera, { t: 0.4 }));
-    put(c, 48, 0, 0.56, () => drawCat(c, { ...STRANGERS.dcera, hair: '#8a5a3c', outfit: '#5b8fc7', style: 'short' }, { t: 0.4 }));
-  },
-  studna(c) {
-    for (const x of [-30, 30]) stroke(c, INK, 8, () => { c.moveTo(x, -30); c.lineTo(x, -78); });
-    for (const x of [-30, 30]) stroke(c, WOOD, 4.5, () => { c.moveTo(x, -30); c.lineTo(x, -78); });
-    put(c, 0, -22, 0.95, () => drawSlime(c, 'zeleny', { t: 0.4, moving: false }));
-    shape(c, '#b9aec2', () => c.roundRect(-38, -32, 76, 32, 5), 2.6);
-    stroke(c, '#8f839b', 2, () => { for (const [x, y] of [[-28, -21], [-6, -23], [14, -20], [-18, -10], [6, -9]]) { c.moveTo(x, y); c.lineTo(x + 13, y); } });
-    earRoof(c, 46, -74, 22, '#d3573f');
-  },
-  veteranka(c) { drawCat(c, STRANGERS.veteranka, { t: 0.4 }); },
-  zednice(c) {
-    put(c, -22, 0, 0.95, () => drawCat(c, ADVISOR_LOOKS.stavitelka, { t: 0.4 }));
-    for (const [x, y] of [[18, 0], [40, 0], [29, -12], [51, -12], [40, -24]]) shape(c, '#c96a4a', () => c.roundRect(x - 10, y - 12, 21, 12, 2), 2);
-  },
-  truhla(c) {
-    c.rotate(-0.05);
-    shape(c, WOOD, () => c.roundRect(-40, -34, 80, 34, 4), 2.8);
-    shape(c, '#c68a4d', () => { c.moveTo(-40, -36); c.quadraticCurveTo(-38, -66, 0, -66); c.quadraticCurveTo(38, -66, 40, -36); c.closePath(); }, 2.8);
-    for (const x of [-26, 26]) stroke(c, '#8f839b', 6, () => { c.moveTo(x, -2); c.lineTo(x, -58); });
-    shape(c, '#ffc94d', () => c.roundRect(-9, -44, 18, 20, 4));
-    shape(c, INK, ellipse(c, 0, -35, 3), 0);
-    stroke(c, '#ffd24d', 4, () => { c.moveTo(-56, -50); c.lineTo(-48, -44); c.moveTo(56, -50); c.lineTo(48, -44); c.moveTo(-52, -68); c.lineTo(-44, -59); c.moveTo(52, -68); c.lineTo(44, -59); });
-  },
-  kovarna(c) {
-    put(c, -24, 0, 0.95, () => drawCat(c, STRANGERS.kovarka, { t: 0.4 }));
-    shape(c, '#6d6478', () => { c.moveTo(6, -38); c.lineTo(58, -38); c.lineTo(52, -26); c.lineTo(42, -22); c.lineTo(42, -10); c.lineTo(52, 0); c.lineTo(14, 0); c.lineTo(24, -10); c.lineTo(24, -22); c.closePath(); });
-    stroke(c, '#ff9a4d', 5, () => { c.moveTo(20, -42); c.lineTo(44, -42); });
-    for (const [x, y] of [[22, -54], [34, -60], [46, -53]]) shape(c, '#ffd24d', ellipse(c, x, y, 2.6), 1.2);
-  },
-  slavnost(c) {
-    stroke(c, INK, 2, () => { c.moveTo(-66, -92); c.quadraticCurveTo(0, -72, 66, -92); });
-    ['#e0567a', '#ffd24d', '#58d3c0', '#b794e8', '#f2a25c'].forEach((col, i) => {
-      const x = -44 + i * 22;
-      const y = -84 + (i === 2 ? 3 : i % 2 ? 1 : -2);
-      shape(c, col, poly(c, x - 7, y, x + 7, y, x, y + 14), 1.6);
-    });
-    put(c, -24, 0, 0.8, () => drawCat(c, UNIT_LOOKS.trubacka, { t: 0.4 }));
-    put(c, 28, 0, 0.8, () => drawCat(c, ADVISOR_LOOKS.kucharka, { t: 1.1 }));
-  },
-};
-
-function put(c: Ctx, x: number, y: number, k: number, f: () => void): void {
+export function put(c: Ctx, x: number, y: number, k: number, f: () => void): void {
   c.save();
   c.translate(x, y);
   c.scale(k, k);
   f();
-  c.restore();
-}
-
-/** Obrázek události doprostřed plochy w × h. */
-export function drawEvent(c: Ctx, key: EventKey, w: number, h: number): void {
-  c.save();
-  c.lineJoin = c.lineCap = 'round';
-  c.translate(w / 2, h - 10);
-  const k = (h - 18) / 98;
-  c.scale(k, k);
-  SCENES[key](c);
   c.restore();
 }
 
