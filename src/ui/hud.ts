@@ -1,0 +1,119 @@
+// Ukazatele kolem bojiště: rybky, vlna, předpověď, vůdkyně a nová ruka.
+import { plural, tr } from '../i18n.ts';
+import { ADVISORS, BOSSES, ENEMIES, LEADERS, LEVELS, RULES } from '../sim/data.ts';
+import { WAVE_COUNT } from '../sim/encounters.ts';
+import type { Group } from '../sim/encounters.ts';
+import { app } from './app.ts';
+import { ADVISOR_LOOKS, LEADER_LOOKS, UNIT_LOOKS, drawCat, fish } from './art.ts';
+import { $, clock, el, put } from './dom.ts';
+import { portrait } from './faces.ts';
+import { slimeIcon } from './scene.ts';
+import { settings } from './settings.ts';
+
+export function initHud(): void {
+  $('draw').append(el('span', 'fill'), el('span', 'big'), el('b', '', tr('Nová ruka')), el('small'));
+  $('draw').title = tr('Odhodí ruku a dobere novou (R). Dokud běží časovač, stojí rybku za každou zbývající sekundu');
+  dressLeader();
+  fish($<HTMLCanvasElement>('fish-icon').getContext('2d')!, 31, 22, 21, '#ffc94d');
+  {
+    const c = $<HTMLCanvasElement>('cat-icon').getContext('2d')!;
+    c.translate(27, 91);
+    c.scale(1.02, 1.02);
+    drawCat(c, UNIT_LOOKS.drapalka, { t: 0.4 });
+  }
+}
+
+export function dressLeader(): void {
+  const key = app.game.setup.leader;
+  const { name, skill, text } = LEADERS[key];
+  const b = $('leader');
+  // Portrét je až za výplní, aby ho nepřekryla.
+  b.replaceChildren(el('span', 'fill'), el('b', '', skill), el('small'), portrait(LEADER_LOOKS[key], 92, 0.94, 86));
+  b.title = `${name} (Q): ${text}`;
+  $('wave-title').parentElement!.title = levelText(app.game.setup.level);
+}
+
+export const levelText = (level: number) =>
+  `${tr('Stupeň {0}', level)}: ${LEVELS.slice(level > 1 ? 1 : 0, level).map((l) => l.text).join('. ')}`;
+
+let hudKey = '';
+let shownWave = app.game.nextWave;
+
+/** Po změně hry překreslí i to, co se jinak mění jen s vlnou. */
+export const resetHud = (): void => { hudKey = ''; };
+
+export function syncHud(): void {
+  put($('gold'), String(Math.floor(app.game.gold)));
+  put($('tax'), tr('+{0} za {1} s', app.game.tax, Math.ceil(app.game.taxTimer)));
+  put($('people'), `${app.game.free} / ${app.game.citizens}`);
+
+  const more = app.game.wave < WAVE_COUNT;
+  put($('wave-title'), tr('Vlna {0} z {1}', app.game.wave + (more ? 1 : 0), WAVE_COUNT));
+  put($('wave-time'), more ? tr('za {0}', clock(app.game.waveTimer)) : tr('poslední boj'));
+  const call = $('call');
+  call.hidden = !more;
+  put(call, tr('Zavolat hned (+{0})', app.game.earlyBonus));
+  call.title = tr('Zavolá vlnu dřív a dá rybky za ušetřený čas (N)');
+
+  const draw = $('draw');
+  const cost = app.game.redrawCost;
+  draw.classList.toggle('ready', cost === 0);
+  draw.style.setProperty('--p', String(1 - app.game.drawTimer / app.game.drawPeriod));
+  put(draw.querySelector('.big')!, cost ? String(cost) : 'R');
+  put(draw.querySelector('small')!, cost ? `${cost} ${plural(cost, 'rybka', 'rybky', 'rybek')}` : tr('zdarma'));
+
+  const lead = $('leader');
+  const haul = app.game.hand.length * RULES.leaderGoldPerCard;
+  lead.classList.toggle('ready', app.game.leaderTimer <= 0);
+  lead.style.setProperty('--p', String(1 - app.game.leaderTimer / app.game.leaderPeriod));
+  put(lead.querySelector('small')!, app.game.leaderTimer > 0
+    ? tr('za {0} s', Math.ceil(app.game.leaderTimer))
+    : app.game.setup.leader === 'micka' ? `+${haul} ${plural(haul, 'rybka', 'rybky', 'rybek')}` : tr('připravený'));
+
+  put($('deck'), tr('Balíček {0}', app.game.allCards().length));
+  put($('pause'), app.paused ? tr('Pokračovat') : tr('Pauza'));
+  put($('speed'), `${settings.speed}×`);
+  $('speed').classList.toggle('fast', settings.speed > 1);
+
+  for (const s of [0, 1]) $(`fore-${s}`).classList.toggle('soon', more && app.game.waveTimer < 12);
+  const next = app.game.nextWave;
+  const key = `${app.game.wave}|${app.game.advisors.join()}`;
+  if (key !== hudKey || next !== shownWave) {
+    hudKey = key;
+    shownWave = next;
+    forecast($('fore-0'), next?.left ?? []);
+    forecast($('fore-1'), next?.right ?? []);
+    $('boss').hidden = !next;
+    if (next) $('boss').replaceChildren(slimeIcon(app.game.boss, 34), el('small', '', tr('{0}. vlna', WAVE_COUNT)), el('b', '', BOSSES[app.game.boss].wave));
+    $('advisors').replaceChildren(...app.game.advisors.map((a) => {
+      const cv = portrait(ADVISOR_LOOKS[a], 48, 0.78, 66);
+      cv.title = `${ADVISORS[a].name}: ${ADVISORS[a].text}`;
+      return cv;
+    }));
+  }
+}
+
+function forecast(box: HTMLElement, groups: Group[]): void {
+  box.replaceChildren();
+  if (groups.length) box.append(tr('Další vlna'), slimeList(groups), ...hints(groups));
+}
+
+export function slimeList(groups: Group[]): HTMLElement {
+  const list = el('div', 'slimes');
+  for (const [key, n] of groups) {
+    const item = el('span');
+    item.title = `${ENEMIES[key].name}: ${ENEMIES[key].note}`;
+    item.append(slimeIcon(key, ENEMIES[key].heavy ? 44 : 30), `${n}×`);
+    list.append(item);
+  }
+  return list;
+}
+
+/** U slizů, které mění plán, nestačí obrázek. Každý druh se vysvětlí jednou. */
+export function hints(groups: Group[]): HTMLElement[] {
+  return [...new Set(groups.map(([key]) => ENEMIES[key]))].filter((e) => e.hint).map((e) => {
+    const line = el('span', 'hint');
+    line.append(el('b', '', e.name), ` ${e.hint}`);
+    return line;
+  });
+}

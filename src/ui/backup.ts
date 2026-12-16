@@ -10,7 +10,7 @@ import type { Played } from './journal.ts';
 import { SETTINGS, parseSettings } from './settings.ts';
 import type { Settings } from './settings.ts';
 
-// Pod stejnými klíči ukládá main.ts.
+// Pod stejnými klíči ukládá app.ts.
 const SAVE = 'tlapkov.progress';
 const GAME = 'tlapkov.game';
 

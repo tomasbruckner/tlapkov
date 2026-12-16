@@ -1,0 +1,217 @@
+// Zkouška hotové hry v nainstalovaném Chromu:  npm run test:browser
+// Hlídá to, na co pravidla sama nestačí: menu, klikání, kreslení, ukládání a okna mezi vlnami.
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, before, test } from 'node:test';
+import { chromium } from 'playwright-core';
+import type { Browser, Page } from 'playwright-core';
+import { build, preview } from 'vite';
+import type { PreviewServer } from 'vite';
+
+const outDir = mkdtempSync(join(tmpdir(), 'tlapkov-'));
+let server: PreviewServer | undefined;
+let browser: Browser | undefined;
+let url = '';
+
+before(async () => {
+  await build({ logLevel: 'warn', build: { outDir, emptyOutDir: true } });
+  server = await preview({ logLevel: 'warn', build: { outDir }, preview: { port: 5280, strictPort: false } });
+  url = server.resolvedUrls!.local[0];
+  browser = await chromium.launch({ channel: 'chrome' });
+});
+after(async () => {
+  await browser?.close();
+  await server?.close();
+  rmSync(outDir, { recursive: true, force: true });
+});
+
+/** Otevře hru v čistém prohlížeči, případně s uloženými daty, a nakonec ověří, že nikde nevznikla chyba. */
+async function play(saved: Record<string, unknown>, run: (page: Page) => Promise<void>, query = ''): Promise<void> {
+  const context = await browser!.newContext({ locale: 'cs-CZ', viewport: { width: 1366, height: 768 } });
+  try {
+    const page = await context.newPage();
+    page.setDefaultTimeout(20_000);
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(String(e.stack ?? e)));
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    await page.goto(url + query);
+    if (Object.keys(saved).length) {
+      await page.evaluate((data) => {
+        for (const [k, v] of Object.entries(data)) localStorage.setItem(`tlapkov.${k}`, JSON.stringify(v));
+      }, saved);
+      await page.reload();
+    }
+    await page.locator('.menu').waitFor();
+    await run(page);
+    assert.deepEqual(errors, []);
+    assert.equal(await page.evaluate(() => localStorage.getItem('tlapkov.errors')), null);
+  } finally {
+    await context.close();
+  }
+}
+
+const click = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click();
+const menu = (page: Page, name: string) => page.locator('.menu button', { hasText: name }).click();
+const gold = async (page: Page) => Number(await page.locator('#gold').textContent());
+const stored = (page: Page, key: string) => page.evaluate((k) => JSON.parse(localStorage.getItem(`tlapkov.${k}`) ?? 'null'), key);
+const playing = (page: Page) => page.locator('#modal').waitFor({ state: 'hidden' });
+
+/** Počká, až bude v ruce tolik karet. */
+const hand = (page: Page, n: number) =>
+  page.waitForFunction((want) => document.querySelectorAll('#hand .card').length === want, n);
+
+/** Kolik různých barev je na bojišti. Prázdné plátno má jednu. */
+const colors = (page: Page) => page.evaluate(() => {
+  const cv = document.querySelector<HTMLCanvasElement>('#stage')!;
+  const { data } = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height);
+  const seen = new Set<number>();
+  for (let i = 0; i < data.length; i += 4 * 97) seen.add((data[i] << 16) | (data[i + 1] << 8) | data[i + 2]);
+  return seen.size;
+});
+
+const version = readdirSync('test/saves').sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).at(-1)!;
+const samples = JSON.parse(readFileSync(`test/saves/${version}`, 'utf8')) as Record<string, any>;
+/** Hráč s rozehranou hrou z ukázky. */
+const inGame = (name: string) => ({
+  progress: { stars: 300, games: 3, wins: 1, bestWave: 10, beaten: 1 },
+  settings: { speed: 3, muted: true },
+  game: { starsBefore: 300, credited: samples[name].cleared, log: [], state: samples[name] },
+});
+
+test('nový hráč začne hru, zahraje karty a po obnovení stránky pokračuje', async () => {
+  await play({}, async (page) => {
+    await menu(page, 'Nová hra');
+    await click(page, 'Začít hru');
+    await playing(page);
+    await hand(page, 5);
+    assert.ok(await colors(page) > 50, 'bojiště je nakreslené');
+
+    const job = page.locator('#hand .card', { hasText: 'Brigáda' });
+    const before = await gold(page);
+    const jobs = await job.count();
+    await job.first().click();
+    await hand(page, 4);
+    assert.ok(await gold(page) >= before + 4, 'Brigáda přidala rybky');
+    assert.equal(await job.count(), jobs - 1);
+
+    // Jedna obránkyně kliknutím vlevo, pak pauza, která hru uloží.
+    await page.locator('#hand .card', { hasText: 'Drápalka' }).first().click();
+    await page.locator('#hand .card.sel').waitFor();
+    await page.mouse.click(300, 400);
+    await hand(page, 3);
+    await page.keyboard.press('Space');
+    await page.locator('#banner.stay').waitFor();
+    const { state } = await stored(page, 'game');
+    assert.deepEqual(state.units.map((u: any) => [u.key, u.wall[0]]), [['drapalka', 0]]);
+
+    await page.reload();
+    await menu(page, 'Pokračovat');
+    await playing(page);
+    await hand(page, 3);
+    await page.locator('#banner.stay').waitFor();
+    await page.keyboard.press('Space');
+    await page.waitForFunction((t) => JSON.parse(localStorage.getItem('tlapkov.game')!).state.time > t, state.time);
+  }, '?seed=7');
+});
+
+test('karta jde přetáhnout a obránkyně přesunout klávesou', async () => {
+  await play({}, async (page) => {
+    await menu(page, 'Nová hra');
+    await click(page, 'Začít hru');
+    await playing(page);
+    const box = (await page.locator('#hand .card', { hasText: 'Drápalka' }).first().boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + 60);
+    await page.mouse.down();
+    await page.mouse.move(1000, 420, { steps: 6 });
+    await page.mouse.up();
+    await hand(page, 4);
+    await page.keyboard.press('Space');
+    assert.equal((await stored(page, 'game')).state.units[0].wall[0], 1);
+  }, '?seed=7');
+});
+
+test('všechna okna v menu jdou otevřít a zavřít, i anglicky', async () => {
+  await play({ progress: { stars: 60, games: 2, bestWave: 6, beaten: 0 } }, async (page) => {
+    for (const [name, inside] of [['Nová hra', '.leaders'], ['Kdo je kdo', '.entry'], ['Jak se hraje', '.how'], ['Nastavení', '.settings']]) {
+      await menu(page, name);
+      await page.locator(inside).first().waitFor();
+      await page.keyboard.press('Escape');
+      if (name === 'Nová hra' && !await page.locator('.menu').isVisible()) await click(page, 'Zpět');
+      await page.locator('.menu').waitFor();
+    }
+    await page.locator('.version').click();
+    await page.locator('.releases h3').first().waitFor();
+    await click(page, 'Zpět');
+
+    await menu(page, 'Nastavení');
+    await click(page, 'Nahlásit chybu');
+    assert.match(await page.locator('textarea.report').inputValue(), /^Tlapkov \d/);
+    await click(page, 'Zpět');
+
+    await menu(page, 'Nastavení');
+    await click(page, 'English');
+    await page.locator('.menu button', { hasText: 'New game' }).waitFor();
+    assert.equal(await page.getAttribute('html', 'lang'), 'en');
+  });
+});
+
+for (const kind of ['card', 'path', 'shop', 'event', 'improve', 'advisor']) {
+  test(`okno mezi vlnami: ${kind}`, async () => {
+    await play(inGame(kind), async (page) => {
+      await menu(page, 'Pokračovat');
+      await page.locator('#modal .pick').first().waitFor();
+      await page.keyboard.press('Digit1');
+      if (kind === 'improve') await click(page, 'Vylepšit');
+      if (kind === 'event') await click(page, 'Jít dál');
+      if (kind === 'shop') {
+        await page.locator('#modal .pick:disabled').first().waitFor(); // koupená karta
+        await click(page, 'Jít dál');
+      }
+      const was = JSON.stringify(samples[kind].choice);
+      await page.waitForFunction((c) => JSON.stringify(JSON.parse(localStorage.getItem('tlapkov.game')!).state.choice) !== c, was);
+    });
+  });
+}
+
+for (const name of ['battle', 'fort', 'boss']) {
+  test(`rozehraná bitva běží a kreslí se: ${name}`, async () => {
+    await play(inGame(name), async (page) => {
+      await menu(page, 'Pokračovat');
+      await playing(page);
+      await page.locator('#deck').click();
+      await page.locator('#modal .grid .card').first().waitFor();
+      await page.keyboard.press('Escape');
+      if (name !== 'boss') { // v poslední vlně už tlačítko bosse není
+        await page.locator('#boss').click();
+        await page.locator('#modal .boss').waitFor();
+        await page.keyboard.press('Escape');
+      }
+      await playing(page);
+      await page.keyboard.press('Space');
+      await page.waitForFunction((t) => JSON.parse(localStorage.getItem('tlapkov.game')!).state.time > t + 4, samples[name].time);
+      assert.ok(await colors(page) > 50);
+      await page.keyboard.press('Escape');
+      await page.locator('.menu').waitFor();
+    });
+  });
+}
+
+for (const [name, title, won] of [['nearWin', 'Tlapkov je zachráněný!', 1], ['nearLoss', 'Radnice padla', 0]] as const) {
+  test(`konec hry: ${name}`, async () => {
+    await play(inGame(name), async (page) => {
+      await menu(page, 'Pokračovat');
+      await playing(page);
+      await page.keyboard.press('Space');
+      await page.locator('#modal h1', { hasText: title }).waitFor();
+      const progress = await stored(page, 'progress');
+      assert.deepEqual([progress.games, progress.wins], [4, 1 + won]);
+      assert.equal((await stored(page, 'history'))[0].result, won ? 'won' : 'lost');
+      assert.equal(await stored(page, 'game'), null, 'dohraná hra se už nenabízí');
+      await page.locator('#modal .btn.main').click();
+      await playing(page);
+      await hand(page, 5);
+    });
+  });
+}
