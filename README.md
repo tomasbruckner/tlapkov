@@ -38,7 +38,8 @@ V prohlížeči se ukládá postup (`tlapkov.progress`), rozehraná hra (`tlapko
 ## Vývoj
 
 - `npm test` ověří pravidla.
-- `npm run balance -- 400` přehraje 400 her za každý typ hráče, způsob volby cesty, styl balíčku, vůdkyni a stupeň obtížnosti a vypíše výhry. Trvá několik minut, s menším číslem méně.
+- `npm run test:browser` hru sestaví a zahraje v nainstalovaném Chromu: menu, karty, okna mezi vlnami, uložení i konec hry. Trvá asi minutu.
+- `npm run balance -- 400` přehraje 400 her za každý typ hráče, způsob volby cesty, styl balíčku, vůdkyni a stupeň obtížnosti a vypíše výhry. Běží na všech jádrech a trvá několik minut, s menším číslem méně. V závorce je rozdíl proti základu v `tools/balance.json`, vykřičník znamená víc, než dělá náhoda. Když jsou nová čísla v pořádku, ulož je jako základ přes `npm run balance -- 400 --save`.
 - `npm run build` připraví verzi do složky `dist`.
 
 | Kde | Co |
@@ -50,7 +51,14 @@ V prohlížeči se ukládá postup (`tlapkov.progress`), rozehraná hra (`tlapko
 | `src/sim/bot.ts` | Automatický hráč |
 | `src/ui/art.ts` | Kresba postav, slizů, budov a karet |
 | `src/ui/scene.ts` | Bojiště a efekty |
-| `src/ui/main.ts` | Ovládání, ukazatele, menu a okna |
+| `src/ui/main.ts` | Spuštění a smyčka hry |
+| `src/ui/app.ts` | Stav společný pro celou obrazovku, ukládání |
+| `src/ui/session.ts` | Začátek, pauza a pokračování hry |
+| `src/ui/controls.ts`, `src/ui/hand.ts` | Myš a klávesy, karty v ruce |
+| `src/ui/hud.ts`, `src/ui/feedback.ts` | Ukazatele kolem bojiště, krátké zprávy |
+| `src/ui/windows.ts`, `src/ui/end.ts` | Okna během hry a po ní |
+| `src/ui/menu.ts`, `src/ui/setup.ts`, `src/ui/stars.ts` | Menu, okno před novou hrou, hvězdičky |
+| `src/ui/panel.ts`, `src/ui/crash.ts` | Základ všech oken, zachycení chyb |
 | `src/ui/glossary.ts` | Přehled „Kdo je kdo“ |
 | `src/ui/settings.ts` | Nastavení hráče |
 | `src/ui/journal.ts`, `src/ui/about.ts` | Deník her a chyb, okna s novinkami, hrami a hlášením |
@@ -61,9 +69,14 @@ V prohlížeči se ukládá postup (`tlapkov.progress`), rozehraná hra (`tlapko
 
 1. Zvyš číslo: `npm version minor --no-git-tag-version` pro nový obsah, `patch` pro opravy.
 2. Přidej záznam na začátek `src/changelog.ts` a jeho překlad. Že sedí s `package.json`, hlídá test.
-3. Commitni a označ: `git tag v0.5.0`. Nahrání do `main` novou verzi samo nasadí na web.
+3. Spusť `npm run samples`. Uloží rozehrané hry z téhle verze do `test/saves` a testy pak hlídají, že je každá další verze umí dohrát.
+4. Commitni a označ: `git tag v0.5.0`. Nahrání do `main` novou verzi samo nasadí na web.
 
 Vedle čísla verze je v hlášení i zkratka commitu, takže jde poznat přesné sestavení.
+
+### Rozehraná hra a nová verze
+
+Hráč nesmí aktualizací přijít o rozehranou hru. Nový údaj ve stavu hry proto dostane při načtení výchozí hodnotu. U obránkyň, slizů, budov a hradeb patří do `FRESH` v `src/sim/game.ts`. Když údaj přejmenuješ nebo zrušíš, převeď starší hru v `Game.load`. Na obojí upozorní `test/save.test.ts`.
 
 ### Hlášení a deník hry
 

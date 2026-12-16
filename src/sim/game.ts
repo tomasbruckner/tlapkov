@@ -113,8 +113,22 @@ export type GameEvent =
 export type Phase = 'play' | 'choice' | 'won' | 'lost';
 export interface Target { side: Side; outer?: boolean }
 
-/** Zvýší se, když by starší uložená hra po změně kódu nešla správně dohrát. */
+/**
+ * Verze uložené hry. Nový údaj ji nemění, starší hra dostane jeho výchozí hodnotu. Když se údaj přejmenuje,
+ * zruší nebo začne znamenat něco jiného, zvyš ji a v Game.load starší hru převeď.
+ */
 const SAVE_VERSION = 1;
+
+/**
+ * Výchozí hodnoty pro všechno, co během hry vzniká. Nový údaj patří sem, ne až tam, kde věc vzniká:
+ * odtud se doplní i do her uložených dřív, než přibyl.
+ */
+const FRESH = {
+  wall: { up: true, meow: 0 },
+  unit: { x: 0, px: 0, slot: 99, cd: 0, atkAt: -9, hurtAt: -9, atPost: false },
+  enemy: { cd: 0, spawnCd: KING_SPAWN_PERIOD, atkAt: -9, hurtAt: -9, jumped: false },
+  building: { cd: 0, atkAt: -9 },
+};
 
 const sign = (s: Side) => (s === 0 ? -1 : 1);
 export const enemyX = (e: { side: Side; d: number }) => sign(e.side) * e.d;
@@ -194,7 +208,7 @@ export class Game {
       this.route.push(fork[0]);
     });
     const wall = (side: Side): Wall => ({
-      side, outer: false, d: GEO.wall, hp: RULES.wallHp, max: RULES.wallHp, up: true, meow: 0,
+      ...FRESH.wall, side, outer: false, d: GEO.wall, hp: RULES.wallHp, max: RULES.wallHp,
     });
     this.walls = [[wall(0)], [wall(1)]];
     this.deck = this.rng.shuffle(LEADERS[setup.leader].deck.map((k) => this.newCard(k)));
@@ -218,39 +232,62 @@ export class Game {
     };
   }
 
-  /** Načte uloženou hru. Poškozenou nebo příliš starou odmítne. */
+  /** Načte uloženou hru i ze starší verze. Poškozenou, nebo takovou, kterou nejde správně dohrát, odmítne. */
   static load(data: unknown): Game | null {
     try {
       const d = data as Record<string, any>;
       if (d.version !== SAVE_VERSION || (d.phase !== 'play' && d.phase !== 'choice')) return null;
       if (!Number.isFinite(d.seed) || !Array.isArray(d.setup?.unlocked)) return null;
-      const g = new Game(d.seed, d.setup);
-      const { rng, fate, forks, units, version, ...plain } = d;
-      void version;
+      if (d.choice === undefined || (d.phase === 'choice') !== (d.choice !== null)) return null;
+      const setup = { ...BASE_SETUP, ...d.setup };
+      const g = new Game(d.seed, setup);
       const now = g.save();
+      // Údaj, který hra už nezná: neví se, co s ním, a tiše ho zahodit by hru pokazilo.
+      if (Object.keys(d).some((k) => !(k in now))) return null;
+      // Co přibylo až po uložení, má hodnotu z nové hry.
+      const full: Record<string, any> = { ...now, ...d, setup };
       for (const [k, v] of Object.entries(now)) {
         if (k === 'choice') continue;
-        if (typeof d[k] !== typeof v || Array.isArray(d[k]) !== Array.isArray(v) || (typeof v === 'number' && !Number.isFinite(d[k]))) return null;
+        if (typeof full[k] !== typeof v || Array.isArray(full[k]) !== Array.isArray(v) || (typeof v === 'number' && !Number.isFinite(full[k]))) return null;
       }
-      if (d.choice === undefined || (d.phase === 'choice') !== (d.choice !== null)) return null;
-      for (const k of Object.keys(plain)) if (!(k in now)) return null;
+      const { rng, fate, forks, version, ...plain } = full;
+      void version;
+      const walls = full.walls.map((side: object[]) => side.map((w) => ({ ...FRESH.wall, ...w })));
       Object.assign(g, plain, {
         rng: new Rng(rng),
         fate: new Rng(fate),
         forks: new Map(forks),
-        units: units.map((u: any) => ({ ...u, wall: d.walls[u.wall[0]][u.wall[1]] })),
+        stats: { ...g.stats, ...full.stats },
+        walls,
+        units: full.units.map((u: any) => ({ ...FRESH.unit, ...u, wall: walls[u.wall[0]][u.wall[1]] })),
+        enemies: full.enemies.map((e: object) => ({ ...FRESH.enemy, ...e })),
+        buildings: full.buildings.map((b: object) => ({ ...FRESH.building, ...b })),
       });
-      const known = g.allCards().every((c) => c.key in CARDS)
-        && g.hand.every((c) => c.key in CARDS)
-        && g.buildings.every((b) => b.key in CARDS)
-        && g.units.every((u) => u.key in UNITS && u.wall)
-        && g.enemies.every((e) => e.key in ENEMIES)
-        && g.advisors.every((a) => a in ADVISORS)
-        && g.setup.leader in LEADERS;
-      return known ? g : null;
+      return g.knowsAll() ? g : null;
     } catch {
       return null;
     }
+  }
+
+  /** Je všechno, na co hra odkazuje, pořád ve hře? Karta nebo sliz z uložené hry mohly mezitím zmizet. */
+  private knowsAll(): boolean {
+    const { choice: c } = this;
+    const cards = [...this.allCards(), ...this.hand, ...this.buildings].map((x) => x.key);
+    const advisors = [...this.advisors];
+    const omens = [...this.omens];
+    if (c?.kind === 'card') cards.push(...c.options);
+    if (c?.kind === 'shop') cards.push(...c.options.map((o) => o.key));
+    if (c?.kind === 'advisor') advisors.push(...c.options);
+    if (c?.kind === 'event') omens.push(c.key);
+    const waves = [...this.route, ...[...this.forks.values()].flat()].map((p) => p.wave);
+    return cards.every((k) => k in CARDS)
+      && advisors.every((k) => k in ADVISORS)
+      && omens.every((k) => k in EVENTS)
+      && this.units.every((u) => u.key in UNITS && u.wall)
+      && this.enemies.every((e) => e.key in ENEMIES)
+      && waves.every((w) => [...w.left, ...w.right].every(([k]) => k in ENEMIES))
+      && this.route.length === WAVE_COUNT
+      && this.setup.leader in LEADERS;
   }
 
   // ---------- Odvozené hodnoty ----------
@@ -462,7 +499,7 @@ export class Game {
       case 'vez': this.build(card, t); break;
       case 'palisada': {
         const max = v + (this.has('stavitelka') ? ADVISORS.stavitelka.value : 0);
-        const w: Wall = { side: t.side, outer: true, d: GEO.outerWall, hp: max, max, up: true, meow: 0 };
+        const w: Wall = { ...FRESH.wall, side: t.side, outer: true, d: GEO.outerWall, hp: max, max };
         this.walls[t.side].push(w);
         this.slots.push(...GEO.outerSlots.map((d) => sign(t.side) * d));
         this.emit({ k: 'build', x: wallX(w) });
@@ -1036,8 +1073,7 @@ export class Game {
     const def = ENEMIES[key];
     const hp = def.hp * mul * this.mods.enemyHp;
     this.enemies.push({
-      id: this.nextId++, key, side, d, pd: d, hp, max: hp, atk: def.atk * mul * this.mods.enemyAtk, mul,
-      cd: 0, spawnCd: KING_SPAWN_PERIOD, atkAt: -9, hurtAt: -9, jumped: false,
+      ...FRESH.enemy, id: this.nextId++, key, side, d, pd: d, hp, max: hp, atk: def.atk * mul * this.mods.enemyAtk, mul,
     });
   }
 
@@ -1067,10 +1103,7 @@ export class Game {
 
   private recruit(key: UnitKey, mul: number, up: boolean, wall: Wall): void {
     const max = UNITS[key].hp * mul + (this.has('kucharka') ? ADVISORS.kucharka.value : 0);
-    this.units.push({
-      id: this.nextId++, key, card: up, x: 0, px: 0, hp: max, max, wall, slot: 99,
-      cd: 0, atkAt: -9, hurtAt: -9, atPost: false,
-    });
+    this.units.push({ ...FRESH.unit, id: this.nextId++, key, card: up, hp: max, max, wall });
     this.reslot();
     this.emit({ k: 'recruit' });
   }
@@ -1117,9 +1150,7 @@ export class Game {
     const open = this.slots.filter((x) => !used.has(x));
     const mine = open.filter((x) => Math.sign(x) === sign(t.side));
     const x = card.key === 'vez' || card.key === 'katapult' ? mine[0] ?? open[0] : open[0];
-    this.buildings.push({
-      key: card.key, up: card.up, x, side: t.side, cd: 0, atkAt: -9, builtAt: this.time,
-    });
+    this.buildings.push({ ...FRESH.building, key: card.key, up: card.up, x, side: t.side, builtAt: this.time });
     this.emit({ k: 'build', x });
   }
 

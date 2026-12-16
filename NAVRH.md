@@ -308,19 +308,19 @@ Obtížnost měří automatický hráč přímo na pravidlech hry, 400 her pro k
 |---|---|
 | Nic nedělá | 0 % (prohraje v 1. vlně) |
 | Hraje jen startovní balíček | 0 % (většinou skončí v 8. vlně) |
-| Bere a kupuje nové karty, volí klidnější cesty | 32 % |
-| K tomu Starostka, vylepšování a cesty podle síly obrany | 64 % |
-| Totéž, ale pomaleji (karta za 4 s) | 56 % |
+| Bere a kupuje nové karty, volí klidnější cesty | 34 % |
+| K tomu Starostka, vylepšování a cesty podle síly obrany | 66 % |
+| Totéž, ale pomaleji (karta za 4 s) | 58 % |
 
-Volba cesty má vliv. Tentýž hráč vyhraje 57 % her, když volí vždy klidnější cestu, 65 % s vždy těžší a 64 %, když se rozhoduje podle síly obrany. Riskovat se tedy vyplácí, ale i s klidnějšími cestami se dá vyhrát.
+Volba cesty má vliv. Tentýž hráč vyhraje 58 % her, když volí vždy klidnější cestu, 65 % s vždy těžší a 66 %, když se rozhoduje podle síly obrany. Riskovat se tedy vyplácí, ale i s klidnějšími cestami se dá vyhrát.
 
 Se vším odemčeným je trochu napřed Pevnost, ostatní styly jsou vyrovnané. Takhle často vyhraje hráč, který dává jednomu stylu přednost:
 
 | Styl | Bez odemčených věcí | Se všemi |
 |---|---|---|
-| Pevnost | 64 % | 71 % |
-| Smečka | 66 % | 61 % |
-| Kouzla | 65 % | 62 % |
+| Pevnost | 73 % | 71 % |
+| Smečka | 70 % | 61 % |
+| Kouzla | 66 % | 62 % |
 | Poklad | 62 % | 65 % |
 
 Hráč, který využívá všechno, dopadne na vyšších stupních takhle (bez odemčených věcí / se všemi):

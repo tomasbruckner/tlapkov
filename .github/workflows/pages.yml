@@ -27,6 +27,8 @@ jobs:
       - run: npx tsc
       - run: npm test
       - run: npm run build
+      # Chrome je na ubuntu-latest předinstalovaný.
+      - run: npm run test:browser
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
