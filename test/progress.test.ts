@@ -77,11 +77,21 @@ test('výzdoba přibývá po jedné a pak zlaté tlapky bez konce', () => {
 });
 
 test('na vyšším stupni je za výhru víc hvězdiček, za prohru ne', () => {
+  const stars = [5, 6, 7, 8, 9, 11, 13, 15, 17, 19];
+  assert.equal(stars.length, LEVELS.length);
   for (let level = 1; level <= LEVELS.length; level++) {
     const r = { level, cleared: 10, time: 600 };
-    assert.equal(finishGame(NEW_PROGRESS, { ...r, won: true }).stars, 4 + level);
+    assert.equal(finishGame(NEW_PROGRESS, { ...r, won: true }).stars, stars[level - 1]);
     assert.equal(finishGame(NEW_PROGRESS, { ...r, won: false }).stars, 0);
   }
+});
+
+test('kdo dřív porazil 5. stupeň, nic neztratí a rovnou má otevřený 6.', () => {
+  const p = parseProgress('{"stars":412,"games":30,"wins":14,"bestWave":10,"fastest":601,"beaten":5,"level":5,"leader":"roza"}');
+  assert.deepEqual([p.stars, p.games, p.wins, p.beaten, p.level, p.leader], [412, 30, 14, 5, 5, 'roza']);
+  assert.equal(openLevels(p), 6);
+  // Komu chybí 5. stupeň, tomu se nové neotevřou.
+  assert.equal(openLevels({ ...p, beaten: 4 }), 5);
 });
 
 test('vypnuté karty se do hry nedostanou a se všemi vypnutými je nabídka jako na začátku', () => {

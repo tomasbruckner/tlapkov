@@ -40,7 +40,7 @@ export function showEnd(): void {
   showPanel(
     el('h1', '', won ? tr('Tlapkov je zachráněný!') : tr('Radnice padla')),
     el('p', '', won
-      ? BOSSES[app.game.boss].beaten
+      ? app.game.bosses.map((b) => BOSSES[b].beaten).join(' ')
       : tr('Slizy prorazily v {0}. vlně. Obyvatelky stihly utéct a město postaví znovu.', app.game.wave)),
     sums,
     el('h2', 'gain', `+${starsText(app.progress.stars - app.starsBefore)}`),

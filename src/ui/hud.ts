@@ -87,7 +87,14 @@ export function syncHud(): void {
     forecast($('fore-1'), next?.right ?? []);
     dressPips();
     $('boss').hidden = !next;
-    if (next) $('boss').replaceChildren(slimeIcon(app.game.boss, 34), el('small', '', tr('{0}. vlna', WAVE_COUNT)), el('b', '', BOSSES[app.game.boss].wave));
+    const { bosses } = app.game;
+    if (next) {
+      $('boss').classList.toggle('duo', bosses.length > 1);
+      $('boss').replaceChildren(
+        ...bosses.map((b) => slimeIcon(b, 34)), el('small', '', tr('{0}. vlna', WAVE_COUNT)),
+        el('b', '', bosses.length > 1 ? tr('Dva bossové') : BOSSES[bosses[0]].wave),
+      );
+    }
     $('advisors').replaceChildren(...app.game.advisors.map((a) => {
       const cv = portrait(ADVISOR_LOOKS[a], 48, 0.78, 66);
       cv.title = `${ADVISORS[a].name}: ${ADVISORS[a].text}`;
@@ -110,7 +117,8 @@ function dressPips(): void {
   $('pips').replaceChildren(...STAGES.map((_, i) => {
     const pip = el('span', 'pip');
     const boss = bossOf(i);
-    pip.title = boss ? tr('{0}. vlna: {1}', i + 1, ENEMIES[boss].name) : tr('{0}. vlna', i + 1);
+    const names = boss && (i === WAVE_COUNT - 1 ? app.game.bosses : [boss]).map((k) => ENEMIES[k].name).join(', ');
+    pip.title = names ? tr('{0}. vlna: {1}', i + 1, names) : tr('{0}. vlna', i + 1);
     if (boss) {
       pip.classList.add('boss');
       pip.append(slimeIcon(boss, i === WAVE_COUNT - 1 ? 22 : 17));
@@ -128,7 +136,7 @@ function syncPips(): void {
     pip.classList.toggle('fight', n > g.cleared && n <= g.wave);
     const next = n === g.wave + 1;
     pip.classList.toggle('next', next);
-    pip.style.setProperty('--p', next ? String(1 - g.waveTimer / RULES.wavePeriod) : '0');
+    pip.style.setProperty('--p', next ? String(1 - g.waveTimer / g.mods.wavePeriod) : '0');
   });
 }
 

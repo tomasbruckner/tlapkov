@@ -43,7 +43,7 @@ Pořád řešíš tři otázky: **vydělávat, nebo se bránit? Vlevo, nebo vpra
 - Slizy útočí nejdřív na přední řadu, a když v ní nikdo není, na hradbu.
 - Po pádu hradby obránkyně utečou k druhé straně a slizy jdou na radnici.
 - Budovy za padlou hradbou jsou zavřené a nic nedělají, dokud se hradba po vlně znovu nepostaví. Obyvatelky z Domku zůstávají.
-- Po vlně se hradba opraví o 20 životů. Zbořená se postaví znovu s 30 životy.
+- Po vlně se hradba opraví o 20 životů (od 6. stupně obtížnosti ne). Zbořená se postaví znovu s 30 životy.
 - Když na dané straně nejsou slizy, obránkyně si léčí 1 život za sekundu.
 
 ### Čas
@@ -192,7 +192,7 @@ Vyplatí se tak rozplácnout první slizy dřív, než k hradbě dorazí ostatn�
 
 ### Finální bossové
 
-V každé hře přijde jeden ze tří bossů. Vylosuje se hned na začátku a celou hru je vidět nahoře uprostřed. Kliknutím se ukáže, co umí a jak se na něj připravit.
+V každé hře přijde jeden ze tří bossů, na 10. stupni obtížnosti dva různí. Vylosuje se hned na začátku a celou hru je vidět nahoře uprostřed. Kliknutím se ukáže, co umí a jak se na něj připravit.
 
 | Boss | Co na něj platí | S čím se prohrává |
 |---|---|---|
@@ -256,7 +256,7 @@ Odemknout všechno trvá **20 až 25 her**. Potom hvězdičky zdobí město, tak
 
 ### Hvězdičky
 
-- 1 za každou odraženou vlnu, 5 navíc za výhru a za každý stupeň obtížnosti nad první ještě 1. Posune tě tedy i prohra.
+- 1 za každou odraženou vlnu, 5 navíc za výhru a za každý stupeň obtížnosti nad první ještě 1, od 6. stupně 2. Výhra na 5. stupni tak dá navíc 9 hvězdiček, na 10. stupni 19. Posune tě tedy i prohra.
 - Za vlnu se připíše hned, takže o ni nepřijdeš ani zavřením okna.
 - Neutrácejí se. Jakmile jich máš dost, věc se odemkne a od příští hry se objevuje v odměnách a u obchodnice.
 
@@ -303,6 +303,21 @@ Výhra na nejvyšším otevřeném stupni odemkne další. Ztížení se sčíta
 | 3 | Slizy mají o 10 % víc životů |
 | 4 | Slizy útočí o 10 % silněji |
 | 5 | Slizy mají o dalších 10 % víc životů |
+| 6 | Hradby se po vlně samy opraví jen do 30 životů |
+| 7 | Další vlna přijde už za 50 s |
+| 8 | Ve městě jsou jen 2 místa pro budovy, na každé straně jedno |
+| 9 | Obránkyně se mezi boji samy neléčí |
+| 10 | V poslední vlně přijdou dva různí bossové |
+
+Stupně 2 až 5 jen zvedají čísla, od 6. se mění pravidla a s nimi i to, co se vyplatí:
+
+- **6:** Oprava hradby, palisády a Architektka Róza jsou najednou cenné. Zbořená hradba se postaví znovu s 30 životy jako dřív a stojící pod 30 se na ně dorovná, aby se nevyplatilo nechat hradbu spadnout.
+- **7:** Platí i pro první vlnu. Mezi vlnami přijde o jednu daň méně a za dřív zavolanou vlnu je méně rybek.
+- **8:** Palisáda přidá 2 místa jako vždycky, takže je to cesta k většímu městu. Jinak rozhoduje, které dvě budovy za to stojí, a vylepšování.
+- **9:** Léčí Léčitelka, Ošetřovna, Svačinka, Poplach a Svátek tlapek. Kdo si z boje odnese rány, jde s nimi i do dalšího.
+- **10:** K bossovi, který by přišel i na nižším stupni, se vylosuje druhý. Když první jde jen z jedné strany, druhý přijde z opačné. Obrana na jednu stranu a na jednoho bosse nestačí.
+
+Kdo porazil 5. stupeň v dřívější verzi, má 6. hned otevřený.
 
 ### Menu a ukládání
 
@@ -380,6 +395,8 @@ Hráč, který využívá všechno, dopadne na vyšších stupních takhle (bez 
 | Starostka Micka | 81 / 81 / 75 % | 79 / 80 / 75 % | 73 / 70 / 69 % | 67 / 65 / 63 % | 60 / 59 / 53 % |
 | Generálka Líza | 76 / 77 / 74 % | 77 / 77 / 73 % | 69 / 69 / 66 % | 63 / 63 / 61 % | 56 / 56 / 54 % |
 | Architektka Róza | 80 / 80 / 76 % | 81 / 79 / 76 % | 73 / 72 / 68 % | 71 / 68 / 64 % | 64 / 62 / 56 % |
+
+Stupně 6 až 10 zatím takhle změřené nejsou, je to odhad. Orientační zkouška se Starostkou Mickou měla jen 40 her na stupeň, půlku bez odemčených věcí a půlku se vším: na 5. bot vyhrál 29, na 8. 17 a na 10. 9. Bez odemčených věcí je 10. stupeň výrazně těžší, tam vyhrál 3 ze 40. Botovi přitom nikdo neřekl, že platí jiná pravidla, třeba že má víc opravovat hradby. Že se 10. stupeň dá vyhrát, hlídá test.
 
 Se vším odemčeným vyhrává bot o něco méně, protože se mu v nabídce ředí karty, se kterými umí nejlíp. Když si jich nechá jen pár, rozdíl skoro zmizí. Za hru nasbírá v průměru 13 hvězdiček, se samotným startovním balíčkem 5. Všechno odemkne asi za 20 her, pomalejší hráč za 22 a hráč, který jen bere nové karty, za 24.
 

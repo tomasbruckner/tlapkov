@@ -54,7 +54,8 @@ function handle(events: GameEvent[]): void {
     }
     if (e.k === 'wave') {
       note(`wave ${e.n}`);
-      banner(e.n === WAVE_COUNT ? BOSSES[app.game.boss].coming : tr('Vlna {0}', e.n));
+      banner(e.n < WAVE_COUNT ? tr('Vlna {0}', e.n)
+        : app.game.bosses.length > 1 ? tr('Přicházejí dva bossové!') : BOSSES[app.game.boss].coming);
     }
   }
 }

@@ -1,6 +1,6 @@
 // Vlny, cesty a události. Spolu s data.ts jediné místo, kde se mění vyvážení.
 import { plural, tr } from '../i18n.ts';
-import type { CardKey, EnemyKey, UnitKey } from './data.ts';
+import type { BossKey, CardKey, EnemyKey, Side, UnitKey } from './data.ts';
 
 // ---------- Vlny ----------
 
@@ -134,6 +134,12 @@ export const STAGES: Stage[] = [
 export const variants = (s: Stage): WaveDef[] => ('fixed' in s ? [s.fixed] : 'boss' in s ? s.boss : [...s.easy, ...s.hard]);
 
 export const WAVE_COUNT = STAGES.length;
+
+/** Přidá do bossovy vlny druhého bosse v čele dané strany. Dvojčata přijdou vždycky z obou stran. */
+export function addBoss(w: WaveDef, key: BossKey, side: Side): WaveDef {
+  const join = (s: Side, g: Group[]): Group[] => (key === 'dvojce' || s === side ? [[key, 1], ...g] : g);
+  return { name: w.name, left: join(0, w.left), right: join(1, w.right) };
+}
 
 /** Co hráč dostane navíc, když odrazí těžší cestu. */
 export type RewardKey = 'gold' | 'upcard' | 'improve' | 'home';
