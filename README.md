@@ -53,6 +53,7 @@ V prohlížeči se ukládá postup (`tlapkov.progress`), rozehraná hra (`tlapko
 | `src/sim/bot.ts` | Automatický hráč |
 | `src/ui/art.ts` | Kresba postav, slizů, budov a karet |
 | `src/ui/scene.ts` | Bojiště a efekty |
+| `src/ui/bosses.ts` | Představení finálních bossů: příchod, varování, kousky a konce |
 | `src/ui/main.ts` | Spuštění a smyčka hry |
 | `src/ui/app.ts` | Stav společný pro celou obrazovku, ukládání |
 | `src/ui/session.ts` | Začátek, pauza a pokračování hry |

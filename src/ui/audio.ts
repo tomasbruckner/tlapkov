@@ -1,4 +1,5 @@
 // Jednoduché zvuky syntetizované za běhu, bez zvukových souborů.
+import type { BossKey, EnemyKey } from '../sim/data.ts';
 import type { GameEvent } from '../sim/game.ts';
 import { settings } from './settings.ts';
 
@@ -36,6 +37,19 @@ export class Audio {
     this.tone(880, 430, 0.24, 0.07, 'triangle', delay + 0.11);
   }
 
+  /** Každý boss má vlastní znělku, když vyrazí, a jiný konec. */
+  private bossIn(key: BossKey): void {
+    if (key === 'kral') [196, 262, 330, 392, 392].forEach((f, i) => this.tone(f, f, i === 4 ? 0.5 : 0.16, 0.06, 'square', 0.75 + i * 0.15));
+    else if (key === 'kralovna') [330, 311, 294, 233].forEach((f, i) => this.tone(f, f * 0.94, 0.34, 0.07, 'sawtooth', 0.75 + i * 0.24));
+    else [523, 659, 523, 659].forEach((f, i) => this.tone(f, f * 1.5, 0.12, 0.06, 'triangle', 0.75 + i * 0.16 + (i > 1 ? 0.2 : 0)));
+  }
+
+  private bossOut(key: EnemyKey): void {
+    if (key === 'kral') [880, 660, 880, 1100, 990].forEach((f, i) => this.tone(f, f, 0.09, 0.05, 'triangle', 0.3 + i * 0.2));
+    if (key === 'kralovna') { this.tone(1400, 180, 1.4, 0.05, 'sawtooth'); [0.5, 0.8, 1, 1.3].forEach((at) => this.tone(300, 900, 0.08, 0.05, 'sine', at)); }
+    if (key === 'dvojce') [784, 659, 523].forEach((f, i) => this.tone(f, f * 0.9, 0.24, 0.06, 'triangle', 0.2 + i * 0.2));
+  }
+
   click(): void { this.tone(700, 900, 0.05, 0.05, 'triangle'); }
   deny(): void { this.tone(220, 150, 0.14, 0.06, 'square'); }
 
@@ -48,7 +62,13 @@ export class Audio {
       switch (e.k) {
         case 'shot': this.tone(900, 320, 0.08, 0.018, 'triangle'); break;
         case 'hit': this.tone(260, 160, 0.06, 0.025); break;
-        case 'splat': this.tone(420, 70, 0.2, 0.08); break;
+        case 'splat': this.tone(420, 70, 0.2, 0.08); this.bossOut(e.key); break;
+        case 'boss': this.bossIn(e.key); break;
+        case 'plot': [0, 0.22, 0.44].forEach((at) => this.tone(240, 300, 0.14, 0.07, 'square', at)); break;
+        case 'foiled': this.tone(760, 180, 0.4, 0.08, 'triangle'); break;
+        case 'stomp': this.tone(110, 32, 0.5, 0.16, 'sawtooth'); break;
+        case 'rain': this.tone(1800, 500, 0.6, 0.03, 'sawtooth'); break;
+        case 'share': this.tone(400, 800, 0.1, 0.06); this.tone(500, 1000, 0.12, 0.06, 'sine', 0.12); break;
         case 'flee': this.tone(700, 330, 0.28, 0.05, 'triangle'); break;
         case 'gold': this.tone(880, 1320, 0.09, 0.035, 'triangle'); break;
         case 'wallHit': this.tone(130, 70, 0.1, 0.06, 'square'); break;

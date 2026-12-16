@@ -102,6 +102,8 @@ function step(now: number): void {
   if (app.running && !app.ended && (app.game.phase === 'won' || app.game.phase === 'lost')) {
     app.ended = true;
     showEnd();
+    // Výsledek je zapsaný hned, jen okno počká, až boss dohraje svůj konec.
+    $('modal').classList.toggle('wait', scene.bossEnding);
   }
   syncTitle();
 }

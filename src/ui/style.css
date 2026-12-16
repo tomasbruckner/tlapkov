@@ -233,6 +233,9 @@ b { font-weight: 800; }
   position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; overflow: auto; padding: 16px;
   background: rgba(45, 24, 46, .72); z-index: 10;
 }
+/* Po porážce bosse se výsledek ukáže až za chvíli, ať je vidět jeho konec. */
+#modal.wait { animation: modal-wait 2.8s linear; }
+@keyframes modal-wait { 0%, 88% { opacity: 0; visibility: hidden; } 100% { opacity: 1; visibility: visible; } }
 .panel {
   background: var(--night); border: 3px solid var(--ink); border-radius: 22px; padding: 24px 30px 26px;
   max-width: min(920px, 100%); text-align: center;

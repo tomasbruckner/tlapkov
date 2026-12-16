@@ -1,7 +1,7 @@
 // Kdo je kdo: přehled obránkyň, slizů, karet a rádkyň v menu.
 import { num, plural, tr } from '../i18n.ts';
 import {
-  ADVISOR_KEYS, CARDS, CARD_KEYS, ENEMIES, GEO, LEADER_KEYS, RULES, STYLES, STYLE_KEYS, UNITS, UNLOCKS, cardText, isUnit,
+  ADVISOR_KEYS, CARDS, CARD_KEYS, ENEMIES, GEO, LEADER_KEYS, RULES, STYLES, STYLE_KEYS, UNITS, UNLOCKS, cardText, isUnit, slimeNote,
 } from '../sim/data.ts';
 import type { EnemyKey, UnitKey } from '../sim/data.ts';
 import { STAGES, WAVE_COUNT, variants } from '../sim/encounters.ts';
@@ -92,7 +92,7 @@ function slimeEntry(key: EnemyKey): HTMLElement {
     [label, at(base, waves[0]), waves[1] ? at(base, waves[1]) : undefined];
   const art = slimeIcon(key, 92);
   art.style.width = art.style.height = '';
-  return entry(art, e.name, [], e.note, table(waves.map((w) => tr('{0}. vlna', w)), [
+  return entry(art, e.name, [], slimeNote(key), table(waves.map((w) => tr('{0}. vlna', w)), [
     row(tr('Životy'), e.hp),
     row(tr('Útok za sekundu'), e.atk),
     [tr('K hradbě dojde za'), tr('{0} s', Math.round((GEO.spawn - GEO.walls[0] - GEO.contact) / e.speed))],

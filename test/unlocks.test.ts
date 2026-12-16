@@ -22,7 +22,7 @@ function play(g: Game, key: CardKey, target?: Target, up = false): string | null
   return no;
 }
 function slime(g: Game, key: EnemyKey, side: Side, d: number, atk = 2): Enemy {
-  const e: Enemy = { id: id++, key, side, d, pd: d, hp: 1000, max: 1000, atk, mul: 1, cd: 0, spawnCd: 10, atkAt: -9, hurtAt: -9, jumped: false, riders: 0 };
+  const e: Enemy = { id: id++, key, side, d, pd: d, hp: 1000, max: 1000, atk, mul: 1, cd: 0, spawnCd: 10, atkAt: -9, hurtAt: -9, jumped: false, riders: 0, turn: null };
   g.enemies.push(e);
   return e;
 }

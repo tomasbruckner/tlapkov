@@ -1,6 +1,6 @@
 // Ukazatele kolem bojiště: rybky, vlna, předpověď, vůdkyně a nová ruka.
 import { plural, tr } from '../i18n.ts';
-import { ADVISORS, BOSSES, ENEMIES, LEADERS, LEVELS, RULES } from '../sim/data.ts';
+import { ADVISORS, BOSSES, ENEMIES, LEADERS, LEVELS, RULES, slimeNote } from '../sim/data.ts';
 import type { EnemyKey } from '../sim/data.ts';
 import { STAGES, WAVE_COUNT, variants } from '../sim/encounters.ts';
 import type { Group } from '../sim/encounters.ts';
@@ -141,7 +141,7 @@ export function slimeList(groups: Group[]): HTMLElement {
   const list = el('div', 'slimes');
   for (const [key, n] of groups) {
     const item = el('span');
-    item.title = `${ENEMIES[key].name}: ${ENEMIES[key].note}`;
+    item.title = `${ENEMIES[key].name}: ${slimeNote(key)}`;
     item.append(slimeIcon(key, ENEMIES[key].heavy ? 44 : 30), `${n}×`);
     list.append(item);
   }

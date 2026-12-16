@@ -193,23 +193,69 @@ export const HIDE_HASTE = 3; // kolikrát rychleji couvá
 export const SPIT_CREEP = 0.25; // zlomek rychlosti, kterým se plazí, když plive
 export const TWIN_RAGE = 2;
 
+/** Zlom bosse: od téhle části životů zkouší svůj kousek. */
+export const BOSS_HALF = 0.5;
+/** Jak dlouho se na kousek chystá. Bojuje přitom dál. */
+export const PLOT_SECONDS = 4;
+/** Poslední chvíle chystání, kdy už je ve vzduchu a zarazit nejde. */
+export const PLOT_AIR = 0.6;
+/** Jakou část životů mu hráč musí během chystání ubrat, aby kousek nevyšel. */
+export const PLOT_FOIL = 0.2;
+/** Za jak dlouho po kousku se začne chystat znovu. Dvojče svačinu hodí jen jednou. */
+export const PLOT_REST = 15;
+/** Král dopadne na hradbu silou tolika svých ran a zavře budovu nejblíž k ní na tolik sekund. */
+export const KING_STOMP = 1;
+export const KING_SHUT = 10;
+/** Kyselý déšť zraní každou u hradby silou tolika ran Královny. */
+export const QUEEN_RAIN = 2;
+
+export interface BossDef {
+  wave: string;
+  coming: string;
+  beaten: string;
+  tip: string;
+  /** Co začne dělat v půlce životů. */
+  turn: string;
+  /** Varování nad bossem, dokud se na to chystá. */
+  plot: string;
+  /** Hláška při příchodu, u dvojčat i odpověď toho vpravo. */
+  line: string;
+  reply?: string;
+  /** Poslední slova. */
+  last: string;
+}
+
 /** Bossové 10. vlny. Přijde jeden, losuje se na začátku hry. */
-export const BOSSES: Record<BossKey, { wave: string; coming: string; beaten: string; tip: string }> = {
+export const BOSSES: Record<BossKey, BossDef> = {
   kral: {
     wave: tr('Král Sliz'), coming: tr('Přichází Král Sliz!'), beaten: tr('Král Sliz je jen loužička na dlažbě.'),
     tip: tr('Přijde z jedné strany a pořád přibývají malé slizy. Pomůže pevná přední řada a karty, které zasáhnou víc slizů naráz.'),
+    turn: tr('Začne skákat na hradbu. Každý skok jí ubere životy a na {0} s zavře budovu, která je k ní nejblíž.', KING_SHUT),
+    plot: tr('Chystá se skočit!'), line: tr('Ta radnice bude moje koupel!'), last: tr('Moje koruna!'),
   },
   kralovna: {
     wave: tr('Kyselá královna'), coming: tr('Přichází Kyselá královna!'), beaten: tr('Po Kyselé královně zbyl jen flek, který nejde vyčistit.'),
     tip: tr('Připrav střelkyně, věže a triky, ať ji zraníš, než rozleptá hradbu. Hodí se i palisáda a oprava hradby.'),
+    turn: tr('Začne na obránkyně u hradby spouštět kyselý déšť. Když je včas přesuneš jinam, nic se jim nestane.'),
+    plot: tr('Chystá kyselý déšť!'), line: tr('Fuj, tady je čisto. To hned napravím.'), last: tr('Takhle čistě jsem ještě neskončila…'),
   },
   dvojce: {
     wave: tr('Slizí dvojčata'), coming: tr('Přichází Slizí dvojčata!'), beaten: tr('Ze Slizích dvojčat je jedna společná louže.'),
     tip: tr('Potřebuješ obránkyně na obou stranách. Nejlepší je oslabit obě dvojčata stejně a dorazit je krátce po sobě.'),
+    turn: tr('Zdravější dvojče hodí tomu oslabenému přes město svačinu a srovná mu životy podle sebe. Každé to udělá nejvýš jednou.'),
+    plot: tr('Chystá svačinu pro druhé!'), line: tr('Já to vezmu zleva…'), reply: tr('…a já zprava!'), last: tr('Hlavně že spolu.'),
   },
 };
 
 export const BOSS_KEYS = Object.keys(BOSSES) as BossKey[];
+
+/** Co boss začne dělat v půlce životů a jak tomu zabránit. U ostatních slizů nic. */
+export const turnText = (key: EnemyKey): string => (key in BOSSES
+  ? `${BOSSES[key as BossKey].turn} ${tr('Vždycky se na to {0} sekundy chystá. Když mu mezitím ubereš životy, které na ukazateli blikají žlutě, nevyjde to.', PLOT_SECONDS)}`
+  : '');
+/** Popis slizu do přehledu a nápověd, u bosse i se zlomem. */
+export const slimeNote = (key: EnemyKey): string =>
+  (key in BOSSES ? `${ENEMIES[key].note} ${tr('V půlce životů')}: ${turnText(key)}` : ENEMIES[key].note);
 
 // ---------- Karty ----------
 

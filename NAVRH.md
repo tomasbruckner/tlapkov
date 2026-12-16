@@ -149,6 +149,8 @@ Nové budovy z verze 0.9 vycházejí z budov Ratropolis (farma, knihovna, kovár
 | **Kyselá královna** | 180 | 1,5 | 36 s | Plive na hradbu z dálky a jen pomalu se plazí blíž, obránkyň si nevšímá |
 | **Slizí dvojče** | 150 | 5 | 36 s | Když druhé padne, pohybuje se i útočí dvakrát rychleji |
 
+Co bossové přidají v půlce životů, popisují [Finální bossové](#finální-bossové).
+
 S každou další vlnou mají slizy o 21 % základních životů a útoku víc. Stejně sílí i léčení Šamanky, hrnec ubírá pořád stejně.
 
 | Vlna | Klidnější cesta | Těžší cesta |
@@ -199,6 +201,19 @@ V každé hře přijde jeden ze tří bossů. Vylosuje se hned na začátku a ce
 | Král Sliz | Pevná přední řada a zásahy více slizů | Jen se střelkyněmi |
 | Kyselá královna | Střelkyně, věže, triky, opravy hradby | Jen s přední řadou |
 | Slizí dvojčata | Obrana na obou stranách | S obranou jen na jedné straně |
+
+Každý má vlastní příchod s hláškou, zlom v půlce životů a vlastní konec:
+
+| Boss | Příchod | Od půlky životů | Konec |
+|---|---|---|---|
+| Král Sliz | Rozvine se mu červený koberec | Skáče na hradbu. Ubere jí životy za jednu svou ránu a na 10 s zavře budovu, která je k ní nejblíž | Koruna vyletí, zatočí se a přistane na loužičce |
+| Kyselá královna | Nad ní prší kyselina | Spouští na obránkyně u hradby kyselý déšť za dvě své rány | Rozteče se v bublinách |
+| Slizí dvojčata | Skáčou do kroku a větu řeknou napůl | Když je jedno na půlce, zdravější mu hodí přes město svačinu a srovná mu životy podle sebe. Každé nejvýš jednou | Šátek prvního přeletí ke druhému, po posledním zbydou svázané na mašli |
+
+- Král a Královna se 15 s po každém pokusu začnou chystat znovu.
+- **Zlom je vidět předem.** Na ukazateli životů ho ukazuje ryska. Na každý kousek se boss 4 s chystá, bojuje u toho dál a hra ukazuje, kam míří: na kterou budovu, na kterou hradbu, ke kterému dvojčeti.
+- **Dá se na něj reagovat.** Část životů bosse (20 % ze všech) bliká žlutě. Když ji hráč během chystání ubere, kousek nevyjde. Dešti jde navíc uhnout přesunem obránkyň, skok se dá spravit Opravou hradby a svačina nic nepřidá, když jsou dvojčata oslabená stejně.
+- Představení hru nezastaví. Jen okno po výhře počká asi 2 s, až boss dohraje svůj konec.
 
 Že každý boss vyžaduje jinou obranu, hlídá test. Automatický hráč poráží všechny tři zhruba v 90 % her, ve kterých se k nim dostane.
 

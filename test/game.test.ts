@@ -24,7 +24,7 @@ const run = (g: Game, seconds: number) => {
 function slime(g: Game, key: EnemyKey, side: Side, d: number, hp = 1000): Enemy {
   const e: Enemy = {
     id: cardId++, key, side, d, pd: d, hp, max: hp, atk: 2, mul: 1,
-    cd: 0, spawnCd: 10, atkAt: -9, hurtAt: -9, jumped: false, riders: 0,
+    cd: 0, spawnCd: 10, atkAt: -9, hurtAt: -9, jumped: false, riders: 0, turn: null,
   };
   g.enemies.push(e);
   return e;

@@ -1,6 +1,6 @@
 import {
-  ADVISORS, ADVISOR_KEYS, AFTER_WAVE, BOSSES, CARDS, CARD_KEYS, ENEMIES, GEO, HEAL_PERIOD, HIDE_HASTE, HIDE_KEEP, KING_SPAWN_PERIOD,
-  LEADERS, LOANS, RULES, SPIT_CREEP, STYLE_KEYS, TWIN_RAGE, UNITS, UNLOCKS, isUnit, modsFor,
+  ADVISORS, ADVISOR_KEYS, AFTER_WAVE, BOSSES, BOSS_HALF, CARDS, CARD_KEYS, ENEMIES, GEO, HEAL_PERIOD, HIDE_HASTE, HIDE_KEEP, KING_SHUT,
+  KING_SPAWN_PERIOD, KING_STOMP, LEADERS, LOANS, PLOT_AIR, PLOT_FOIL, PLOT_REST, PLOT_SECONDS, QUEEN_RAIN, RULES, SPIT_CREEP, STYLE_KEYS, TWIN_RAGE, UNITS, UNLOCKS, isUnit, modsFor,
 } from './data.ts';
 import type { AdvisorKey, BossKey, CardKey, EnemyKey, LeaderKey, Mods, Side, StyleKey, UnitKey, UnlockKey } from './data.ts';
 import {
@@ -70,6 +70,14 @@ export interface Enemy {
   hurtAt: number;
   jumped: boolean;
   riders: number; // kolik malých slizů ještě nese
+  turn: Turn | null; // kousek bosse, null = ještě na něj nedošlo
+}
+
+/** Co boss dělá od půlky životů: chystá se, nebo čeká na další pokus. */
+export interface Turn {
+  plot: number; // kolik sekund se ještě chystá, 0 = nechystá se
+  mark: number; // pod kolik životů ho srazit, aby kousek nevyšel
+  rest: number; // za kolik sekund to zkusí znovu
 }
 
 export interface Building {
@@ -81,6 +89,7 @@ export interface Building {
   cd: number;
   atkAt: number;
   builtAt: number;
+  off: number; // kolik sekund je ještě zavřená po skoku Krále
 }
 
 /** Jedna z cest na rozcestí. Těžší má odměnu navíc. */
@@ -107,6 +116,11 @@ export type GameEvent =
   | { k: 'wallHit'; x: number }
   | { k: 'wallFall'; x: number }
   | { k: 'rage'; x: number; key: EnemyKey }
+  | { k: 'boss'; x: number; key: BossKey } // vyrazil na město
+  | { k: 'plot' | 'foiled'; x: number; key: BossKey; first: boolean }
+  | { k: 'stomp'; x: number; shut: number | null } // shut = místo zavřené budovy
+  | { k: 'rain'; x: number }
+  | { k: 'share'; from: number; to: number; n: number }
   | { k: 'gulp' | 'freed' | 'unload' | 'mend'; x: number }
   | { k: 'hallHit' }
   | { k: 'wave'; n: number }
@@ -137,8 +151,8 @@ const SAVE_VERSION = 1;
 const FRESH = {
   wall: { up: true, meow: 0 },
   unit: { x: 0, px: 0, slot: 99, cd: 0, atkAt: -9, hurtAt: -9, atPost: false, inside: 0 },
-  enemy: { cd: 0, spawnCd: KING_SPAWN_PERIOD, atkAt: -9, hurtAt: -9, jumped: false, riders: 0 },
-  building: { cd: 0, atkAt: -9 },
+  enemy: { cd: 0, spawnCd: KING_SPAWN_PERIOD, atkAt: -9, hurtAt: -9, jumped: false, riders: 0, turn: null },
+  building: { cd: 0, atkAt: -9, off: 0 },
 };
 
 const sign = (s: Side) => (s === 0 ? -1 : 1);
@@ -434,8 +448,9 @@ export class Game {
     return this.buildings.filter((o) => o !== b && o.side === b.side && Math.abs(o.x - b.x) <= RULES.neighbor);
   }
 
-  /** Budova za padlou hradbou je zavřená, dokud hradbu po vlně neopraví. */
+  /** Budova za padlou hradbou je zavřená, dokud hradbu po vlně neopraví. Po skoku Krále jen na chvíli. */
   working(b: Building): boolean {
+    if (b.off > 0) return false;
     const guard = this.walls[b.side].filter((w) => w.d > Math.abs(b.x)).sort((p, q) => p.d - q.d)[0];
     return !guard || guard.up;
   }
@@ -906,6 +921,7 @@ export class Game {
     for (const w of this.walls.flat()) w.meow = Math.max(0, w.meow - dt);
     for (const s of [0, 1] as const) this.cream[s] = Math.max(0, this.cream[s] - dt);
     for (const p of this.puddles) p.left -= dt;
+    for (const b of this.buildings) b.off = Math.max(0, b.off - dt);
     if (this.puddles.some((p) => p.left <= 0)) this.puddles = this.puddles.filter((p) => p.left > 0);
 
     this.taxTimer -= dt;
@@ -1081,9 +1097,9 @@ export class Game {
         }
       }
 
-      const wall = this.walls[e.side]
-        .filter((w) => w.up && w.d - 40 <= e.d)
-        .sort((a, b) => b.d - a.d)[0];
+      if (e.key in BOSSES && this.scheme(e, dt)) continue;
+
+      const wall = this.facing(e);
       const here = wall ? this.units.filter((u) => u.wall === wall && u.atPost && u.hp > 0) : [];
       const backs = here.filter((u) => !UNITS[u.key].front);
       const fronts = here.filter((u) => UNITS[u.key].front);
@@ -1120,21 +1136,106 @@ export class Game {
         this.emit({ k: 'gulp', x: prey.x });
         this.reslot();
       } else if (prey) {
-        prey.hp -= e.atk * (1 - Math.max(0, ...here.map((u) => UNITS[u.key].guard ?? 0)));
-        prey.hurtAt = this.time;
-        if (prey.hp <= 0) {
-          this.units.splice(this.units.indexOf(prey), 1);
-          this.stats.fled++;
-          this.emit({ k: 'flee', x: prey.x, key: prey.key });
-          if (this.has('naborarka') && prey.key !== 'ulicnice') this.recruit('ulicnice', 1, false, wall);
-          this.reslot();
-        }
-      } else {
-        wall.hp -= e.atk * (def.acid ? 2 : 1);
-        this.emit({ k: 'wallHit', x: wallX(wall) });
-        if (wall.hp <= 0) this.dropWall(wall);
-      }
+        this.hurtUnit(prey, e.atk, here);
+      } else this.hurtWall(wall, e.atk * (def.acid ? 2 : 1));
     }
+  }
+
+  /** Hradba, ke které sliz míří. */
+  facing(e: Enemy): Wall | undefined {
+    return this.walls[e.side]
+      .filter((w) => w.up && w.d - 40 <= e.d)
+      .sort((a, b) => b.d - a.d)[0];
+  }
+
+  /** Zraní obránkyni. Kapitánka mezi těmi, kdo stojí u hradby s ní, ránu zmírní. */
+  private hurtUnit(u: Unit, dmg: number, here: Unit[]): void {
+    u.hp -= dmg * (1 - Math.max(0, ...here.map((o) => UNITS[o.key].guard ?? 0)));
+    u.hurtAt = this.time;
+    if (u.hp > 0) return;
+    this.units.splice(this.units.indexOf(u), 1);
+    this.stats.fled++;
+    this.emit({ k: 'flee', x: u.x, key: u.key });
+    if (this.has('naborarka') && u.key !== 'ulicnice') this.recruit('ulicnice', 1, false, u.wall);
+    this.reslot();
+  }
+
+  private hurtWall(wall: Wall, dmg: number): void {
+    wall.hp -= dmg;
+    this.emit({ k: 'wallHit', x: wallX(wall) });
+    if (wall.hp <= 0) this.dropWall(wall);
+  }
+
+  // ---------- Kousky bossů ----------
+
+  /** Dvojče, které potřebuje posilnit: už je na půlce a má míň životů než tohle. */
+  hungry(e: Enemy): Enemy | undefined {
+    return this.enemies
+      .filter((o) => o !== e && o.key === e.key && o.hp > 0 && o.hp < e.hp && o.hp <= o.max * BOSS_HALF)
+      .sort((a, b) => a.hp - b.hp)[0];
+  }
+
+  /** Budova, kterou Král skokem zavře: otevřená a nejblíž hradbě. Hráč ji vidí předem. */
+  shaken(wall: Wall): Building | undefined {
+    return this.buildings
+      .filter((b) => b.side === wall.side && Math.abs(b.x) < wall.d && this.working(b))
+      .sort((a, b) => Math.abs(b.x) - Math.abs(a.x))[0];
+  }
+
+  /** Je na čase zkusit kousek? Každý boss ho začne dělat až po zlomu v půlce životů. */
+  private plots(e: Enemy): boolean {
+    if (ENEMIES[e.key].twin) return !e.turn && !!this.hungry(e);
+    return !!this.facing(e) && (e.turn ? e.turn.rest <= 0 : e.hp <= e.max * BOSS_HALF);
+  }
+
+  /** Posune chystání bosse. Bojuje u toho dál, jen Král ve skoku ne: tehdy vrací true. */
+  private scheme(e: Enemy, dt: number): boolean {
+    const key = e.key as BossKey;
+    if (!e.turn?.plot) {
+      if (e.turn) e.turn.rest = Math.max(0, e.turn.rest - dt);
+      if (!this.plots(e)) return false;
+      this.emit({ k: 'plot', x: enemyX(e), key, first: !e.turn });
+      e.turn = { plot: PLOT_SECONDS, mark: Math.max(0, e.hp - e.max * PLOT_FOIL), rest: PLOT_REST };
+      return false;
+    }
+    const t = e.turn;
+    // Dvojče, kterému svačina patřila, mezitím padlo.
+    const pointless = ENEMIES[key].twin && !this.hungry(e);
+    if (pointless || (e.hp <= t.mark && t.plot > PLOT_AIR)) {
+      t.plot = 0;
+      if (!pointless) this.emit({ k: 'foiled', x: enemyX(e), key, first: false });
+      return false;
+    }
+    t.plot = Math.max(0, t.plot - dt);
+    if (t.plot < 1e-6) {
+      t.plot = 0;
+      this.pullOff(e);
+    }
+    return !!ENEMIES[key].spawns && t.plot > 0 && t.plot <= PLOT_AIR;
+  }
+
+  /** Kousek vyšel. */
+  private pullOff(e: Enemy): void {
+    if (ENEMIES[e.key].twin) {
+      const o = this.hungry(e)!;
+      const n = Math.min(o.max, e.hp) - o.hp;
+      o.hp += n;
+      this.emit({ k: 'share', from: enemyX(e), to: enemyX(o), n });
+      return;
+    }
+    const wall = this.facing(e);
+    if (!wall) return;
+    if (ENEMIES[e.key].spits) {
+      const here = this.crew(wall).filter((u) => u.atPost);
+      this.emit({ k: 'rain', x: wallX(wall) });
+      for (const u of here) this.hurtUnit(u, e.atk * QUEEN_RAIN, here);
+      return;
+    }
+    const b = this.shaken(wall);
+    if (b) b.off = KING_SHUT;
+    e.d = e.pd = Math.min(e.d, wall.d + GEO.contact);
+    this.emit({ k: 'stomp', x: wallX(wall), shut: b?.x ?? null });
+    this.hurtWall(wall, e.atk * KING_STOMP);
   }
 
   /** Malé slizy seskáčou Chůvě ze zad. */
@@ -1210,6 +1311,11 @@ export class Game {
       }
     }
     this.emit({ k: 'wave', n: this.wave });
+    for (const side of [0, 1] as const) {
+      for (const [key] of side === 0 ? def.left : def.right) {
+        if (key in BOSSES) this.emit({ k: 'boss', x: sign(side) * GEO.spawn, key: key as BossKey });
+      }
+    }
   }
 
   private finishWaves(): void {

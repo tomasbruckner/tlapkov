@@ -9,6 +9,7 @@ export function showPanel(...content: (Node | string)[]): HTMLElement {
   const modal = $('modal');
   modal.replaceChildren(panel);
   modal.hidden = false;
+  modal.classList.remove('wait');
   return panel;
 }
 

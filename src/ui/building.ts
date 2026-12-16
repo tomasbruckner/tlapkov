@@ -27,7 +27,7 @@ export function syncBuilding(): void {
   box.style.top = `${top}px`;
   box.hidden = false;
   const cost = g.upgradeCost(b);
-  const key = `${b.x}|${b.level}|${g.working(b)}|${cost !== null && g.gold >= cost}`;
+  const key = `${b.x}|${b.level}|${g.working(b)}|${Math.ceil(b.off)}|${cost !== null && g.gold >= cost}`;
   if (key === shown) return;
   shown = key;
 
@@ -37,7 +37,8 @@ export function syncBuilding(): void {
     el('span', 'lv', '★'.repeat(b.level) + '☆'.repeat(RULES.buildingTop - b.level)),
     el('small', '', def.text(g.levelValue(b.key, b.level))),
   ];
-  if (!g.working(b)) parts.push(el('small', 'off', tr('Zavřeno, dokud hradbu neopraví')));
+  if (b.off > 0) parts.push(el('small', 'off', tr('Zavřeno po skoku Krále, ještě {0} s', Math.ceil(b.off))));
+  else if (!g.working(b)) parts.push(el('small', 'off', tr('Zavřeno, dokud hradbu neopraví')));
   if (cost === null) parts.push(el('small', '', tr('Nejvyšší stupeň')));
   else {
     parts.push(el('small', '', tr('Potom: {0}', def.text(g.levelValue(b.key, b.level + 1)))));

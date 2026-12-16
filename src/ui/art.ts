@@ -7,7 +7,7 @@ type Ctx = CanvasRenderingContext2D;
 
 export const INK = '#3a2238';
 
-function shape(c: Ctx, fill: string | CanvasGradient, path: () => void, line = 2.2): void {
+export function shape(c: Ctx, fill: string | CanvasGradient, path: () => void, line = 2.2): void {
   c.beginPath();
   path();
   c.fillStyle = fill;
@@ -19,7 +19,7 @@ function shape(c: Ctx, fill: string | CanvasGradient, path: () => void, line = 2
   }
 }
 
-function stroke(c: Ctx, color: string, width: number, path: () => void): void {
+export function stroke(c: Ctx, color: string, width: number, path: () => void): void {
   c.beginPath();
   path();
   c.lineWidth = width;
@@ -27,8 +27,8 @@ function stroke(c: Ctx, color: string, width: number, path: () => void): void {
   c.stroke();
 }
 
-const ellipse = (c: Ctx, x: number, y: number, rx: number, ry = rx) => () => c.ellipse(x, y, rx, ry, 0, 0, 7);
-const poly = (c: Ctx, ...p: number[]) => () => {
+export const ellipse = (c: Ctx, x: number, y: number, rx: number, ry = rx) => () => c.ellipse(x, y, rx, ry, 0, 0, 7);
+export const poly = (c: Ctx, ...p: number[]) => () => {
   c.moveTo(p[0], p[1]);
   for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]);
   c.closePath();
@@ -533,6 +533,30 @@ export function drawStuck(c: Ctx, key: EnemyKey, r: number): void {
   c.restore();
 }
 
+/** Koruna Krále Slize. Počátek má uprostřed dole. */
+export function kingCrown(c: Ctx): void {
+  shape(c, '#ffc83d', poly(c, -34, 4, -40, -34, -20, -16, 0, -44, 20, -16, 40, -34, 34, 4), 3.4);
+  for (const [x, y, col] of [[-40, -36, '#e0567a'], [0, -46, '#58d3c0'], [40, -36, '#e0567a']] as const) {
+    shape(c, col, ellipse(c, x, y, 6), 2.4);
+  }
+  stroke(c, '#e09a1a', 4, () => { c.moveTo(-32, -2); c.lineTo(32, -2); });
+}
+
+export function queenCrown(c: Ctx): void {
+  shape(c, '#f4f0ff', () => {
+    c.moveTo(-30, 3);
+    c.quadraticCurveTo(-32, -14, -22, -16);
+    c.quadraticCurveTo(-14, -14, -11, -20);
+    c.quadraticCurveTo(-6, -40, 0, -42);
+    c.quadraticCurveTo(6, -40, 11, -20);
+    c.quadraticCurveTo(14, -14, 22, -16);
+    c.quadraticCurveTo(32, -14, 30, 3);
+    c.quadraticCurveTo(0, -5, -30, 3);
+  }, 3.2);
+  shape(c, '#58d3c0', () => { c.moveTo(0, -32); c.lineTo(7, -20); c.lineTo(0, -9); c.lineTo(-7, -20); c.closePath(); }, 2.2);
+  for (const x of [-21, 21]) shape(c, '#e0567a', ellipse(c, x, -8, 4), 2);
+}
+
 export function drawSlime(c: Ctx, key: EnemyKey, pose: SlimePose): void {
   const r = ENEMIES[key].radius;
   const [light, mid, dark] = SLIME[key];
@@ -737,18 +761,7 @@ export function drawSlime(c: Ctx, key: EnemyKey, pose: SlimePose): void {
   if (key === 'kralovna') {
     c.save();
     c.translate(0, -h + 7);
-    shape(c, '#f4f0ff', () => {
-      c.moveTo(-30, 3);
-      c.quadraticCurveTo(-32, -14, -22, -16);
-      c.quadraticCurveTo(-14, -14, -11, -20);
-      c.quadraticCurveTo(-6, -40, 0, -42);
-      c.quadraticCurveTo(6, -40, 11, -20);
-      c.quadraticCurveTo(14, -14, 22, -16);
-      c.quadraticCurveTo(32, -14, 30, 3);
-      c.quadraticCurveTo(0, -5, -30, 3);
-    }, 3.2);
-    shape(c, '#58d3c0', () => { c.moveTo(0, -32); c.lineTo(7, -20); c.lineTo(0, -9); c.lineTo(-7, -20); c.closePath(); }, 2.2);
-    for (const x of [-21, 21]) shape(c, '#e0567a', ellipse(c, x, -8, 4), 2);
+    queenCrown(c);
     c.restore();
   }
   if (key === 'dvojce') {
@@ -775,11 +788,7 @@ export function drawSlime(c: Ctx, key: EnemyKey, pose: SlimePose): void {
   if (key === 'kral') {
     c.save();
     c.translate(0, -h + 8);
-    shape(c, '#ffc83d', poly(c, -34, 4, -40, -34, -20, -16, 0, -44, 20, -16, 40, -34, 34, 4), 3.4);
-    for (const [x, y, col] of [[-40, -36, '#e0567a'], [0, -46, '#58d3c0'], [40, -36, '#e0567a']] as const) {
-      shape(c, col, ellipse(c, x, y, 6), 2.4);
-    }
-    stroke(c, '#e09a1a', 4, () => { c.moveTo(-32, -2); c.lineTo(32, -2); });
+    kingCrown(c);
     c.restore();
   }
   c.restore();
@@ -1169,7 +1178,7 @@ function star(c: Ctx, x: number, y: number, r: number): void {
   c.closePath();
 }
 
-function heart(c: Ctx, x: number, y: number, r: number): void {
+export function heart(c: Ctx, x: number, y: number, r: number): void {
   c.moveTo(x, y + r);
   c.bezierCurveTo(x - r * 1.7, y - r * 0.2, x - r * 0.7, y - r * 1.4, x, y - r * 0.4);
   c.bezierCurveTo(x + r * 0.7, y - r * 1.4, x + r * 1.7, y - r * 0.2, x, y + r);

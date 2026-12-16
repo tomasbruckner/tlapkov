@@ -15,7 +15,7 @@ function calm(): Game {
 const puddle = (g: Game, d: number, r: number) => g.puddles.push({ side: 1, d, r, left: 1e9, key: 'velky' });
 let id = 50_000;
 function slime(g: Game, key: EnemyKey, side: 0 | 1, d: number) {
-  const e = { id: id++, key, side, d, pd: d, hp: 1000, max: 1000, atk: 2, mul: 1, cd: 0, spawnCd: 10, atkAt: -9, hurtAt: -9, jumped: false, riders: 0 };
+  const e = { id: id++, key, side, d, pd: d, hp: 1000, max: 1000, atk: 2, mul: 1, cd: 0, spawnCd: 10, atkAt: -9, hurtAt: -9, jumped: false, riders: 0, turn: null };
   g.enemies.push(e);
   return e;
 }

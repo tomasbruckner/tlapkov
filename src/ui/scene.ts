@@ -8,6 +8,7 @@ import type { Town } from '../sim/progress.ts';
 import {
   DECOR_ART, INK, UNIT_LOOKS, drawBuilding, drawCat, drawHall, drawPuddle, drawSlime, drawStuck, drawWall, fish, shadow, slimeColor, yarn,
 } from './art.ts';
+import { BossShow, isBoss, spread } from './bosses.ts';
 
 const VIEW = 1500; // kolik světových jednotek se vejde na šířku; slizy přicházejí zpoza okraje
 const FONT = '"Baloo 2 Variable", "Trebuchet MS", sans-serif';
@@ -56,6 +57,11 @@ export class Scene {
   private runners: Runner[] = [];
   private sweeps: Sweep[] = [];
   private rings: Ring[] = [];
+  private show = new BossShow({
+    say: (x, y, text, color, size) => this.say(x, y, text, color, size),
+    spray: (x, y, n, color, v) => this.spray(x, y, n, color, v),
+    shake: (n) => { this.shake = Math.max(this.shake, n); },
+  });
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -69,6 +75,7 @@ export class Scene {
     this.runners = [];
     this.sweeps = [];
     this.rings = [];
+    this.show.reset();
     this.shake = this.flash = 0;
   }
 
@@ -147,7 +154,11 @@ export class Scene {
 
   // ---------- Události ----------
 
+  /** Boss právě dohrává svůj konec, okno s výsledkem má počkat. */
+  get bossEnding(): boolean { return this.show.ending; }
+
   consume(events: GameEvent[]): void {
+    this.show.consume(events);
     for (const e of events) {
       switch (e.k) {
         case 'shot':
@@ -247,6 +258,8 @@ export class Scene {
     c.translate(this.W / 2, this.ground);
     c.scale(this.S, this.S);
     this.age(dt);
+    this.show.update(game, dt);
+    this.show.under(c, game);
 
     this.drawAim(c, game, aim);
     for (const p of game.puddles) this.at((p.side ? 1 : -1) * p.d, 7, 1, () => drawPuddle(c, p.key, p.r, p.left, this.t));
@@ -269,6 +282,7 @@ export class Scene {
     });
     this.drawUnits(c, game, alpha, aim, true);
     this.drawEnemies(c, game, alpha);
+    this.show.over(c, game, this.S);
     this.drawEffects(c);
     c.restore();
 
@@ -389,23 +403,30 @@ export class Scene {
     const list = [...game.enemies].sort((a, b) => ENEMIES[b.key].radius - ENEMIES[a.key].radius || this.depth(a) - this.depth(b));
     for (const e of list) {
       const r = ENEMIES[e.key].radius;
-      // Rozestup, aby se slizy u hradby úplně nepřekrývaly.
-      const gap = e.jumped ? 0 : ((e.id * 7) % 5) * 9 + r * 0.6;
-      const d = e.pd + (e.d - e.pd) * alpha + gap;
+      const at = e.pd + (e.d - e.pd) * alpha + spread(e);
+      const pose = isBoss(e.key) ? this.show.pose(e, at, game) : null;
+      const d = pose?.d ?? at;
       const s = e.side === 0 ? -1 : 1;
       const prey = game.swallowed(e);
       this.at(s * d, this.depth(e) + 4, s, () => {
         shadow(c, r);
+        c.save();
+        if (pose) {
+          c.translate(0, pose.y);
+          c.scale(pose.w, pose.h);
+        }
         drawSlime(c, e.key, {
           t: this.t + e.id * 0.83, moving: Math.abs(e.d - e.pd) > 0.01,
           swing: (game.time - e.atkAt) / 0.3,
           hurt: game.time - e.hurtAt < 0.14, rage: game.enraged(e),
           prey: prey && UNIT_LOOKS[prey.key], riders: e.riders,
         });
+        c.restore();
         const stuck = game.puddleAt(e);
         if (stuck) drawStuck(c, stuck.key, r);
       });
-      if (e.hp < e.max - 0.1) {
+      if (pose) this.at(s * d, pose.y, 1, () => this.show.bar(c, e, -r * 1.75 - (HAT[e.key] ?? 12)));
+      else if (e.hp < e.max - 0.1) {
         this.at(s * d, 0, 1, () => this.bar(c, -r * 1.75 - (HAT[e.key] ?? 12), Math.max(30, r * 1.3), e.hp / e.max, '#ffb35c'));
       }
     }
