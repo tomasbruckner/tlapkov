@@ -41,7 +41,7 @@ V prohlížeči se ukládá postup (`tlapkov.progress`), rozehraná hra (`tlapko
 
 - `npm test` ověří pravidla.
 - `npm run test:browser` hru sestaví a zahraje v nainstalovaném Chromu: menu, karty, okna mezi vlnami, uložení i konec hry. Trvá asi minutu.
-- `npm run balance -- 400` přehraje 400 her za každý typ hráče, způsob volby cesty, styl balíčku, vůdkyni a stupeň obtížnosti a vypíše výhry. Běží na všech jádrech a trvá několik minut, s menším číslem méně. V závorce je rozdíl proti základu v `tools/balance.json`, vykřičník znamená víc, než dělá náhoda. Když jsou nová čísla v pořádku, ulož je jako základ přes `npm run balance -- 400 --save`.
+- `npm run balance -- 400` přehraje 400 her za každý typ hráče, způsob volby cesty, styl balíčku, vůdkyni a stupeň obtížnosti a vypíše výhry. Běží na polovině jader s nízkou prioritou a trvá několik minut, s menším číslem méně. K vydání potřeba není, pouští se jen při ladění obtížnosti. V závorce je rozdíl proti základu v `tools/balance.json`, vykřičník znamená víc, než dělá náhoda. Když jsou nová čísla v pořádku, ulož je jako základ přes `npm run balance -- 400 --save`.
 - `npm run build` připraví verzi do složky `dist`.
 
 | Kde | Co |

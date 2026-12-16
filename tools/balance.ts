@@ -1,7 +1,7 @@
-// Přehraje stovky her na všech jádrech a vypíše, jak těžká hra je:  npm run balance -- 400
+// Přehraje stovky her na polovině jader a vypíše, jak těžká hra je:  npm run balance -- 400
 // Výsledky srovná s tools/balance.json. S přepínačem --save je tam uloží jako nový základ.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { availableParallelism } from 'node:os';
+import { availableParallelism, constants, setPriority } from 'node:os';
 import { Worker } from 'node:worker_threads';
 import { BOTS } from '../src/sim/bot.ts';
 import type { BotStyle } from '../src/sim/bot.ts';
@@ -40,7 +40,9 @@ function measure(style: BotStyle, setup: Setup): Promise<Tally> {
 }
 
 function runQueue(): void {
-  const threads = Math.min(queue.length, availableParallelism());
+  // Ať se dá u počítače mezitím pracovat.
+  setPriority(constants.priority.PRIORITY_LOW);
+  const threads = Math.min(queue.length, Math.max(1, Math.floor(availableParallelism() / 2)));
   for (let i = 0; i < threads; i++) {
     const worker = new Worker(new URL('./measure.ts', import.meta.url));
     let job: (typeof queue)[number] | undefined;
