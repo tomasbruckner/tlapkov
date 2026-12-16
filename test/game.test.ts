@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BOTS, STEP, autoplay } from '../src/sim/bot.ts';
-import { CARDS, CARD_KEYS, LEVELS, RULES, UNLOCKS, WAVES, cardText } from '../src/sim/data.ts';
+import { CARDS, CARD_KEYS, LEVELS, RULES, UNLOCKS, cardText } from '../src/sim/data.ts';
+import { WAVE_COUNT } from '../src/sim/encounters.ts';
 import type { CardKey, EnemyKey, Side } from '../src/sim/data.ts';
 import { BASE_SETUP, Game } from '../src/sim/game.ts';
 import type { Card, Enemy, Setup, Target } from '../src/sim/game.ts';
@@ -191,6 +192,8 @@ test('odražená vlna opraví hradby a nabídne odměnu', () => {
   const n = g.allCards().length;
   g.pickCard(0);
   assert.equal(g.allCards().length, n + 1);
+  assert.equal(g.choice?.kind, 'path');
+  g.pickPath(0);
   assert.equal(g.phase, 'play');
 });
 
@@ -204,9 +207,10 @@ test('dvě vlny najednou dají obě sady odměn', () => {
   while (g.choice) {
     kinds.push(g.choice.kind);
     if (g.choice.kind === 'card') g.pickCard(null);
+    else if (g.choice.kind === 'path') g.pickPath(0);
     else g.leaveShop();
   }
-  assert.deepEqual(kinds, ['card', 'card', 'shop']);
+  assert.deepEqual(kinds, ['card', 'card', 'shop', 'path']);
 });
 
 test('vylepšení a odstranění karty', () => {
@@ -241,7 +245,7 @@ test('každá karta má text pro základní i vylepšenou verzi a ty se liší',
 test('hra se dá vyhrát a nečinný hráč prohraje', () => {
   const won = Array.from({ length: 30 }, (_, i) => autoplay(new Game(i + 1), BOTS[3])).filter((g) => g.phase === 'won');
   assert.ok(won.length > 5);
-  assert.ok(won.every((g) => g.cleared === WAVES.length));
+  assert.ok(won.every((g) => g.cleared === WAVE_COUNT));
   assert.equal(autoplay(new Game(1), BOTS[0]).phase, 'lost');
 });
 
@@ -338,6 +342,8 @@ test('zamčené karty a rádkyně se nenabízejí, odemčené ano', () => {
         if (c.kind === 'card') { c.options.forEach((k) => seen.add(k)); g.pickCard(null); }
         else if (c.kind === 'advisor') { c.options.forEach((k) => seen.add(k)); g.pickAdvisor(0); }
         else if (c.kind === 'shop') { c.options.forEach((o) => seen.add(o.key)); g.leaveShop(); }
+        else if (c.kind === 'path') g.pickPath(0);
+        else if (c.kind === 'event') { g.pickEvent(1); g.leaveEvent(); }
         else g.improve(null);
       }
     }

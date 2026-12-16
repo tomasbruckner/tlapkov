@@ -2,16 +2,18 @@ import '@fontsource-variable/baloo-2';
 import './style.css';
 import { STEP } from '../sim/bot.ts';
 import {
-  ADVISORS, CARDS, LEADERS, LEADER_KEYS, LEVELS, RULES, UNLOCKS, WAVES, cardText, plural,
+  ADVISORS, CARDS, ENEMIES, LEADERS, LEADER_KEYS, LEVELS, RULES, UNLOCKS, cardText, plural,
 } from '../sim/data.ts';
-import type { AdvisorKey, CardKey, EnemyKey, LeaderKey, Side, Unlock } from '../sim/data.ts';
+import type { AdvisorKey, CardKey, LeaderKey, Side, Unlock } from '../sim/data.ts';
+import { EVENTS, REWARDS, WAVE_COUNT } from '../sim/encounters.ts';
+import type { Group } from '../sim/encounters.ts';
 import { Game } from '../sim/game.ts';
-import type { Card, Choice, GameEvent, Setup, Target } from '../sim/game.ts';
+import type { Card, Choice, GameEvent, Path, Setup, Target } from '../sim/game.ts';
 import {
   addWaves, finishGame, hasLeader, nextUnlock, openLevels, parseProgress, unlockedKeys, unlocksAt,
 } from '../sim/progress.ts';
 import type { Progress } from '../sim/progress.ts';
-import { ADVISOR_LOOKS, LEADER_LOOKS, UNIT_LOOKS, drawCardArt, drawCat, drawSlime, fish } from './art.ts';
+import { ADVISOR_LOOKS, LEADER_LOOKS, UNIT_LOOKS, drawCardArt, drawCat, drawEvent, drawSlime, fish } from './art.ts';
 import type { Look } from './art.ts';
 import { Audio } from './audio.ts';
 import { Scene, slimeIcon } from './scene.ts';
@@ -334,14 +336,15 @@ fish($<HTMLCanvasElement>('fish-icon').getContext('2d')!, 31, 22, 21, '#ffc94d')
 }
 
 let hudKey = '';
+let shownWave = game.nextWave;
 
 function syncHud(): void {
   put($('gold'), String(Math.floor(game.gold)));
   put($('tax'), `+${game.tax} za ${Math.ceil(game.taxTimer)} s`);
   put($('people'), `${game.free} / ${game.citizens}`);
 
-  const more = game.wave < WAVES.length;
-  put($('wave-title'), `Vlna ${Math.min(game.wave + (more ? 1 : 0), WAVES.length)} z ${WAVES.length}`);
+  const more = game.wave < WAVE_COUNT;
+  put($('wave-title'), `Vlna ${Math.min(game.wave + (more ? 1 : 0), WAVE_COUNT)} z ${WAVE_COUNT}`);
   put($('wave-time'), more ? `za ${clock(game.waveTimer)}` : 'poslední boj');
   const call = $('call');
   call.hidden = !more;
@@ -368,10 +371,11 @@ function syncHud(): void {
   put($('mute'), audio.muted ? 'Zvuk vypnutý' : 'Zvuk');
 
   for (const s of [0, 1]) $(`fore-${s}`).classList.toggle('soon', more && game.waveTimer < 12);
+  const next = game.nextWave;
   const key = `${game.wave}|${game.advisors.join()}`;
-  if (key !== hudKey) {
+  if (key !== hudKey || next !== shownWave) {
     hudKey = key;
-    const next = WAVES[game.wave];
+    shownWave = next;
     forecast($('fore-0'), next?.left ?? []);
     forecast($('fore-1'), next?.right ?? []);
     $('advisors').replaceChildren(...game.advisors.map((a) => {
@@ -382,16 +386,20 @@ function syncHud(): void {
   }
 }
 
-function forecast(box: HTMLElement, groups: [EnemyKey, number][]): void {
+function forecast(box: HTMLElement, groups: Group[]): void {
   box.replaceChildren();
-  if (!groups.length) return;
-  const list = el('div');
+  if (groups.length) box.append('Další vlna', slimeList(groups));
+}
+
+function slimeList(groups: Group[]): HTMLElement {
+  const list = el('div', 'slimes');
   for (const [key, n] of groups) {
     const item = el('span');
+    item.title = ENEMIES[key].name;
     item.append(slimeIcon(key, key === 'kral' || key === 'velky' ? 44 : 30), `${n}×`);
     list.append(item);
   }
-  box.append('Další vlna', list);
+  return list;
 }
 
 // ---------- Okna ----------
@@ -432,10 +440,46 @@ function showChoice(c: Choice): void {
   if (c.kind === 'card') {
     showPanel(
       el('h2', '', `Vlna ${c.wave} odražená`),
-      el('p', '', 'Vyber si kartu do balíčku. Menší balíček točí nejlepší karty častěji.'),
-      row(...c.options.map((k, i) => pickable(cardFace(k, false, String(i + 1)), done(() => game.pickCard(i))))),
+      el('p', '', c.up
+        ? 'Za těžší cestu jsou karty v nabídce rovnou vylepšené.'
+        : 'Vyber si kartu do balíčku. Menší balíček točí nejlepší karty častěji.'),
+      row(...c.options.map((k, i) => pickable(cardFace(k, c.up, String(i + 1)), done(() => game.pickCard(i))))),
       esc(button('Nechci žádnou', 'btn', done(() => game.pickCard(null)))),
     );
+  } else if (c.kind === 'path') {
+    showPanel(
+      el('h2', '', `Kudy přijde ${c.wave}. vlna?`),
+      el('p', '', 'Průzkumnice našly dvě cesty a jednu stihnete zatarasit. Vyber tu, kterou slizy přijdou.'),
+      row(...c.options.map((p, i) => pickable(pathFace(p, i), done(() => game.pickPath(i))))),
+      el('p', 'guard', `Tvoje obrana: vlevo ${guard(0)}, vpravo ${guard(1)}.`),
+    );
+  } else if (c.kind === 'event') {
+    const ev = EVENTS[c.key];
+    const art = document.createElement('canvas');
+    art.width = 360;
+    art.height = 300;
+    const ctx = art.getContext('2d')!;
+    ctx.scale(2, 2);
+    drawEvent(ctx, c.key, 180, 150);
+    const body = el('div');
+    body.append(el('h2', '', ev.name), el('p', '', c.result ?? ev.text));
+    if (c.result !== null) {
+      body.append(esc(button('Jít dál', 'btn main pick', done(() => game.leaveEvent()))));
+    } else {
+      body.append(el('p', 'guard', `Máš ${Math.floor(game.gold)} ${plural(Math.floor(game.gold), 'rybku', 'rybky', 'rybek')}.`));
+      ev.options.forEach((o, i) => {
+        const b = pickable(button('', 'option', () => undefined), () => {
+          report(game.pickEvent(i));
+          showChoice(c);
+        });
+        b.append(el('b', '', o.label), el('span', '', o.hint));
+        b.disabled = game.gold < (o.cost ?? 0);
+        body.append(b);
+      });
+    }
+    const box = el('div', 'event');
+    box.append(art, body);
+    showPanel(box);
   } else if (c.kind === 'advisor') {
     showPanel(
       el('h2', '', 'Přišla ti pomoct rádkyně'),
@@ -457,6 +501,28 @@ function showChoice(c: Choice): void {
       esc(button('Jít dál', 'btn main', done(() => game.leaveShop()))),
     );
   } else showImprove(c.wave);
+}
+
+/** Cesta na rozcestí: co přijde zleva, co zprava a co za to. */
+function pathFace(p: Path, i: number): HTMLButtonElement {
+  const b = button('', `path${p.reward ? ' hard' : ''}`, () => undefined);
+  const sides = el('span', 'sides');
+  for (const [label, groups] of [['Zleva', p.wave.left], ['Zprava', p.wave.right]] as const) {
+    const s = el('span');
+    s.append(el('small', '', label), groups.length ? slimeList(groups) : el('i', '', 'nikdo'));
+    sides.append(s);
+  }
+  b.append(
+    el('small', 'tag', p.reward ? 'Těžší cesta' : 'Klidnější cesta'), el('b', '', p.wave.name), sides,
+    el('span', 'reward', p.reward ? REWARDS[p.reward] : 'Běžná odměna'), el('span', 'key', String(i + 1)),
+  );
+  return b;
+}
+
+function guard(side: Side): string {
+  const n = game.units.filter((u) => u.wall.side === side).length;
+  const wall = game.frontWall(side);
+  return `${n} ${plural(n, 'obránkyně', 'obránkyně', 'obránkyň')}${wall ? ` a hradba ${Math.ceil(wall.hp)}` : ''}`;
 }
 
 function personFace(look: Look, name: string, text: string): HTMLButtonElement {
@@ -534,6 +600,7 @@ function showIntro(): void {
     ['Hraj karty za rybky.', 'Klikni na kartu a pak na stranu, kam má jít, nebo ji tam přetáhni.'],
     ['Nech někoho doma.', 'Volné obyvatelky platí daň, obránkyně ne.'],
     ['Hlídej obě strany.', 'Nahoře vidíš, odkud přijde další vlna. Obránkyně můžeš kdykoli přesunout.'],
+    ['Vybírej cestu.', 'Po vlně často rozhodneš, která přijde příště. Těžší cesta má odměnu navíc.'],
     ['Mezerník hru zastaví,', 'když si chceš v klidu přečíst karty.'],
     ['Sbírej hvězdičky.', 'Za každou odraženou vlnu je jedna, i když nakonec prohraješ. Odemykají nové karty.'],
   ]) {
@@ -754,7 +821,7 @@ function handle(events: GameEvent[]): void {
       save(addWaves(progress, e.n - credited));
       credited = e.n;
     }
-    if (e.k === 'wave') banner(e.n === WAVES.length ? 'Přichází Král Sliz!' : `Vlna ${e.n}`);
+    if (e.k === 'wave') banner(e.n === WAVE_COUNT ? 'Přichází Král Sliz!' : `Vlna ${e.n}`);
   }
 }
 

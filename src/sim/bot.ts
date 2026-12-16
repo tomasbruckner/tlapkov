@@ -1,6 +1,7 @@
 // Jednoduchý automatický hráč pro ověřování obtížnosti.
-import { CARDS, WAVES, isUnit } from './data.ts';
+import { CARDS, isUnit } from './data.ts';
 import type { CardKey, Side } from './data.ts';
+import { EVENTS } from './encounters.ts';
 import type { Card, Game, Target } from './game.ts';
 
 export interface BotStyle {
@@ -11,14 +12,16 @@ export interface BotStyle {
   rewards: boolean;
   /** Používá i vůdkyni a vylepšování. */
   full: boolean;
+  /** Kterou cestu volí: vždy klidnější, vždy těžší, nebo podle síly obrany. */
+  path: 'easy' | 'hard' | 'smart';
 }
 
 export const BOTS: BotStyle[] = [
-  { name: 'Nic nedělá', pace: Infinity, rewards: false, full: false },
-  { name: 'Jen startovní balíček', pace: 1.5, rewards: false, full: false },
-  { name: 'Bere nové karty', pace: 1.5, rewards: true, full: false },
-  { name: 'Využívá všechno', pace: 1.5, rewards: true, full: true },
-  { name: 'Využívá všechno, pomalu', pace: 4, rewards: true, full: true },
+  { name: 'Nic nedělá', pace: Infinity, rewards: false, full: false, path: 'easy' },
+  { name: 'Jen startovní balíček', pace: 1.5, rewards: false, full: false, path: 'easy' },
+  { name: 'Bere nové karty', pace: 1.5, rewards: true, full: false, path: 'easy' },
+  { name: 'Využívá všechno', pace: 1.5, rewards: true, full: true, path: 'smart' },
+  { name: 'Využívá všechno, pomalu', pace: 4, rewards: true, full: true, path: 'smart' },
 ];
 
 const TASTE: CardKey[] = [
@@ -64,8 +67,8 @@ export class Bot {
   }
 
   private threat(s: Side): number {
-    const next = WAVES[Math.min(this.game.wave, WAVES.length - 1)];
-    const soon = (s === 0 ? next.left : next.right).reduce((n, [, c]) => n + c, 0);
+    const next = this.game.nextWave;
+    const soon = ((s === 0 ? next?.left : next?.right) ?? []).reduce((n, [, c]) => n + c, 0);
     return this.game.enemies.filter((e) => e.side === s).length + soon / 2;
   }
 
@@ -136,6 +139,15 @@ export class Bot {
       return g.leaveShop();
     }
     if (c.kind === 'advisor') return g.pickAdvisor(0);
+    if (c.kind === 'path') {
+      const strong = g.units.length >= c.wave + 4 && g.walls.flat().every((w) => w.hp >= 70);
+      return g.pickPath(this.style.path === 'hard' || (this.style.path === 'smart' && strong) ? 1 : 0);
+    }
+    if (c.kind === 'event') {
+      const cost = EVENTS[c.key].options[0].cost ?? 0;
+      g.pickEvent(this.style.full && g.gold >= cost ? 0 : 1);
+      return g.leaveEvent();
+    }
     if (!this.style.full) return g.improve(null);
     const pick = g.allCards()
       .filter((k) => !k.up && k.key !== 'domek')

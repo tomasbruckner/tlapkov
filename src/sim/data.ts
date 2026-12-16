@@ -1,4 +1,4 @@
-// Veškerá čísla hry. Vyvážení se mění jen tady.
+// Čísla hry: pravidla, karty, slizy, odemykání. Vlny a události jsou v encounters.ts.
 
 export type Side = 0 | 1; // 0 = vlevo, 1 = vpravo
 
@@ -11,7 +11,7 @@ export const RULES = {
   handMax: 8,
   drawPeriod: 20,
   wavePeriod: 60,
-  waveGrowth: 0.15,
+  waveGrowth: 0.17,
   earlySecondsPerGold: 2,
   slots: 4,
   hallHp: 100,
@@ -100,31 +100,6 @@ export const ENEMIES: Record<EnemyKey, EnemyDef> = {
 };
 
 export const KING_SPAWN_PERIOD = 10;
-
-type Group = [EnemyKey, number];
-export interface WaveDef {
-  left: Group[];
-  right: Group[];
-}
-
-export const WAVES: WaveDef[] = [
-  { left: [], right: [['zeleny', 3]] },
-  { left: [['zeleny', 5]], right: [] },
-  { left: [], right: [['zeleny', 4], ['skokan', 2]] },
-  { left: [['velky', 1], ['zeleny', 3]], right: [] },
-  { left: [['zeleny', 3], ['delivy', 1]], right: [['zeleny', 3], ['delivy', 1]] },
-  { left: [], right: [['kysely', 2], ['zeleny', 5]] },
-  { left: [['velky', 1], ['skokan', 2]], right: [['velky', 1], ['skokan', 2]] },
-  {
-    left: [['zeleny', 3], ['delivy', 2], ['kysely', 1]],
-    right: [['zeleny', 3], ['delivy', 2], ['kysely', 1]],
-  },
-  {
-    left: [['zeleny', 4], ['skokan', 2], ['kysely', 2]],
-    right: [['zeleny', 4], ['skokan', 2], ['kysely', 2]],
-  },
-  { left: [['skokan', 4]], right: [['kral', 1], ['zeleny', 6]] },
-];
 
 // ---------- Karty ----------
 
@@ -370,4 +345,5 @@ export const AFTER_WAVE = {
   improve: [3, 6, 9],
   advisor: [4, 7],
   shop: [2, 5, 8],
+  event: [3, 6, 9],
 };

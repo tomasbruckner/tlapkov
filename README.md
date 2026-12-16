@@ -34,12 +34,13 @@ Postup (hvězdičky, rekordy, odemčené věci) se ukládá v prohlížeči pod 
 ## Vývoj
 
 - `npm test` ověří pravidla.
-- `npm run balance -- 400` přehraje 400 her za každý typ hráče, vůdkyni a stupeň obtížnosti a vypíše výhry. Trvá asi 6 minut, s menším číslem méně.
+- `npm run balance -- 400` přehraje 400 her za každý typ hráče, způsob volby cesty, vůdkyni a stupeň obtížnosti a vypíše výhry. Trvá asi 6 minut, s menším číslem méně.
 - `npm run build` připraví verzi do složky `dist`.
 
 | Kde | Co |
 |---|---|
-| `src/sim/data.ts` | Všechna čísla, karty, slizy, vlny, odemykání a stupně obtížnosti. Vyvážení se mění tady |
+| `src/sim/data.ts` | Čísla: pravidla, karty, slizy, odemykání a stupně obtížnosti |
+| `src/sim/encounters.ts` | Vlny, cesty na výběr, jejich odměny a události |
 | `src/sim/game.ts` | Pravidla hry, bez obrazu |
 | `src/sim/progress.ts` | Postup mezi hrami: hvězdičky, rekordy, načtení uloženého stavu |
 | `src/sim/bot.ts` | Automatický hráč |

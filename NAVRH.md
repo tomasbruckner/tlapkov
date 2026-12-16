@@ -1,6 +1,6 @@
 # Tlapkov – návrh hry
 
-*Verze 3, 16. 12. 2026: přibyl postup mezi hrami. Čísla odpovídají hotovému prototypu.*
+*Verze 4, 16. 12. 2026: přibyla volba cesty a události. Čísla odpovídají hotovému prototypu.*
 
 Karetní obrana města v reálném čase. Kočko-holky staví městečko Tlapkov a brání ho z obou stran před vlnami slizových příšerek. Předlohou je Ratropolis. První verze se drží jeho základu a vlastní nápady přijdou, až bude základ bavit.
 
@@ -13,7 +13,7 @@ Pohled je z boku. Uprostřed stojí radnice, vlevo a vpravo je hradba. Čas bě�
 1. Z ruky hraješ karty za **rybky** (peníze). Vyděláváš, stavíš a posíláš obránkyně k hradbám.
 2. Když ruka dojde, dobereš novou. Dobírání má časovač a za rybky ho můžeš přeskočit.
 3. Každou minutu přijde vlna. Předem vidíš, ze které strany a co v ní je.
-4. Po vlně si vybereš odměnu a tím si upravuješ balíček.
+4. Po vlně si vybereš odměnu a tím si upravuješ balíček. Pak zvolíš cestu další vlny, nebo řešíš událost.
 5. Když padne radnice, končíš. Když porazíš Krále Sliza v 10. vlně, vyhráváš.
 
 Pořád řešíš tři otázky: **vydělávat, nebo se bránit? Vlevo, nebo vpravo? Zahrát kartu hned, nebo si ji nechat?**
@@ -104,22 +104,31 @@ Dalších 6 se odemyká hvězdičkami, viz [Postup mezi hrami](#6-postup-mezi-hr
 | Velký | 120 | 6 | 28 s | Malý boss |
 | **Král Sliz** | 200 | 6 | 42 s | Každých 10 s vypustí 2 malé slizy |
 
-S každou další vlnou mají slizy o 15 % základních životů a útoku víc.
+S každou další vlnou mají slizy o 17 % základních životů a útoku víc.
 
-| Vlna | Vlevo | Vpravo | Co hráče učí |
-|---|---|---|---|
-| 1 | – | 3 zelené | Postavit první obranu |
-| 2 | 5 zelených | – | Hlídat obě strany |
-| 3 | – | 4 zelené, 2 skokani | Chránit střelkyně |
-| 4 | Velký, 3 zelené | – | První malý boss |
-| 5 | 3 zelené, 1 dělivý | 3 zelené, 1 dělivý | Útok z obou stran |
-| 6 | – | 2 kyselé, 5 zelených | Starat se o hradbu |
-| 7 | Velký, 2 skokani | Velký, 2 skokani | Dva bossové najednou |
-| 8 | 3 zelené, 2 dělivé, 1 kyselý | Stejně | Plošné útoky |
-| 9 | 4 zelené, 2 skokani, 2 kyselé | Stejně | Zkouška všeho |
-| 10 | 4 skokani | **Král Sliz**, 6 zelených | Finále |
+| Vlna | Klidnější cesta | Těžší cesta |
+|---|---|---|
+| **1** | *Předvoj:* 3 zelené | – |
+| 2 | *Zelený houf:* 5 zelených<br>*Dva houfky:* 3 zelené / 2 zelené<br>*Skákavá hlídka:* 2 zelené, 2 skokani | *Velký houf:* 9 zelených<br>*Skokani v trávě:* 5 zelených, 4 skokani<br>*Zelené kleště:* z obou stran 5 zelených |
+| 3 | *Skokani v čele:* 4 zelené, 2 skokani<br>*Dělivé překvapení:* 3 zelené, 1 dělivý<br>*Zelené kleště:* z obou stran 3 zelené | *Kyselá ochutnávka:* 5 zelených, 2 kyselé<br>*Skokaní smečka:* 5 skokanů / 6 zelených<br>*Dělivá dvojice:* 4 zelené, 1 dělivý / 3 zelené, 1 dělivý |
+| **4** | *Velký sliz:* Velký, 3 zelené | – |
+| 5 | *Dělivé kleště:* z obou stran 3 zelené, 1 dělivý<br>*Kyselá kolona:* 4 zelené, 2 kyselé<br>*Hopsavé kleště:* z obou stran 3 zelené, 2 skokani | *Dělivá záplava:* z obou stran 4 zelené, 3 dělivé<br>*Velký na procházce:* Velký, 3 zelené / 5 zelených, 3 skokani<br>*Kyselé kleště:* z obou stran 5 zelených, 3 kyselé |
+| 6 | *Kyselý déšť:* 5 zelených, 2 kyselé<br>*Dělivá kolona:* 3 zelené, 3 dělivé<br>*Rychlý přepad:* z obou stran 3 zelené, 2 skokani | *Kyselá potopa:* 5 zelených, 4 kyselé / 5 zelených, 1 kyselý<br>*Velký a jeho dvůr:* Velký, 4 zelené / 4 zelené, 3 kyselé<br>*Skokaní bouře:* z obou stran 5 zelených, 5 skokanů |
+| **7** | *Dva Velké slizy:* z obou stran Velký, 2 skokani | – |
+| 8 | *Pestrá směs:* z obou stran 4 zelené, 1 dělivý, 1 kyselý<br>*Hopsavá směs:* z obou stran 4 zelené, 3 skokani, 1 dělivý<br>*Velký z boku:* Velký, 3 zelené / 4 zelené, 2 dělivé | *Pestrá záplava:* z obou stran 5 zelených, 2 dělivé, 2 kyselé<br>*Velký z boku a houf:* Velký, 4 skokani / 6 zelených, 3 dělivé, 1 kyselý<br>*Skokaní smršť:* z obou stran 6 zelených, 5 skokanů, 2 dělivé |
+| 9 | *Zkouška ohněm:* z obou stran 4 zelené, 2 skokani, 2 kyselé<br>*Dělivé jaro:* z obou stran 3 zelené, 3 dělivé<br>*Velký a kyselé:* Velký, 4 zelené / 4 zelené, 3 kyselé | *Kyselé peklo:* z obou stran 7 zelených, 3 skokani, 4 kyselé<br>*Velké v čele:* z obou stran Velký, 5 zelených, 3 skokani<br>*Všechno najednou:* z obou stran 5 zelených, 2 skokani, 2 dělivé, 2 kyselé |
+| **10** | *Král Sliz:* 4 skokani / **Král Sliz**, 6 zelených | – |
+
+Lomítko odděluje strany. Strany se u vln na výběr losují, takže levá a pravá můžou být prohozené.
 
 Vlnu můžeš zavolat dřív a dostaneš 1 rybku za každé 2 ušetřené sekundy.
+
+### Volba cesty
+
+- Po 1., 2., 4., 5., 7. a 8. vlně si vybereš ze dvou cest další vlny: jedné klidnější a jedné těžší. Z každého seznamu se losuje jedna varianta.
+- 1. vlna a bossové ve 4., 7. a 10. vlně jsou pevně daní.
+- Těžší cesta má po odražení navíc jednu odměnu, kterou znáš předem: **25 rybek**, **vylepšené karty v nabídce**, nebo **úpravu balíčku**.
+- Když další vlna vyrazí dřív, než předchozí odrazíš, nevybíráš si a přijde klidnější cesta.
 
 ## 5. Odměny a vývoj během hry
 
@@ -127,6 +136,25 @@ Vlnu můžeš zavolat dřív a dostaneš 1 rybku za každé 2 ušetřené sekund
 - **Po 3., 6. a 9. vlně navíc:** jednu kartu vylepši, nebo odstraň.
 - **Po 4. a 7. vlně navíc:** vyber 1 ze 2 rádkyň.
 - **Po 2., 5. a 8. vlně:** přijde obchodnice se 3 kartami po 30 rybkách.
+- **Po 3., 6. a 9. vlně, tedy před každým bossem:** událost.
+
+### Události
+
+Krátká situace se dvěma volbami, z nichž aspoň jedna je vždy zdarma. V jedné hře se neopakují. Šance na úspěch je vždy napsaná.
+
+| Událost | První volba | Druhá volba |
+|---|---|---|
+| **Toulavá kočka** | *Nakrmit ji:* Zaplatíš 10 rybek. Na 60 % se přidá jako Drápalka, jinak s rybkami uteče. | *Poslat ji dál:* Nic se nestane. |
+| **Velký úlovek** | *Prodat je na trhu:* Dostaneš 20 rybek. | *Nasolit je:* Do balíčku dostaneš vylepšenou Sůl. |
+| **Rodina ze sousední vsi** | *Ubytovat je:* Zaplatíš 30 rybek. Přibydou 2 obyvatelky. | *Ukázat jim cestu dál:* Z vděčnosti ti dají 10 rybek. |
+| **Bublající studna** | *Nabrat sliz:* Vylepší náhodnou kartu. V příští vlně přijde na každé straně 1 zelený sliz navíc. | *Zasypat studnu:* Zbylé kamení opraví hradby o 30 životů. |
+| **Stará šermířka** | *Zaplatit výcvik:* Zaplatíš 15 rybek. Vylepší náhodnou kartu obránkyně. | *Poslechnout si historky:* Do balíčku dostaneš Bojové zamňoukání. |
+| **Parta zednic** | *Najmout je:* Zaplatíš 20 rybek. Hradby budou mít o 25 životů víc a úplně se opraví. | *Pronajmout jim dvorek:* Dostaneš 10 rybek. |
+| **Truhla v příkopu** | *Otevřít ji:* Na 60 % je v ní 35 rybek. Jinak vyletí slizy a každá hradba přijde o 25 životů. | *Prodat ji zavřenou:* Dostaneš 12 rybek. |
+| **Pojízdná kovárna** | *Zatopit v peci:* Zaplatíš 20 rybek. Jednu kartu vylepšíš, nebo odstraníš. | *Prodat jí staré železo:* Dostaneš 8 rybek. |
+| **Svátek tlapek** | *Uspořádat slavnost:* Zaplatíš 15 rybek. Přibyde 1 obyvatelka a všechny obránkyně se vyléčí. | *Slavit doma:* Dostaneš 10 rybek. |
+
+Obyvatelky jsou nejcennější odměna, protože každá znamená další obránkyni. Proto jich události dávají málo.
 
 **Rádkyně (trvalé bonusy, 4 základní):**
 
@@ -177,18 +205,11 @@ Výhra na nejvyšším otevřeném stupni odemkne další. Ztížení se sčíta
 
 Mezi hrami vidíš hvězdičky, co se odemkne příště, rekordy a volbu stupně a vůdkyně. Postup se ukládá v prohlížeči, takže je v každém prohlížeči zvlášť a smazáním dat webu zmizí.
 
-### Další krok: každá hra jiná
-
-Zatím jen návrh, ve hře není. Vlny jsou dnes pokaždé stejné.
-
-- **Volba cesty:** po vlně výběr ze dvou dalších, lehčí, nebo těžší s lepší odměnou. Bossové ve 4., 7. a 10. vlně zůstanou.
-- **Události:** mezi vlnami občas krátká situace s volbou.
-
 ## 7. Rozsah prototypu
 
-**Je v něm:** jedna hra na 10 vln (zhruba 10–15 minut), 26 karet, 6 druhů slizů, 6 rádkyň, 2 vůdkyně, postup mezi hrami a jednoduchá kreslená grafika z tvarů.
+**Je v něm:** jedna hra na 10 vln (zhruba 10–15 minut), 26 karet, 6 druhů slizů, 6 rádkyň, 2 vůdkyně, volba cesty, 9 událostí, postup mezi hrami a jednoduchá kreslená grafika z tvarů.
 
-**Není v něm:** 30 vln, volba cesty, náhodné události, uložení rozehrané hry, hudba ani finální ilustrace.
+**Není v něm:** 30 vln, uložení rozehrané hry, hudba ani finální ilustrace.
 
 **Prototyp uspěl, když** po prohře chceš hned zkusit další hru, aspoň dvakrát vyhraješ s výrazně jiným balíčkem a v boji stíháš číst, co se děje.
 
@@ -197,7 +218,8 @@ Zatím jen návrh, ve hře není. Vlny jsou dnes pokaždé stejné.
 - TypeScript v prohlížeči. Bojiště se kreslí na Canvas 2D, karty a menu jsou běžné HTML, takže texty zůstanou ostré.
 - **Pravidla jsou oddělená od vykreslování.** Hra tak jde spustit i bez obrazu a automaticky přehrát stovky her kvůli vyvážení.
 - Náhoda vychází z čísla hry, takže každou hru lze se stejným nastavením přesně zopakovat při hledání chyby.
-- Karty, slizy a vlny jsou v datových souborech. Vyvážení se mění bez zásahu do kódu.
+- Cesty a události mají vlastní náhodu. Stejné číslo hry má stejné cesty, ať hráč dobírá karty jakkoli.
+- Karty, slizy, vlny a události jsou v datových souborech. Vyvážení se mění bez zásahu do kódu.
 
 **Postup:**
 
@@ -217,23 +239,25 @@ Obtížnost měří automatický hráč přímo na pravidlech hry, 400 her pro k
 |---|---|
 | Nic nedělá | 0 % (prohraje v 1. vlně) |
 | Hraje jen startovní balíček | 0 % (většinou skončí v 8. vlně) |
-| Bere a kupuje nové karty | 35 % |
-| K tomu Starostka a vylepšování | 56 % |
-| Totéž, ale pomaleji (karta za 4 s) | 46 % |
+| Bere a kupuje nové karty, volí klidnější cesty | 20 % |
+| K tomu Starostka, vylepšování a cesty podle síly obrany | 58 % |
+| Totéž, ale pomaleji (karta za 4 s) | 51 % |
+
+Volba cesty má vliv. Tentýž hráč vyhraje 39 % her, když volí vždy klidnější cestu, 51 % s vždy těžší a 58 %, když se rozhoduje podle síly obrany. Kdo se riziku jen vyhýbá, nemá pak odměny na Krále Sliza.
 
 Tabulka platí pro 1. stupeň bez odemčených věcí. Hráč, který využívá všechno, dopadne na vyšších stupních takhle (bez odemčených věcí / se všemi):
 
 | Vůdkyně | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|
-| Starostka Micka | 56 / 49 % | 50 / 43 % | 44 / 35 % | 35 / 29 % | 23 / 21 % |
-| Generálka Líza | 58 / 54 % | 60 / 54 % | 46 / 44 % | 40 / 36 % | 28 / 28 % |
+| Starostka Micka | 58 / 50 % | 54 / 48 % | 47 / 40 % | 45 / 37 % | 33 / 27 % |
+| Generálka Líza | 59 / 57 % | 58 / 58 % | 51 / 47 % | 47 / 44 % | 37 / 38 % |
 
-S odemčenými věcmi vyhrává bot o něco méně, protože se mu v nabídce ředí karty, se kterými umí nejlíp. Za hru nasbírá v průměru 12 hvězdiček, se samotným startovním balíčkem 6.
+S odemčenými věcmi vyhrává bot většinou o něco méně, protože se mu v nabídce ředí karty, se kterými umí nejlíp. Za hru nasbírá v průměru 11 hvězdiček, se samotným startovním balíčkem 5.
 
 Bot nepřesouvá obránkyně, nevolá vlny dřív a neodstraňuje karty. Nepozná ani, jestli je hra zábavná, to ukáže až hraní.
 
-- **Náhlá prohra:** pád hradby už neznamená jistý konec, po něm se povedla asi třetina výher. Kdyby přesto působil nefér, pomůže poslední záchrana, třeba zvon, který jednou za hru slizy odhodí.
-- **Skok v 8. vlně:** po finále v ní bot prohrává nejčastěji.
+- **Náhlá prohra:** pád hradby už neznamená jistý konec, po něm se povedla asi čtvrtina výher. Kdyby přesto působil nefér, pomůže poslední záchrana, třeba zvon, který jednou za hru slizy odhodí.
+- **Těžký začátek:** po finále bot nejčastěji prohrává v 5. vlně. Těžší cesta se brzy ve hře může vymstít.
 - **Stres z reálného času:** některým hráčům vadí i v Ratropolis. Kdyby pauza nestačila, zkusíme zpomalení času.
 
 ## 10. Nápady na později

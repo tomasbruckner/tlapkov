@@ -67,8 +67,8 @@ b { font-weight: 800; }
 #fore-0 { left: 16px; }
 #fore-1 { right: 16px; }
 .forecast:empty { display: none; }
-.forecast div { display: flex; flex-wrap: wrap; gap: 4px 10px; }
-.forecast span { display: flex; align-items: flex-end; gap: 3px; font-size: 18px; }
+.slimes { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.slimes span { display: flex; align-items: flex-end; gap: 3px; font-size: 18px; }
 .forecast.soon { border-color: #ffb35c; }
 
 #banner {
@@ -201,6 +201,38 @@ b { font-weight: 800; }
 .sums { display: grid; grid-template-columns: repeat(4, auto); gap: 6px 30px; justify-content: center; margin: 18px 0 22px; }
 .sums b { font-size: 30px; line-height: 1; display: block; color: var(--gold); }
 
+/* ---------- Rozcestí a události ---------- */
+.path {
+  position: relative; width: 330px; padding: 14px 16px 12px; border-radius: 18px; border: 3px solid var(--ink); line-height: 1.15;
+  background: var(--paper); color: var(--ink); display: grid; gap: 6px; align-content: start; transition: transform .13s;
+}
+.path.hard { background: #ffdccb; }
+.path .tag { justify-self: center; padding: 3px 10px; border-radius: 8px; background: #cfe3b4; font-weight: 700; }
+.path.hard .tag { background: var(--red); color: #fff; }
+.path > b { font-size: 23px; line-height: 1.05; }
+.sides { display: grid; grid-template-columns: 1fr 1fr; min-height: 92px; margin: 4px 0; }
+.sides > span { display: grid; gap: 5px; align-content: start; justify-items: center; }
+.sides > span + span { border-left: 2.5px dashed rgba(58, 34, 56, .3); }
+.sides small { font-weight: 700; color: #7a5568; }
+.sides i { color: #8d6f80; }
+.sides .slimes { justify-content: center; font-weight: 700; }
+.path .reward { font-weight: 700; padding-top: 8px; border-top: 2.5px solid rgba(58, 34, 56, .18); }
+.path .key {
+  position: absolute; top: 10px; right: 10px; min-width: 20px; font-size: 13px; font-weight: 700; border-radius: 5px;
+  background: rgba(58, 34, 56, .12);
+}
+.panel .guard { max-width: none; color: #ffd9a8; margin-bottom: 10px; }
+.event { display: grid; grid-template-columns: 180px 1fr; gap: 26px; align-items: center; text-align: left; width: min(640px, 100%); }
+.event canvas { width: 180px; height: 150px; border-radius: 16px; background: #efc9a0; border: 3px solid var(--ink); }
+.event p { margin-left: 0; }
+.event .btn { margin-left: 0; }
+.option {
+  display: block; width: 100%; text-align: left; padding: 10px 16px; margin-top: 10px; border-radius: 14px; line-height: 1.25;
+  background: var(--paper); color: var(--ink); border: 3px solid var(--ink); transition: transform .13s;
+}
+.option b { display: block; font-size: 19px; }
+.option.pick:hover, .option.pick:focus-visible { transform: translateX(6px); }
+
 /* ---------- Postup mezi hrami ---------- */
 .star {
   display: inline-block; width: .95em; height: .95em; margin-right: .25em; vertical-align: -.08em; background: var(--gold);
@@ -272,6 +304,23 @@ b { font-weight: 800; }
   .start { grid-template-columns: 1fr; }
   .start canvas { display: none; }
   .choices { gap: 16px; }
+  .stats { flex-wrap: nowrap; gap: 8px; }
+  .stat { min-width: 0; }
+  #advisors { position: fixed; top: 76px; left: 50%; transform: translateX(-50%); }
+  .path { width: 300px; }
+}
+@media (max-width: 920px) {
+  #top { gap: 8px; }
+  .stat { padding-inline: 6px 9px; gap: 5px; }
+  .stat canvas { width: 26px; }
+  .stat b { font-size: 21px; }
+  .stat small { font-size: 12px; }
+  .wave { gap: 8px; padding-left: 10px; }
+  .wave > div { min-width: 84px; }
+  .wave b { font-size: 17px; white-space: nowrap; }
+  #call { font-size: 14px; padding: 8px 10px; }
+  .tools { gap: 6px; flex-wrap: wrap; }
+  .tools button { font-size: 14px; padding: 0 9px; height: 42px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .card, #hand .card.new, #banner.show { animation-duration: .01s; transition: none; }

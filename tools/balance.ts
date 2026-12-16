@@ -1,12 +1,13 @@
 // Přehraje stovky her a vypíše, jak těžká hra je:  npm run balance -- 400
-import { LEADER_KEYS, LEADERS, LEVELS, RULES, UNLOCKS, WAVES } from '../src/sim/data.ts';
+import { LEADER_KEYS, LEADERS, LEVELS, RULES, UNLOCKS } from '../src/sim/data.ts';
+import { WAVE_COUNT } from '../src/sim/encounters.ts';
 import { BOTS, autoplay } from '../src/sim/bot.ts';
 import type { BotStyle } from '../src/sim/bot.ts';
 import { BASE_SETUP, Game } from '../src/sim/game.ts';
 import type { Setup } from '../src/sim/game.ts';
 
 const N = Number(process.argv[2] ?? 400);
-const perWave = () => new Array<number>(WAVES.length + 1).fill(0);
+const perWave = () => new Array<number>(WAVE_COUNT + 1).fill(0);
 const list = (a: number[], f: (n: number, w: number) => string) =>
   a.map((n, w) => (n ? `${w}: ${f(n, w)}` : '')).filter(Boolean).join('  ');
 
@@ -45,6 +46,10 @@ for (const style of BOTS) {
 }
 
 const best = BOTS[3];
+console.log(`\n${best.name} podle toho, jakou cestu volí`);
+for (const [path, label] of [['easy', 'vždy klidnější'], ['hard', 'vždy těžší'], ['smart', 'podle síly obrany']] as const) {
+  console.log(`  ${label.padEnd(18)} ${measure({ ...best, path }, BASE_SETUP).rate}`);
+}
 console.log(`\n${best.name} podle stupně obtížnosti (bez odemčených věcí / se vším)`);
 const all = UNLOCKS.map((u) => u.key);
 for (const leader of LEADER_KEYS) {
