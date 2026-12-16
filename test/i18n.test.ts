@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { DICTS, pluralIn, trIn } from '../src/i18n.ts';
 import type { Dict, Lang } from '../src/i18n.ts';
 import { STAGES, variants } from '../src/sim/encounters.ts';
+import { ENDLESS_NAMES } from '../src/sim/endless.ts';
 
 const sources = readdirSync('src', { recursive: true, encoding: 'utf8' })
   .filter((f) => f.endsWith('.ts') && !f.includes('i18n'))
@@ -21,6 +22,7 @@ for (const { f, text } of sources) {
   if (f.endsWith('game.ts')) for (const s of all(text, /(?:return|\?|:) '([A-ZÁ-Ž][^']* [^']*)'/g)) texts.add(s);
 }
 for (const s of STAGES) for (const w of variants(s)) texts.add(w.name);
+for (const name of ENDLESS_NAMES) texts.add(name);
 const html = readFileSync('index.html', 'utf8').split('<body>')[1];
 for (const s of [...all(html, /(?:title|aria-label)="([^"]+)"/g), ...all(html, />([a-zá-ž][^<>]*)</gi)]) texts.add(s);
 

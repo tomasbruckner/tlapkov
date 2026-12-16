@@ -46,6 +46,11 @@ b { font-weight: 800; }
 #advisors canvas {
   width: 48px; height: 48px; border-radius: 50%; background: #efc9a0; border: 2.5px solid var(--ink);
 }
+/* V nekonečném režimu jich může být i dvanáct. Nahoru by se nevešly, proto jsou menší a pod bossem. */
+#advisors:has(:nth-child(3)) {
+  position: fixed; top: 158px; left: 50%; transform: translateX(-50%); width: 264px; flex-wrap: wrap; justify-content: center;
+}
+#advisors:has(:nth-child(3)) canvas { width: 38px; height: 38px; }
 
 .wave { display: flex; align-items: center; gap: 14px; padding: 6px 8px 6px 16px; }
 .wave > div { display: grid; min-width: 112px; }
@@ -476,7 +481,7 @@ b { font-weight: 800; }
 @media (max-width: 1300px) {
   .stats { flex-wrap: nowrap; gap: 8px; }
   .stat { min-width: 0; }
-  #advisors { position: fixed; top: 76px; left: 50%; transform: translateX(-50%); }
+  #advisors { position: fixed; top: 158px; left: 50%; transform: translateX(-50%); }
 }
 @media (max-width: 1080px) {
   :root { --card-w: 118px; }

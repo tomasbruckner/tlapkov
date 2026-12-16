@@ -17,7 +17,8 @@ export function start(): void {
 }
 
 export function restart(seed?: number, setup?: Setup): void {
-  if (app.started && app.game.wave) addGame(describe(app.game, app.log));
+  // Výhra už v deníku je, po prohře hra rozehraná není.
+  if (app.started && app.game.wave && app.game.phase !== 'won') addGame(describe(app.game, app.log), app.wonAt);
   app.log = [];
   app.game = newGame(app.progress, seed, setup);
   note(`boss ${app.game.boss}`);
@@ -25,6 +26,7 @@ export function restart(seed?: number, setup?: Setup): void {
   app.restored = false;
   app.starsBefore = app.progress.stars;
   app.credited = 0;
+  app.wonAt = null;
   dressLeader();
   clearHand();
   scene.reset();
@@ -49,10 +51,19 @@ export function togglePause(to = !app.paused): void {
   saveGame();
 }
 
+/** Po výhře brání město dál. */
+export function goOn(): void {
+  app.ended = false;
+  app.game.goOn();
+  note('endless');
+  saveGame();
+}
+
 /** Z menu zpátky do rozehrané hry. Hra z minula začne pauzou. */
 export function resume(): void {
   close();
   app.running = true;
+  app.ended = false; // po výhře se znovu ukáže okno s volbou, jestli hrát dál
   app.shownChoice = null;
   togglePause(app.restored);
   if (app.restored && app.paused) toast(tr('Až se rozkoukáš, pokračuj mezerníkem'));

@@ -6,7 +6,8 @@ import type { AdvisorKey, BossKey, CardKey, EnemyKey, LeaderKey, Mods, Side, Sty
 import {
   EVENTS, EVENT_KEYS, REWARD_GOLD, REWARD_HOME, REWARD_KEYS, STAGES, WAVE_COUNT,
 } from './encounters.ts';
-import type { Effect, EventKey, RewardKey, WaveDef } from './encounters.ts';
+import type { Effect, EventKey, RewardKey, Stage, WaveDef } from './encounters.ts';
+import { BOSS_EVERY, endlessBoss, endlessFate, endlessStage, waveMul } from './endless.ts';
 import { tr } from '../i18n.ts';
 import { Rng } from './rng.ts';
 
@@ -144,6 +145,8 @@ const FRESH = {
 const sign = (s: Side) => (s === 0 ? -1 : 1);
 export const enemyX = (e: { side: Side; d: number }) => sign(e.side) * e.d;
 export const wallX = (w: Wall) => sign(w.side) * w.d;
+/** Odměny se po 7. vlně pravidelně střídají po třech: 8. je jako 5., 9. jako 6., 10. jako 7. a tak dál. */
+const rhythm = (wave: number) => (wave < 8 ? wave : 5 + ((wave - 5) % 3));
 
 export class Game {
   readonly seed: number;
@@ -170,6 +173,7 @@ export class Game {
 
   wave = 0; // kolik vln už vyrazilo
   cleared = 0; // kolik vln je odražených
+  endless = false; // po výhře se hraje dál, dokud radnice nepadne
   waveTimer: number = RULES.wavePeriod;
   taxTimer: number = RULES.taxPeriod;
   drawTimer: number = RULES.drawPeriod;
@@ -198,33 +202,44 @@ export class Game {
     this.rng = new Rng(seed);
     this.fate = new Rng(seed ^ 0x5f3759df);
     this.omens = this.fate.shuffle([...EVENT_KEYS]);
-    STAGES.forEach((s, i) => {
-      if ('fixed' in s) {
-        this.route.push({ wave: s.fixed, reward: null });
-        return;
-      }
-      const draw = (list: WaveDef[]): WaveDef => {
-        const { name, left, right } = list[this.fate.int(list.length)];
-        return this.fate.int(2) ? { name, left, right } : { name, left: right, right: left };
-      };
-      if ('boss' in s) {
-        this.route.push({ wave: draw(s.boss), reward: null });
-        return;
-      }
-      const fork: Path[] = [
-        { wave: draw(s.easy), reward: null },
-        { wave: draw(s.hard), reward: REWARD_KEYS[this.fate.int(REWARD_KEYS.length)] },
-      ];
-      this.forks.set(i + 1, fork);
-      // Kdo předchozí vlnu neodrazí včas, nevybírá si a přijde klidnější.
-      this.route.push(fork[0]);
-    });
+    for (const s of STAGES) this.addStage(s, this.fate);
     const wall = (side: Side): Wall => ({
       ...FRESH.wall, side, outer: false, d: GEO.walls[0], hp: RULES.wallHp, max: RULES.wallHp,
     });
     this.walls = [[wall(0)], [wall(1)]];
     this.deck = this.rng.shuffle(LEADERS[setup.leader].deck.map((k) => this.newCard(k)));
     this.drawCards(RULES.handSize);
+  }
+
+  /** Vylosuje další vlnu na konec cesty. */
+  private addStage(s: Stage, fate: Rng): void {
+    if ('fixed' in s) {
+      this.route.push({ wave: s.fixed, reward: null });
+      return;
+    }
+    const draw = (list: WaveDef[]): WaveDef => {
+      const { name, left, right } = list[fate.int(list.length)];
+      return fate.int(2) ? { name, left, right } : { name, left: right, right: left };
+    };
+    if ('boss' in s) {
+      this.route.push({ wave: draw(s.boss), reward: null });
+      return;
+    }
+    const fork: Path[] = [
+      { wave: draw(s.easy), reward: null },
+      { wave: draw(s.hard), reward: REWARD_KEYS[fate.int(REWARD_KEYS.length)] },
+    ];
+    // Kdo předchozí vlnu neodrazí včas, nevybírá si a přijde klidnější.
+    this.route.push(fork[0]);
+    this.forks.set(this.route.length, fork);
+  }
+
+  /** V nekonečném režimu je vždycky známá i příští vlna. */
+  private extendRoute(): void {
+    while (this.endless && this.route.length <= this.wave) {
+      const n = this.route.length + 1;
+      this.addStage(endlessStage(this.seed, n), endlessFate(this.seed, n));
+    }
   }
 
   // ---------- Uložení ----------
@@ -248,7 +263,7 @@ export class Game {
   static load(data: unknown): Game | null {
     try {
       const d = data as Record<string, any>;
-      if (d.version !== SAVE_VERSION || (d.phase !== 'play' && d.phase !== 'choice')) return null;
+      if (d.version !== SAVE_VERSION || !['play', 'choice', 'won'].includes(d.phase)) return null;
       if (!Number.isFinite(d.seed) || !Array.isArray(d.setup?.unlocked)) return null;
       if (d.choice === undefined || (d.phase === 'choice') !== (d.choice !== null)) return null;
       const setup = { ...BASE_SETUP, ...d.setup };
@@ -299,7 +314,7 @@ export class Game {
       && this.units.every((u) => u.key in UNITS && u.wall)
       && this.enemies.every((e) => e.key in ENEMIES)
       && waves.every((w) => [...w.left, ...w.right].every(([k]) => k in ENEMIES))
-      && this.route.length === WAVE_COUNT
+      && (this.endless ? this.route.length > this.wave : this.route.length === WAVE_COUNT)
       && this.setup.leader in LEADERS;
   }
 
@@ -371,16 +386,32 @@ export class Game {
 
   get handSize(): number { return RULES.handSize + (this.has('svadlena') ? ADVISORS.svadlena.value : 0); }
 
-  get canCallWave(): boolean { return this.phase === 'play' && this.wave < WAVE_COUNT; }
+  /** Přijde ještě nějaká vlna? */
+  get moreWaves(): boolean { return this.endless || this.wave < WAVE_COUNT; }
+
+  /** Boss je poražený. Platí to, i když hráč pokračuje a pak prohraje. */
+  get won(): boolean { return this.phase === 'won' || this.endless; }
+
+  get canCallWave(): boolean { return this.phase === 'play' && this.moreWaves; }
 
   /** Vlna, která přijde příště. */
   get nextWave(): WaveDef | undefined { return this.route[this.wave]?.wave; }
 
-  /** Který boss přijde v poslední vlně. */
-  get boss(): BossKey {
+  /** Číslo nejbližší vlny s bossem, která ještě není odražená. */
+  get bossWave(): number {
+    return this.endless ? WAVE_COUNT + BOSS_EVERY * Math.ceil((this.cleared + 1 - WAVE_COUNT) / BOSS_EVERY) : WAVE_COUNT;
+  }
+
+  /** Který boss v té vlně přijde, nebo null. */
+  bossAt(wave: number): BossKey | null {
+    if (wave > WAVE_COUNT) return endlessBoss(this.seed, wave);
+    if (wave < WAVE_COUNT) return null;
     const { left, right } = this.route[WAVE_COUNT - 1].wave;
     return [...left, ...right].map(([k]) => k).find((k): k is BossKey => k in BOSSES) ?? 'kral';
   }
+
+  /** Nejbližší boss. */
+  get boss(): BossKey { return this.bossAt(this.bossWave)!; }
 
   /** Dvojče, které zůstalo samo. */
   enraged(e: Enemy): boolean {
@@ -782,6 +813,15 @@ export class Game {
     this.nextChoice();
   }
 
+  /** Po výhře hraje dál: vlny sílí, dokud radnice nepadne. Nejdřív si hráč vybere odměny za bosse. */
+  goOn(): void {
+    if (this.phase !== 'won') return;
+    this.endless = true;
+    this.extendRoute();
+    this.pending.push({ kind: 'path', wave: this.wave + 1 });
+    this.nextChoice();
+  }
+
   /** Rozhodne událost a zapíše, jak dopadla. Dál se jde přes leaveEvent. */
   pickEvent(i: number): string | null {
     if (this.choice?.kind !== 'event' || this.choice.result !== null) return 'Teď není co řešit';
@@ -857,12 +897,18 @@ export class Game {
     if (p.kind === 'card') {
       this.choice = { kind: 'card', wave, options: this.offer(3 + (this.has('hledacka') ? ADVISORS.hledacka.value : 0)), up: this.route[wave - 1].reward === 'upcard' };
     } else if (p.kind === 'path') this.choice = { kind: 'path', wave, options: this.forks.get(wave)! };
-    else if (p.kind === 'event') this.choice = { kind: 'event', wave, key: this.omens.pop()!, result: null };
+    else if (p.kind === 'event') {
+      // V nekonečném režimu události dojdou a začnou se opakovat.
+      if (!this.omens.length) this.omens = this.fate.shuffle([...EVENT_KEYS]);
+      this.choice = { kind: 'event', wave, key: this.omens.pop()!, result: null };
+    }
     else if (p.kind === 'improve') this.choice = { kind: 'improve', wave };
     else if (p.kind === 'shop') {
       this.choice = { kind: 'shop', wave, options: this.offer(3).map((key) => ({ key, sold: false })) };
     } else {
-      this.choice = { kind: 'advisor', wave, options: this.offerAdvisors() };
+      const options = this.offerAdvisors();
+      if (!options.length) return this.nextChoice(); // všechny už radí
+      this.choice = { kind: 'advisor', wave, options };
     }
   }
 
@@ -890,7 +936,7 @@ export class Game {
     const all = this.rng.shuffle(ADVISOR_KEYS.filter((a) => this.isOpen(a) && !this.has(a)));
     const lead = this.leadStyles;
     const first = all.find((a) => lead.includes(ADVISORS[a].style!)) ?? all.find((a) => ADVISORS[a].style) ?? all[0];
-    return this.rng.shuffle([first, all.find((a) => a !== first)!]);
+    return this.rng.shuffle([first, all.find((a) => a !== first)].filter((a) => a !== undefined));
   }
 
   // ---------- Krok hry ----------
@@ -913,7 +959,7 @@ export class Game {
       this.taxTimer += RULES.taxPeriod;
       this.earn(this.tax, 'tax');
     }
-    if (this.wave < WAVE_COUNT) {
+    if (this.moreWaves) {
       this.waveTimer -= dt;
       if (this.waveTimer <= 0) this.sendWave();
     }
@@ -1200,9 +1246,10 @@ export class Game {
   private sendWave(): void {
     const def = this.route[this.wave].wave;
     this.wave++;
+    this.extendRoute();
     this.waveTricks = 0;
     this.waveTimer = RULES.wavePeriod;
-    const mul = 1 + RULES.waveGrowth * (this.wave - 1);
+    const mul = waveMul(this.wave);
     for (const side of [0, 1] as const) {
       let i = 0;
       for (const [key, n] of side === 0 ? def.left : def.right) {
@@ -1213,15 +1260,18 @@ export class Game {
   }
 
   private finishWaves(): void {
+    let event = false;
     for (let w = this.cleared + 1; w <= this.wave; w++) {
       this.pending.push({ kind: 'card', wave: w });
       const { reward } = this.route[w - 1];
       if (reward === 'gold') this.earn(REWARD_GOLD, 'wave');
       if (reward === 'home') this.citizens += REWARD_HOME;
       if (reward === 'improve') this.pending.push({ kind: 'improve', wave: w });
-      if (AFTER_WAVE.improve.includes(w)) this.pending.push({ kind: 'improve', wave: w });
-      if (AFTER_WAVE.advisor.includes(w)) this.pending.push({ kind: 'advisor', wave: w });
-      if (AFTER_WAVE.shop.includes(w)) this.pending.push({ kind: 'shop', wave: w });
+      const r = rhythm(w);
+      if (AFTER_WAVE.improve.includes(r)) this.pending.push({ kind: 'improve', wave: w });
+      if (AFTER_WAVE.advisor.includes(r)) this.pending.push({ kind: 'advisor', wave: w });
+      if (AFTER_WAVE.shop.includes(r)) this.pending.push({ kind: 'shop', wave: w });
+      event ||= AFTER_WAVE.event.includes(r);
       for (const wall of this.walls.flat()) {
         if (wall.up) wall.hp = Math.min(wall.max, wall.hp + RULES.wallRepair);
         else {
@@ -1231,12 +1281,12 @@ export class Game {
       }
       this.forge();
     }
-    if (AFTER_WAVE.event.some((w) => w > this.cleared && w <= this.wave)) this.pending.push({ kind: 'event', wave: this.wave });
+    if (event) this.pending.push({ kind: 'event', wave: this.wave });
     if (this.forks.has(this.wave + 1)) this.pending.push({ kind: 'path', wave: this.wave + 1 });
     this.cleared = this.wave;
     this.emit({ k: 'cleared', n: this.wave });
-    if (this.cleared >= WAVE_COUNT) {
-      this.pending = [];
+    if (!this.endless && this.cleared >= WAVE_COUNT) {
+      // Odměny počkají, kdyby hráč chtěl bránit dál.
       this.phase = 'won';
       return;
     }

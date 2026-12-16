@@ -10,6 +10,7 @@ import { $, clock, el, put } from './dom.ts';
 import { portrait } from './faces.ts';
 import { slimeIcon } from './scene.ts';
 import { settings } from './settings.ts';
+import { firstPip, waveText } from './wave.ts';
 
 export function initHud(): void {
   $('draw').append(el('span', 'fill'), el('span', 'big'), el('b', '', tr('Nová ruka')), el('small'));
@@ -48,8 +49,8 @@ export function syncHud(): void {
   put($('tax'), tr('+{0} za {1} s', app.game.tax, Math.ceil(app.game.taxTimer)));
   put($('people'), `${app.game.free} / ${app.game.citizens}`);
 
-  const more = app.game.wave < WAVE_COUNT;
-  put($('wave-title'), tr('Vlna {0} z {1}', app.game.wave + (more ? 1 : 0), WAVE_COUNT));
+  const more = app.game.moreWaves;
+  put($('wave-title'), waveText(app.game));
   put($('wave-time'), more ? tr('za {0}', clock(app.game.waveTimer)) : tr('poslední boj'));
   syncPips();
   const call = $('call');
@@ -79,7 +80,7 @@ export function syncHud(): void {
 
   for (const s of [0, 1]) $(`fore-${s}`).classList.toggle('soon', more && app.game.waveTimer < 12);
   const next = app.game.nextWave;
-  const key = `${app.game.wave}|${app.game.advisors.join()}`;
+  const key = `${app.game.wave}|${app.game.bossWave}|${firstPip(app.game)}|${app.game.advisors.join()}`;
   if (key !== hudKey || next !== shownWave) {
     hudKey = key;
     shownWave = next;
@@ -87,7 +88,7 @@ export function syncHud(): void {
     forecast($('fore-1'), next?.right ?? []);
     dressPips();
     $('boss').hidden = !next;
-    if (next) $('boss').replaceChildren(slimeIcon(app.game.boss, 34), el('small', '', tr('{0}. vlna', WAVE_COUNT)), el('b', '', BOSSES[app.game.boss].wave));
+    if (next) $('boss').replaceChildren(slimeIcon(app.game.boss, 34), el('small', '', tr('{0}. vlna', app.game.bossWave)), el('b', '', BOSSES[app.game.boss].wave));
     $('advisors').replaceChildren(...app.game.advisors.map((a) => {
       const cv = portrait(ADVISOR_LOOKS[a], 48, 0.78, 66);
       cv.title = `${ADVISORS[a].name}: ${ADVISORS[a].text}`;
@@ -97,8 +98,9 @@ export function syncHud(): void {
 }
 
 /** Velký sliz nebo boss, kterého vlna přinese, jinak nic. */
-function bossOf(i: number): EnemyKey | null {
-  if (i === WAVE_COUNT - 1) return app.game.boss;
+function bossOf(wave: number): EnemyKey | null {
+  if (wave >= WAVE_COUNT) return app.game.bossAt(wave);
+  const i = wave - 1;
   // Na rozcestí se neví, kterou cestu hráč zvolí.
   if ('easy' in STAGES[i]) return null;
   const heavy = variants(STAGES[i]).flatMap((w) => [...w.left, ...w.right]).find(([k]) => ENEMIES[k].heavy);
@@ -107,13 +109,15 @@ function bossOf(i: number): EnemyKey | null {
 
 /** Políčka pruhu postupu, jedno za každou vlnu. Bossové vlny mají obrázek slizu. */
 function dressPips(): void {
+  const first = firstPip(app.game);
   $('pips').replaceChildren(...STAGES.map((_, i) => {
+    const n = first + i;
     const pip = el('span', 'pip');
-    const boss = bossOf(i);
-    pip.title = boss ? tr('{0}. vlna: {1}', i + 1, ENEMIES[boss].name) : tr('{0}. vlna', i + 1);
+    const boss = bossOf(n);
+    pip.title = boss ? tr('{0}. vlna: {1}', n, ENEMIES[boss].name) : tr('{0}. vlna', n);
     if (boss) {
       pip.classList.add('boss');
-      pip.append(slimeIcon(boss, i === WAVE_COUNT - 1 ? 22 : 17));
+      pip.append(slimeIcon(boss, n === WAVE_COUNT ? 22 : 17));
     }
     return pip;
   }));
@@ -122,8 +126,9 @@ function dressPips(): void {
 /** Odražené vlny jsou plné, ta, co právě běží, svítí, a do další se plní odpočet. */
 function syncPips(): void {
   const g = app.game;
+  const first = firstPip(g);
   $('pips').querySelectorAll<HTMLElement>('.pip').forEach((pip, i) => {
-    const n = i + 1;
+    const n = first + i;
     pip.classList.toggle('done', n <= g.cleared);
     pip.classList.toggle('fight', n > g.cleared && n <= g.wave);
     const next = n === g.wave + 1;

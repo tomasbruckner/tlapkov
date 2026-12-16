@@ -13,6 +13,12 @@ export const RULES = {
   drawPeriod: 20,
   wavePeriod: 60,
   waveGrowth: 0.21,
+  /** Nekonečný režim: o kolik se po 10. vlně síla slizů každou vlnu násobí navíc. */
+  endlessGrowth: 1.1,
+  /** Za kolik zelených slizů stojí jedna strana klidnější vlny, kolikrát víc těžší a o kolik nejvýš přibude. */
+  endlessSize: 10,
+  endlessHard: 1.5,
+  endlessCrowd: 10,
   earlySecondsPerGold: 2,
   slots: 4,
   hallHp: 100,
@@ -48,6 +54,8 @@ export const RULES = {
   upgradeBase: 0.6,
   upgradeStep: 0.4,
   winStars: 5,
+  /** Po kolika vlnách nad 10. je další hvězdička. */
+  endlessStarEvery: 2,
   /** Loužička po rozpláclém slizu: kolik sekund vydrží a jak rychlé jsou v ní ostatní slizy. */
   puddleSeconds: 8,
   puddleSlow: 0.7,
@@ -181,9 +189,9 @@ export const ENEMIES: Record<EnemyKey, EnemyDef> = {
     note: tr('Malý boss. Hrnec na hlavě ubere z každé rány 2. Platí na něj silné rány, slabé ho jen lechtají.'),
     hp: 60, atk: 6, speed: 18, radius: 48, heavy: true, armor: 2,
   },
-  kral: { name: tr('Král Sliz'), note: tr('Boss 10. vlny. Každých 10 sekund vypustí dva malé slizy.'), hp: 200, atk: 6, speed: 12, radius: 82, heavy: true, spawns: true },
-  kralovna: { name: tr('Kyselá královna'), note: tr('Boss 10. vlny. Plive kyselinu na hradbu z dálky, kam přední řada dlouho nedosáhne. Obránkyň si nevšímá.'), hp: 180, atk: 1.5, speed: 14, radius: 70, heavy: true, spits: 130 },
-  dvojce: { name: tr('Slizí dvojče'), note: tr('Boss 10. vlny. Z každé strany přijde jedno. Když první padne, druhé začne zuřit: pohybuje se i útočí dvakrát rychleji.'), hp: 150, atk: 5, speed: 14, radius: 62, heavy: true, twin: true },
+  kral: { name: tr('Král Sliz'), note: tr('Finální boss. Každých 10 sekund vypustí dva malé slizy.'), hp: 200, atk: 6, speed: 12, radius: 82, heavy: true, spawns: true },
+  kralovna: { name: tr('Kyselá královna'), note: tr('Finální boss. Plive kyselinu na hradbu z dálky, kam přední řada dlouho nedosáhne. Obránkyň si nevšímá.'), hp: 180, atk: 1.5, speed: 14, radius: 70, heavy: true, spits: 130 },
+  dvojce: { name: tr('Slizí dvojče'), note: tr('Finální boss. Z každé strany přijde jedno. Když první padne, druhé začne zuřit: pohybuje se i útočí dvakrát rychleji.'), hp: 150, atk: 5, speed: 14, radius: 62, heavy: true, twin: true },
 };
 
 export const KING_SPAWN_PERIOD = 10;
