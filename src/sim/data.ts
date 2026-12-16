@@ -566,10 +566,12 @@ export const UNLOCKS: Unlock[] = [
   { stars: 260, kind: 'leader', key: 'roza' },
 ];
 
-export type DecorKey = 'lampiony' | 'zahony' | 'kasna' | 'socha' | 'balon';
+export type StarDecorKey = 'lampiony' | 'zahony' | 'kasna' | 'socha' | 'balon';
+export type PrizeKey = 'truhliky' | 'kote' | 'skrabadlo' | 'drak' | 'duha';
+export type DecorKey = StarDecorKey | PrizeKey;
 
 /** Výzdoba města za další hvězdičky. Jen pro radost, na hru nemá vliv. */
-export const DECORS: { stars: number; key: DecorKey; name: string }[] = [
+export const DECORS: { stars: number; key: StarDecorKey; name: string }[] = [
   { stars: 300, key: 'lampiony', name: tr('Lampiony') },
   { stars: 340, key: 'zahony', name: tr('Květinové záhony') },
   { stars: 380, key: 'kasna', name: tr('Kašna') },
@@ -578,6 +580,20 @@ export const DECORS: { stars: number; key: DecorKey; name: string }[] = [
 ];
 /** Když má město všechno, přibude zlatá tlapka na prapor radnice za každých tolik hvězdiček. */
 export const PAW_STARS = 50;
+
+/**
+ * Výzdoba, která se za hvězdičky získat nedá. `for` říká, co se počítá, `need` kolik je toho potřeba.
+ * Nový druh odměny stačí přidat sem a do `prizeCount` v progress.ts.
+ */
+export interface Prize { key: PrizeKey; name: string; for: 'feats'; need: number }
+
+export const PRIZES: Prize[] = [
+  { key: 'truhliky', name: tr('Květiny v oknech radnice'), for: 'feats', need: 3 },
+  { key: 'kote', name: tr('Kotě na střeše radnice'), for: 'feats', need: 7 },
+  { key: 'skrabadlo', name: tr('Velké škrabadlo'), for: 'feats', need: 11 },
+  { key: 'drak', name: tr('Papírový drak'), for: 'feats', need: 15 },
+  { key: 'duha', name: tr('Duha nad městem'), for: 'feats', need: 20 },
+];
 
 export interface Mods {
   enemyHp: number;

@@ -1,10 +1,14 @@
 // Postup mezi hrami. Jen čisté funkce, ukládání řeší UI.
-import { DECORS, LEADERS, LEVELS, PAW_STARS, RULES, UNLOCKS } from './data.ts';
-import type { CardKey, DecorKey, LeaderKey, Unlock, UnlockKey } from './data.ts';
+import { DECORS, LEADERS, LEVELS, PAW_STARS, PRIZES, RULES, UNLOCKS } from './data.ts';
+import type { CardKey, DecorKey, LeaderKey, Prize, Unlock, UnlockKey } from './data.ts';
+import { FEAT_KEYS } from './feats.ts';
+import type { FeatKey } from './feats.ts';
 
 export interface Progress {
   /** Odemčené karty, které si hráč vypnul, aby mu neředily nabídku. */
   off: CardKey[];
+  /** Splněné úspěchy. */
+  feats: FeatKey[];
   stars: number;
   games: number;
   wins: number;
@@ -19,7 +23,7 @@ export interface Progress {
 }
 
 export const NEW_PROGRESS: Progress = {
-  off: [], stars: 0, games: 0, wins: 0, bestWave: 0, fastest: null, beaten: 0, level: 1, leader: 'micka',
+  off: [], feats: [], stars: 0, games: 0, wins: 0, bestWave: 0, fastest: null, beaten: 0, level: 1, leader: 'micka',
 };
 
 /** Načte uložený postup. Poškozené nebo chybějící hodnoty nahradí výchozími. */
@@ -32,6 +36,7 @@ export function parseProgress(text: string | null): Progress {
   const count = (v: unknown, max = 1e9) => (typeof v === 'number' && v > 0 ? Math.min(max, Math.floor(v)) : 0);
   const p: Progress = {
     off: openCards(count(raw.stars)).filter((k) => Array.isArray(raw.off) && raw.off.includes(k)),
+    feats: FEAT_KEYS.filter((k) => Array.isArray(raw.feats) && raw.feats.includes(k)),
     stars: count(raw.stars),
     games: count(raw.games),
     wins: count(raw.wins),
@@ -64,6 +69,23 @@ export const townAt = (stars: number): Town => ({
   decors: DECORS.filter((d) => d.stars <= stars).map((d) => d.key),
   paws: Math.max(0, Math.floor((stars - DECORS.at(-1)!.stars) / PAW_STARS)),
 });
+
+/** Přidá splněné úspěchy, v pořadí, v jakém jsou v přehledu. */
+export const addFeats = (p: Progress, keys: FeatKey[]): Progress =>
+  ({ ...p, feats: FEAT_KEYS.filter((k) => p.feats.includes(k) || keys.includes(k)) });
+
+/** Kolik má hráč toho, za co je výzdoba navíc. */
+const prizeCount = (p: Progress): Record<Prize['for'], number> => ({ feats: p.feats.length });
+
+/** Kolik ještě chybí k výzdobě, 0 = hráč ji má. */
+export const prizeLeft = (p: Progress, prize: Prize): number => Math.max(0, prize.need - prizeCount(p)[prize.for]);
+export const hasPrize = (p: Progress, prize: Prize): boolean => !prizeLeft(p, prize);
+
+/** Město se vší výzdobou, za hvězdičky i za ostatní. Duha patří za všechno, proto jsou odměny první. */
+export function townOf(p: Progress): Town {
+  const { decors, paws } = townAt(p.stars);
+  return { decors: [...PRIZES.filter((z) => hasPrize(p, z)).map((z) => z.key), ...decors], paws };
+}
 
 /** Na co hráč právě sbírá: odemčení, výzdobu, nebo další zlatou tlapku. Vždycky nějaký cíl je. */
 export function nextGoal(stars: number): { from: number; to: number; unlock?: Unlock; decor?: string } {

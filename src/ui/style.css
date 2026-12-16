@@ -323,6 +323,58 @@ b { font-weight: 800; }
 .news { font-weight: 700; color: var(--paper) !important; }
 .still { cursor: default; }
 
+/* ---------- Úspěchy a výzdoba za ně ---------- */
+/* Zpráva visí na obloze mezi ukazateli a střechou radnice, nad bojem. */
+#feat { position: fixed; z-index: 11; top: calc(24% + 52px); left: 50%; transform: translateX(-50%); pointer-events: none; }
+body:has(#modal:not([hidden])) #feat { top: 8px; }
+#feat > div {
+  display: flex; align-items: center; gap: 8px; padding: 4px 18px 4px 8px; white-space: nowrap; line-height: 1.1;
+  background: var(--gold); color: var(--ink); border: 3px solid var(--ink); border-radius: 99px; animation: feat 4.5s ease-out both;
+}
+#feat canvas { width: 36px; height: 36px; }
+#feat span { display: grid; }
+#feat small { font-weight: 600; }
+#feat b { font-size: 18px; }
+@keyframes feat {
+  0% { opacity: 0; transform: translateY(14px) scale(.9); }
+  6%, 92% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-8px); }
+}
+.feats {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 820px; max-width: 100%; max-height: 44vh; overflow: auto;
+  margin: 10px auto 18px; padding-right: 6px; text-align: left; scrollbar-color: #8d6a94 transparent;
+}
+.feats h3 { grid-column: 1 / -1; margin: 4px 0 0; font-size: 18px; line-height: 1.1; color: var(--gold); }
+.feats.gained { width: 620px; max-height: none; overflow: visible; }
+.feats.gained > :only-child { grid-column: 1 / -1; }
+.feat {
+  display: grid; grid-template-columns: 38px 1fr; gap: 10px; align-items: center; padding: 7px 12px 8px 8px; border-radius: 14px;
+  border: 2.5px solid var(--ink); background: var(--night-2); line-height: 1.2;
+}
+.feat canvas { width: 38px; height: 38px; }
+.feat b { display: block; font-size: 17px; }
+.feat span { font-size: 15px; color: #ead5e6; }
+.feat.done { background: var(--paper); color: var(--ink); }
+.feat.done span { color: #5c3f55; }
+.prizes { display: flex; gap: 8px; justify-content: center; }
+.prizes figure {
+  flex: 0 1 150px; min-width: 0; margin: 0; padding-bottom: 6px; border: 2.5px solid var(--ink); border-radius: 12px; overflow: hidden;
+  display: grid; justify-items: center; align-content: start; gap: 2px; background: var(--night-2); color: #d9c2d6; line-height: 1.1;
+}
+.prizes canvas { width: 100%; height: 76px; object-fit: cover; background: #efc9a0; }
+.prizes figure:not(.done) canvas { filter: grayscale(.85) brightness(.6); }
+.prizes figcaption { padding: 3px 6px 0; font-size: 14px; font-weight: 700; text-wrap: balance; }
+.prizes small { margin-top: auto; font-size: 13px; }
+.prizes .done { border-color: var(--gold); color: var(--paper); }
+@media (max-height: 700px) {
+  .feats { max-height: 38vh; margin-bottom: 12px; }
+  /* Na konci hry je málo místa, popis je v menu. */
+  .feats.gained { gap: 5px; margin: 4px auto 8px; }
+  .gained .feat { grid-template-columns: 24px 1fr; padding: 2px 10px 2px 6px; }
+  .gained .feat canvas { width: 24px; height: 24px; }
+  .gained .feat span { display: none; }
+}
+
 .panel.home { width: 860px; padding-block: 18px 22px; }
 .home h1 { font-size: 44px; margin: 0; }
 .panel .records { margin-bottom: 10px; }
@@ -363,6 +415,7 @@ b { font-weight: 800; }
 .menu { display: grid; gap: 8px; margin: 0 0 18px; width: 340px; max-width: 100%; }
 .menu .btn { margin: 0; text-align: left; font-size: 20px; line-height: 1.15; display: grid; gap: 1px; }
 .menu .btn small { font-weight: 600; }
+.menu .btn:not(.main) { grid-template-columns: 1fr auto; align-items: center; }
 .start .starbar { margin: 0; max-width: 340px; }
 #speed { min-width: 52px; }
 #speed.fast { background: var(--gold); color: var(--ink); }

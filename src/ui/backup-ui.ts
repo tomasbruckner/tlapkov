@@ -81,7 +81,7 @@ function showBackup(now: Now): void {
   });
   now.showPanel(
     el('h2', '', tr('Záloha postupu')),
-    el('p', '', tr('Jsou v ní hvězdičky, rekordy, odehrané hry, nastavení i rozehraná hra. Ulož si soubor, nebo zkopíruj text. Zpátky ho nahraješ v nastavení, třeba na jiném zařízení.')),
+    el('p', '', tr('Jsou v ní hvězdičky, úspěchy, rekordy, odehrané hry, nastavení i rozehraná hra. Ulož si soubor, nebo zkopíruj text. Zpátky ho nahraješ v nastavení, třeba na jiném zařízení.')),
     text, actions(file, copy, backToSettings(now)),
   );
 }
@@ -135,6 +135,7 @@ function confirmRestore(now: Now, b: Opened): void {
   };
   line('th', '', tr('Teď ve hře'), tr('V záloze'));
   line('td', tr('Hvězdičky'), now.progress.stars, b.progress.stars);
+  line('td', tr('Úspěchy'), now.progress.feats.length, b.progress.feats.length);
   line('td', tr('Dohrané hry'), now.progress.games, b.progress.games);
   line('td', tr('Výhry'), now.progress.wins, b.progress.wins);
   line('td', tr('Rozehraná hra'), now.game ? waveText(Number(now.game.state.wave)) : tr('žádná'),

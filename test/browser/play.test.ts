@@ -140,7 +140,7 @@ test('karta jde přetáhnout na bojiště', async () => {
 
 test('všechna okna v menu jdou otevřít a zavřít, i anglicky', async () => {
   await play({ progress: { stars: 60, games: 2, bestWave: 6, beaten: 0 } }, async (page) => {
-    for (const [name, inside] of [['Nová hra', '.leaders'], ['Kdo je kdo', '.entry'], ['Jak se hraje', '.how'], ['Nastavení', '.settings']]) {
+    for (const [name, inside] of [['Nová hra', '.leaders'], ['Úspěchy', '.feats'], ['Kdo je kdo', '.entry'], ['Jak se hraje', '.how'], ['Nastavení', '.settings']]) {
       await menu(page, name);
       await page.locator(inside).first().waitFor();
       await page.keyboard.press('Escape');
@@ -160,6 +160,24 @@ test('všechna okna v menu jdou otevřít a zavřít, i anglicky', async () => {
     await click(page, 'English');
     await page.locator('.menu button', { hasText: 'New game' }).waitFor();
     assert.equal(await page.getAttribute('html', 'lang'), 'en');
+  });
+});
+
+test('úspěch se ohlásí během hry, uloží se a je vidět v menu', async () => {
+  const saved = inGame('battle');
+  saved.game.state = { ...saved.game.state, gold: 200 };
+  await play(saved, async (page) => {
+    await menu(page, 'Pokračovat');
+    await page.locator('#feat', { hasText: 'Zásoby na zimu' }).waitFor();
+    // Zpráva nesmí sahat až k boji: končí nad střechou radnice.
+    const low = await page.locator('#feat').evaluate((e) => e.getBoundingClientRect().bottom);
+    assert.ok(low < 768 * 0.45, `zpráva končí na ${low}`);
+    assert.deepEqual((await stored(page, 'progress')).feats, ['zasoby']);
+    assert.deepEqual((await stored(page, 'game')).gained, ['zasoby']);
+    await page.keyboard.press('Escape');
+    await menu(page, 'Úspěchy');
+    await page.locator('.feat.done', { hasText: 'Zásoby na zimu' }).waitFor();
+    assert.ok(await page.locator('.feat:not(.done)').count() >= 14);
   });
 });
 

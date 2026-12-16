@@ -292,6 +292,35 @@ Odemknout všechno trvá **20 až 25 her**. Potom hvězdičky zdobí město, tak
 
 Nemá vliv na hru, jen je v ní vidět: **lampiony** (300 hvězdiček), **květinové záhony** (340), **kašna** (380), **zlatá socha** (420) a **horkovzdušný balon** (465). Pak za každých dalších 50 hvězdiček přibude **zlatá tlapka** na praporu radnice, a to bez konce.
 
+### Úspěchy
+
+Cíle, které tě přimějí hrát jinak než obvykle. Je jich 20. Odměnou je výzdoba města, nikdy síla.
+
+| Úspěch | Co pro něj udělat |
+|---|---|
+| Kočičí hrad, Všechny za jednu, Čáry máry, Truhla plná rybek | Vyhraj s aspoň 6 kartami stylu Pevnost, Smečka, Kouzla, nebo Poklad. Počítají se i postavené budovy |
+| Věže nepotřebujeme | Vyhraj bez Strážní věže, Balisty a Katapultu |
+| Pod širým nebem | Vyhraj bez jediné budovy a palisády |
+| Bez triků | Vyhraj bez jediného triku |
+| Tváří v tvář | Vyhraj bez obránkyň, které střílí zpoza hradby |
+| Hradba není všechno | Vyhraj, i když ti během hry padla hradba |
+| Nalehko | Vyhraj s nejvýš 10 kartami v balíčku na konci |
+| Všechny v pořádku | Vyhraj a žádná obránkyně neuteče |
+| Než vystydne oběd | Vyhraj do 8 minut hry |
+| Vždycky tou těžší | Vyhraj a na každém rozcestí zvol těžší cestu |
+| Rozkaz zní jasně, Všechno podle plánu | Vyhraj s Generálkou Lízou, nebo s Architektkou Rózou |
+| Dvě mouchy jednou ranou | Odraz dvě vlny najednou |
+| Zásoby na zimu | Měj ušetřených 200 rybek |
+| Plné město | Měj ve městě 8 budov naráz |
+| Kočičí armáda | Měj 30 obránkyň naráz |
+| Kouzelnické číslo | Zahraj 8 triků během jedné vlny |
+
+- Posledních pět jde splnit i ve hře, kterou nakonec prohraješ. Hra to ohlásí hned, krátkou zprávou na obloze nad radnicí. Co splníš výhrou, ukáže okno na konci hry.
+- Úspěch se uloží ve chvíli, kdy ho splníš, a je i v záloze postupu.
+- Hra rozehraná ve starší verzi nedostane úspěch, který z ní nejde doložit, třeba výhru bez věží.
+
+Za úspěchy přibývá výzdoba, kterou za hvězdičky získat nejde: **květiny v oknech radnice** (3 úspěchy), **kotě na střeše** (7), **velké škrabadlo** (11), **papírový drak** (15) a **duha nad městem** (všech 20).
+
 ### Stupně obtížnosti
 
 Výhra na nejvyšším otevřeném stupni odemkne další. Ztížení se sčítají.
@@ -309,17 +338,18 @@ Výhra na nejvyšším otevřeném stupni odemkne další. Ztížení se sčíta
 - **Pokračovat:** rozehraná hra se ukládá průběžně. Když zavřeš prohlížeč, příště navážeš přesně tam, kde jsi skončil, a hra na tebe počká pozastavená. Po výhře, prohře nebo začátku nové hry se uložená hra smaže.
 - **Nová hra:** hvězdičky, 6 nejbližších odměn, rekordy a volba stupně a vůdkyně.
 - **Odehrané hry:** výsledek, vlna, styl a délka posledních 50 her.
+- **Úspěchy:** které máš, které chybí a jaká výzdoba za ně je.
 - **Kdo je kdo:** obránkyně, slizy, karty, vůdkyně a rádkyně i s čísly, včetně těch zamčených.
 - **Nastavení:** čeština nebo angličtina, hlasitost, rychlost, chování při přepnutí jinam, hlášení chyby, záloha a smazání postupu.
 - **Co je nového:** číslo verze a seznam změn. Po aktualizaci se odkaz zvýrazní.
 
 Všechno se ukládá v prohlížeči, takže je v každém prohlížeči a na každé adrese zvlášť a smazáním dat webu zmizí. Safari maže data webů, které jsi týden neotevřel. Hra proto po dohrané hře požádá prohlížeč, ať její data nechá být. Ne každý vyhoví.
 
-**Záloha postupu** je soubor nebo text ke zkopírování. Jsou v ní hvězdičky, rekordy, odehrané hry, nastavení, jazyk i rozehraná hra, hlášení chyb ne. Nahrává se v nastavení. Hra nejdřív zálohu celou ověří, ukáže, co je teď ve hře a co v záloze, a přepíše postup až po potvrzení. Poškozenou nebo cizí zálohu odmítne a nic nezmění. Když nejde načíst jen rozehraná hra, nahraje zbytek a řekne to.
+**Záloha postupu** je soubor nebo text ke zkopírování. Jsou v ní hvězdičky, úspěchy, rekordy, odehrané hry, nastavení, jazyk i rozehraná hra, hlášení chyb ne. Nahrává se v nastavení. Hra nejdřív zálohu celou ověří, ukáže, co je teď ve hře a co v záloze, a přepíše postup až po potvrzení. Poškozenou nebo cizí zálohu odmítne a nic nezmění. Když nejde načíst jen rozehraná hra, nahraje zbytek a řekne to.
 
 ## 7. Rozsah prototypu
 
-**Je v něm:** jedna hra na 10 vln (zhruba 10–15 minut), 40 karet ve 4 stylech, 8 druhů slizů, 2 minibossové, 3 finální bossové, 12 rádkyň, 3 vůdkyně, volba cesty, 9 událostí, postup mezi hrami, uložení rozehrané hry, čeština a angličtina a jednoduchá kreslená grafika z tvarů.
+**Je v něm:** jedna hra na 10 vln (zhruba 10–15 minut), 40 karet ve 4 stylech, 8 druhů slizů, 2 minibossové, 3 finální bossové, 12 rádkyň, 3 vůdkyně, volba cesty, 9 událostí, postup mezi hrami, 20 úspěchů, uložení rozehrané hry, čeština a angličtina a jednoduchá kreslená grafika z tvarů.
 
 **Není v něm:** 30 vln, hudba ani finální ilustrace.
 

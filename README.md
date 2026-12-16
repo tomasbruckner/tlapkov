@@ -50,6 +50,7 @@ V prohlížeči se ukládá postup (`tlapkov.progress`), rozehraná hra (`tlapko
 | `src/sim/encounters.ts` | Vlny, cesty na výběr, jejich odměny a události |
 | `src/sim/game.ts` | Pravidla hry, bez obrazu. Umí se uložit a načíst |
 | `src/sim/progress.ts` | Postup mezi hrami: hvězdičky, rekordy, načtení uloženého stavu |
+| `src/sim/feats.ts` | Úspěchy: názvy a podmínky |
 | `src/sim/bot.ts` | Automatický hráč |
 | `src/ui/art.ts` | Kresba postav, slizů, budov a karet |
 | `src/ui/scene.ts` | Bojiště a efekty |
@@ -60,6 +61,7 @@ V prohlížeči se ukládá postup (`tlapkov.progress`), rozehraná hra (`tlapko
 | `src/ui/hud.ts`, `src/ui/feedback.ts` | Ukazatele kolem bojiště, krátké zprávy |
 | `src/ui/windows.ts`, `src/ui/end.ts` | Okna během hry a po ní |
 | `src/ui/menu.ts`, `src/ui/setup.ts`, `src/ui/stars.ts` | Menu, okno před novou hrou, hvězdičky |
+| `src/ui/feats.ts`, `src/ui/prizes.ts` | Úspěchy ve hře a v menu, obrázky výzdoby za ně |
 | `src/ui/panel.ts`, `src/ui/crash.ts` | Základ všech oken, zachycení chyb |
 | `src/ui/glossary.ts` | Přehled „Kdo je kdo“ |
 | `src/ui/pool.ts` | Vypínání odemčených karet před hrou |
@@ -81,6 +83,12 @@ Vedle čísla verze je v hlášení i zkratka commitu, takže jde poznat přesn�
 ### Rozehraná hra a nová verze
 
 Hráč nesmí aktualizací přijít o rozehranou hru. Nový údaj ve stavu hry proto dostane při načtení výchozí hodnotu. U obránkyň, slizů, budov a hradeb patří do `FRESH` v `src/sim/game.ts`. Když údaj přejmenuješ nebo zrušíš, převeď starší hru v `Game.load`. Na obojí upozorní `test/save.test.ts`.
+
+Když by výchozí hodnota o starší hře tvrdila něco, co se neví, použij `null`. Třeba `cardsPlayed`: prázdný záznam by znamenal, že hráč zatím nic nezahrál, a dostal by úspěch, který si nezasloužil.
+
+### Nový úspěch nebo výzdoba
+
+Úspěch přidáš do `FEATS` v `src/sim/feats.ts` a jeho zkoušku do `test/feats.test.ts`. Výzdoba, která se nedá získat za hvězdičky, patří do `PRIZES` v `src/sim/data.ts`, její kresba do `DECOR_ART` v `src/ui/art.ts` a výřez pro obrázek do `src/ui/prizes.ts`. Když se má dávat za něco jiného než za úspěchy, přidej druh do `Prize.for` a jeho počítání do `prizeCount` v `src/sim/progress.ts`.
 
 ### Hlášení a deník hry
 

@@ -13,6 +13,7 @@ import { initControls } from './controls.ts';
 import { catchErrors, crash } from './crash.ts';
 import { $ } from './dom.ts';
 import { showEnd } from './end.ts';
+import { checkFeats } from './feats.ts';
 import { banner } from './feedback.ts';
 import { initHand, syncHand } from './hand.ts';
 import { dressLeader, initHud, syncHud } from './hud.ts';
@@ -90,6 +91,7 @@ function step(now: number): void {
     }
   }
   if (app.game.events.length) handle(app.game.events.splice(0));
+  checkFeats();
   for (const id of app.picked) if (!app.game.units.some((u) => u.id === id)) app.picked.delete(id);
 
   if (app.running && app.game.choice !== app.shownChoice) {

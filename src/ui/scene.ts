@@ -6,7 +6,7 @@ import { wallX } from '../sim/game.ts';
 import type { Building, Game, GameEvent, Target, Unit, Wall } from '../sim/game.ts';
 import type { Town } from '../sim/progress.ts';
 import {
-  DECOR_ART, INK, UNIT_LOOKS, drawBuilding, drawCat, drawHall, drawPuddle, drawSlime, drawStuck, drawWall, fish, shadow, slimeColor, yarn,
+  DECOR_ART, FRONT_DECOR, INK, UNIT_LOOKS, drawBuilding, drawCat, drawHall, drawPuddle, drawSlime, drawStuck, drawWall, fish, shadow, slimeColor, yarn,
 } from './art.ts';
 
 const VIEW = 1500; // kolik světových jednotek se vejde na šířku; slizy přicházejí zpoza okraje
@@ -311,7 +311,7 @@ export class Scene {
 
   private drawTown(c: CanvasRenderingContext2D, game: Game, chosen: number | null): void {
     const decor = (front: boolean) => {
-      for (const key of this.town.decors) if ((key === 'zahony') === front) this.at(0, 0, 1, () => DECOR_ART[key](c, this.t));
+      for (const key of this.town.decors) if (FRONT_DECOR.has(key) === front) this.at(0, 0, 1, () => DECOR_ART[key](c, this.t));
     };
     decor(false);
     const used = new Map(game.buildings.map((b) => [b.x, b]));
