@@ -5,6 +5,13 @@ export interface Release { version: string; date: string; items: string[] }
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.9.0', date: '2026-12-16',
+    items: [
+      tr('Po rozpláclém slizu zbude na chvíli loužička. Ostatní slizy v ní lezou i útočí pomaleji, jen skokani ji přeskočí.'),
+      tr('Slizy s každou vlnou sílí o něco rychleji, aby hra nebyla kvůli loužičkám lehčí.'),
+    ],
+  },
+  {
     version: '0.8.0', date: '2026-12-16',
     items: [
       tr('Od 5. vlny potkáš Hltouna, Slizí chůvu a Šamanku. Na každý sliz platí něco jiného, poradí ti to předpověď vlny.'),

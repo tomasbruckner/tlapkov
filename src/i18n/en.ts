@@ -449,6 +449,8 @@ export const EN: Dict = {
     // ---------- Novinky, odehrané hry, hlášení ----------
     'Verze {0}': 'Version {0}',
     'Co je nového': 'What’s new',
+    'Po rozpláclém slizu zbude na chvíli loužička. Ostatní slizy v ní lezou i útočí pomaleji, jen skokani ji přeskočí.': 'Splatted slimes leave a puddle for a while. Other slimes crawl and attack more slowly in it, only hoppers jump over it.',
+    'Slizy s každou vlnou sílí o něco rychleji, aby hra nebyla kvůli loužičkám lehčí.': 'Slimes grow stronger a little faster every wave, so that puddles do not make the game easier.',
     'Od 5. vlny potkáš Hltouna, Slizí chůvu a Šamanku. Na každý sliz platí něco jiného, poradí ti to předpověď vlny.': 'From wave 5 you will meet the Gulper, the Slime Nanny and the Shaman. Each one needs a different answer, and the wave forecast tells you which.',
     'Ve 4. a 7. vlně se střídá Velký sliz se Slizem v hrnci.': 'Waves 4 and 7 now bring either the Big Slime or the Slime in a Pot.',
     'Odemčené karty, které nechceš potkávat, můžeš před hrou vypnout.': 'Before a game you can switch off unlocked cards you do not want to meet.',
