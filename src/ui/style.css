@@ -414,6 +414,36 @@ body:has(#modal:not([hidden])) #feat { top: 8px; }
 .leader small { display: block; line-height: 1.2; }
 .leader[aria-pressed=true] { background: var(--paper); color: var(--ink); border-color: var(--gold); }
 
+/* ---------- Výzvy ---------- */
+.news + .prizes { margin-bottom: 16px; }
+.challenges {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 820px; max-width: 100%; margin: 10px auto 14px; text-align: left;
+}
+.challenge {
+  display: grid; grid-template-columns: 56px 1fr 34px; gap: 10px; align-items: center; padding: 5px 10px 6px 6px; text-align: left; line-height: 1.2;
+  border-radius: 14px; border: 3px solid var(--ink); background: var(--night-2);
+}
+.challenge:hover { border-color: #fff; }
+.challenge canvas { width: 56px; height: 56px; }
+.challenge .mark { width: 34px; height: 34px; }
+.challenge b { display: block; font-size: 18px; }
+.challenge span span { display: block; font-size: 15px; color: #ead5e6; }
+.challenge.done { background: var(--paper); color: var(--ink); }
+.challenge.done span span { color: #5c3f55; }
+.challenge-info { display: grid; gap: 10px; width: 640px; max-width: 100%; margin: 8px auto 16px; text-align: left; }
+.challenge-info h3 { margin: 0 0 4px; font-size: 18px; line-height: 1.1; color: var(--gold); }
+.challenge-info ol { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.challenge-info li { display: grid; grid-template-columns: 70px 1fr 1fr; gap: 10px; align-items: center; }
+.challenge-info .slimes { gap: 2px 8px; align-items: flex-end; }
+@media (max-height: 700px) {
+  .challenges { gap: 6px; margin: 6px auto 8px; }
+  .challenge { padding-block: 2px 3px; }
+  .challenge canvas { width: 44px; height: 44px; }
+  .challenge b { font-size: 16px; }
+  .challenge span span { font-size: 14px; line-height: 1.1; }
+  .challenge-info { gap: 6px; margin: 4px auto 10px; max-height: calc(100vh - 230px); overflow: auto; }
+}
+
 /* ---------- Menu, nastavení, kdo je kdo ---------- */
 .menu { display: grid; gap: 8px; margin: 0 0 18px; width: 340px; max-width: 100%; }
 .menu .btn { margin: 0; text-align: left; font-size: 20px; line-height: 1.15; display: grid; gap: 1px; }

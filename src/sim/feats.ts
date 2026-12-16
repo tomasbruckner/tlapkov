@@ -131,6 +131,6 @@ export const FEATS: Record<FeatKey, FeatDef> = {
 
 export const FEAT_KEYS = Object.keys(FEATS) as FeatKey[];
 
-/** Co hráč v téhle hře právě splnil a ještě to nemá. */
+/** Co hráč v téhle hře právě splnil a ještě to nemá. Ve výzvě nic: má vlastní pravidla i začátek. */
 export const newFeats = (g: Game, have: FeatKey[]): FeatKey[] =>
-  FEAT_KEYS.filter((k) => !have.includes(k) && FEATS[k].met(g));
+  g.setup.challenge ? [] : FEAT_KEYS.filter((k) => !have.includes(k) && FEATS[k].met(g));

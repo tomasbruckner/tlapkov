@@ -17,11 +17,18 @@ const VIEWS: Record<PrizeKey, { x: number; y: number; w: number; hall?: boolean 
   skrabadlo: { x: 94, y: -96, w: 400 },
   drak: { x: 455, y: -306, w: 250 },
   duha: { x: 0, y: -145, w: 620 },
+  motyli: { x: 173, y: -55, w: 112 },
+  stopy: { x: 15, y: 21, w: 110 },
+  oblacek: { x: 318, y: -274, w: 190 },
+  vlastovky: { x: -240, y: -222, w: 230 },
+  mesicek: { x: 196, y: -351, w: 170 },
+  maskot: { x: 42, y: -116, w: 104, hall: true },
 };
 
 /** Popisek, za kolik čeho odměna je. */
 const NEEDS: Record<Prize['for'], (n: number) => string> = {
   feats: (n) => `${n} ${plural(n, 'úspěch', 'úspěchy', 'úspěchů')}`,
+  challenges: (n) => `${n} ${plural(n, 'výzva', 'výzvy', 'výzev')}`,
 };
 
 function picture(key: PrizeKey): HTMLCanvasElement {

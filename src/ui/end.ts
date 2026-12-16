@@ -3,6 +3,7 @@ import { plural, tr } from '../i18n.ts';
 import { BOSSES, DECORS, LEVELS, UNLOCKS } from '../sim/data.ts';
 import { finishGame, openLevels, townAt } from '../sim/progress.ts';
 import { app, audio, dropGame, save } from './app.ts';
+import { showChallengeEnd } from './challenges.ts';
 import { button, clock, el } from './dom.ts';
 import { advisorFace, cardFace, leaderFace } from './faces.ts';
 import { featNews } from './feats.ts';
@@ -19,6 +20,7 @@ export function showEnd(): void {
   dropGame();
   const record = describe(app.game, app.log);
   addGame(record);
+  if (app.game.setup.challenge) return showChallengeEnd(app.game.setup.challenge, record, showMenu);
   const won = app.game.phase === 'won';
   const { level } = app.game.setup;
   const opened = openLevels(app.progress);

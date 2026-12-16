@@ -29,6 +29,8 @@ export const app = {
   credited: 0,
   /** Úspěchy splněné v téhle hře. */
   gained: [] as FeatKey[],
+  /** Obyčejná hra odložená kvůli výzvě, tak jak se ukládá, nebo null. Uloží se spolu s výzvou a po ní se vrátí. */
+  aside: null as unknown,
   /** Deník rozehrané hry. */
   log: [] as string[],
   /** Chyba v průběhu hry, už se nic neposouvá ani neukládá. */
@@ -71,7 +73,10 @@ export function save(p: Progress): void {
 }
 
 /** Rozehraná hra tak, jak se ukládá do prohlížeče i do zálohy. */
-export const savedGame = () => ({ starsBefore: app.starsBefore, credited: app.credited, gained: app.gained, log: app.log, state: app.game.save() });
+export const savedGame = () => ({
+  starsBefore: app.starsBefore, credited: app.credited, gained: app.gained, log: app.log, state: app.game.save(),
+  ...(app.aside !== null && { aside: app.aside }),
+});
 
 /** Uloží rozehranou hru, aby se k ní šlo vrátit i po zavření prohlížeče. */
 export function saveGame(): void {
@@ -80,8 +85,22 @@ export function saveGame(): void {
 
 /** Načte rozehranou hru z minula. Vrátí false, když žádná není nebo nejde načíst. */
 export function loadGame(): boolean {
+  let raw: any = null;
   try {
-    const raw = JSON.parse(read(GAME) ?? 'null');
+    raw = JSON.parse(read(GAME) ?? 'null');
+  } catch { /* poškozený záznam */ }
+  return adopt(raw) || adopt(raw?.aside); // když výzva načíst nejde, aspoň hra, která na ni čekala
+}
+
+/** Vrátí na stůl hru odloženou kvůli výzvě. */
+export function takeBack(): boolean {
+  const raw = app.aside;
+  app.aside = null;
+  return adopt(raw);
+}
+
+function adopt(raw: any): boolean {
+  try {
     const old = raw && Game.load(raw.state);
     if (!old) return false;
     app.game = old;
@@ -89,13 +108,15 @@ export function loadGame(): boolean {
     app.starsBefore = Number.isInteger(raw.starsBefore) ? raw.starsBefore : app.progress.stars;
     app.gained = FEAT_KEYS.filter((k) => Array.isArray(raw.gained) && raw.gained.includes(k));
     app.log = Array.isArray(raw.log) ? raw.log.map(String) : [];
+    app.aside = raw.aside ?? null;
     return true;
   } catch {
     return false;
   }
 }
 
-export const dropGame = (): void => store(GAME, null);
+/** Smaže uloženou hru. Když na ni čekala odložená, zůstane uložená ta. */
+export const dropGame = (): void => store(GAME, app.aside === null ? null : JSON.stringify(app.aside));
 export const hasSavedGame = (): boolean => read(GAME) !== null;
 
 /** Zapíše do deníku, co se stalo nebo co si hráč vybral. Klíče místo jmen, aby nezáležel jazyk. */

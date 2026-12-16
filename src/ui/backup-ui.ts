@@ -1,6 +1,7 @@
 // Obrazovky zálohy: uložení, nahrání a potvrzení. Obsah zálohy řeší backup.ts.
 import { lang, tr } from '../i18n.ts';
-import { WAVE_COUNT } from '../sim/encounters.ts';
+import { CHALLENGES } from '../sim/challenges.ts';
+import type { Setup } from '../sim/game.ts';
 import type { Progress } from '../sim/progress.ts';
 import type { Audio } from './audio.ts';
 import { backupEntries, openBackup, packBackup } from './backup.ts';
@@ -81,7 +82,7 @@ function showBackup(now: Now): void {
   });
   now.showPanel(
     el('h2', '', tr('Záloha postupu')),
-    el('p', '', tr('Jsou v ní hvězdičky, úspěchy, rekordy, odehrané hry, nastavení i rozehraná hra. Ulož si soubor, nebo zkopíruj text. Zpátky ho nahraješ v nastavení, třeba na jiném zařízení.')),
+    el('p', '', tr('Jsou v ní hvězdičky, úspěchy, výzvy, rekordy, odehrané hry, nastavení i rozehraná hra. Ulož si soubor, nebo zkopíruj text. Zpátky ho nahraješ v nastavení, třeba na jiném zařízení.')),
     text, actions(file, copy, backToSettings(now)),
   );
 }
@@ -126,7 +127,11 @@ function showRestore(now: Now): void {
 
 /** Ukáže, o co hráč přijde a co dostane, a teprve pak zálohu zapíše. */
 function confirmRestore(now: Now, b: Opened): void {
-  const waveText = (wave: number) => tr('Vlna {0} z {1}', Math.min(wave + 1, WAVE_COUNT), WAVE_COUNT);
+  const where = (game: unknown) => {
+    const { wave, route, setup } = (game as { state: { wave: number; route: unknown[]; setup: Setup } }).state;
+    const text = tr('Vlna {0} z {1}', Math.min(wave + 1, route.length), route.length);
+    return setup.challenge ? `${CHALLENGES[setup.challenge].name}: ${text}` : text;
+  };
   const table = el('table', 'compare');
   const line = (tag: string, ...cells: (string | number)[]) => {
     const r = el('tr');
@@ -136,10 +141,11 @@ function confirmRestore(now: Now, b: Opened): void {
   line('th', '', tr('Teď ve hře'), tr('V záloze'));
   line('td', tr('Hvězdičky'), now.progress.stars, b.progress.stars);
   line('td', tr('Úspěchy'), now.progress.feats.length, b.progress.feats.length);
+  line('td', tr('Výzvy'), now.progress.challenges.length, b.progress.challenges.length);
   line('td', tr('Dohrané hry'), now.progress.games, b.progress.games);
   line('td', tr('Výhry'), now.progress.wins, b.progress.wins);
-  line('td', tr('Rozehraná hra'), now.game ? waveText(Number(now.game.state.wave)) : tr('žádná'),
-    b.gameLost ? tr('nejde načíst') : b.wave === null ? tr('žádná') : waveText(b.wave));
+  line('td', tr('Rozehraná hra'), now.game ? where(now.game) : tr('žádná'),
+    b.gameLost ? tr('nejde načíst') : b.wave === null ? tr('žádná') : where(b.game));
   const made = new Intl.DateTimeFormat(lang, { dateStyle: 'long' }).format(new Date(b.at));
   const error = el('p', 'news');
   error.setAttribute('role', 'alert');

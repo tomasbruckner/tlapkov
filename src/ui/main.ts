@@ -3,7 +3,6 @@ import './style.css';
 import { LANG_KEY, lang, tr } from '../i18n.ts';
 import { STEP } from '../sim/bot.ts';
 import { BOSSES, CARDS } from '../sim/data.ts';
-import { WAVE_COUNT } from '../sim/encounters.ts';
 import type { GameEvent } from '../sim/game.ts';
 import { addWaves } from '../sim/progress.ts';
 import { app, audio, cancel, dropGame, hasSavedGame, live, loadGame, note, save, saveGame, scene } from './app.ts';
@@ -49,14 +48,18 @@ function handle(events: GameEvent[]): void {
   for (const e of events) {
     if (e.k === 'cleared') {
       note(`cleared ${e.n} hall ${Math.ceil(app.game.hall)} gold ${Math.floor(app.game.gold)} units ${app.game.units.length}`);
-      save(addWaves(app.progress, e.n - app.credited));
-      app.credited = e.n;
+      if (app.game.setup.challenge) {
+        if (app.game.phase === 'play') banner(tr('Vlna {0} odražená', e.n)); // okno s odměnou po ní nepřijde
+      } else {
+        save(addWaves(app.progress, e.n - app.credited));
+        app.credited = e.n;
+      }
       saveGame();
     }
     if (e.k === 'wave') {
       note(`wave ${e.n}`);
-      banner(e.n < WAVE_COUNT ? tr('Vlna {0}', e.n)
-        : app.game.bosses.length > 1 ? tr('Přicházejí dva bossové!') : BOSSES[app.game.boss].coming);
+      const [boss, second] = app.game.bossesAt(e.n);
+      banner(!boss ? tr('Vlna {0}', e.n) : second ? tr('Přicházejí dva bossové!') : BOSSES[boss].coming);
     }
   }
 }

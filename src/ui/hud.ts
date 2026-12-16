@@ -1,5 +1,6 @@
 // Ukazatele kolem bojiště: rybky, vlna, předpověď, vůdkyně a nová ruka.
 import { num, plural, tr } from '../i18n.ts';
+import { CHALLENGES } from '../sim/challenges.ts';
 import { ADVISORS, BOSSES, ENEMIES, LEADERS, LEVELS, RULES } from '../sim/data.ts';
 import type { EnemyKey } from '../sim/data.ts';
 import { STAGES, WAVE_COUNT, variants } from '../sim/encounters.ts';
@@ -31,7 +32,8 @@ export function dressLeader(): void {
   // Portrét je až za výplní, aby ho nepřekryla.
   b.replaceChildren(el('span', 'fill'), el('b', '', skill), el('small'), portrait(LEADER_LOOKS[key], 92, 0.94, 86));
   b.title = `${name} (Q): ${text}`;
-  $('wave-title').parentElement!.title = levelText(app.game.setup.level);
+  const { challenge, level } = app.game.setup;
+  $('wave-title').parentElement!.title = challenge ? `${CHALLENGES[challenge].name}: ${CHALLENGES[challenge].text}` : levelText(level);
 }
 
 export const levelText = (level: number) =>
@@ -48,8 +50,9 @@ export function syncHud(): void {
   put($('tax'), tr('+{0} za {1} s', app.game.tax, Math.ceil(app.game.taxTimer)));
   put($('people'), `${app.game.free} / ${app.game.citizens}`);
 
-  const more = app.game.wave < WAVE_COUNT;
-  put($('wave-title'), tr('Vlna {0} z {1}', app.game.wave + (more ? 1 : 0), WAVE_COUNT));
+  const { lastWave } = app.game;
+  const more = app.game.wave < lastWave;
+  put($('wave-title'), tr('Vlna {0} z {1}', app.game.wave + (more ? 1 : 0), lastWave));
   put($('wave-time'), more ? tr('za {0}', clock(app.game.waveTimer)) : tr('poslední boj'));
   syncPips();
   const call = $('call');
@@ -79,19 +82,19 @@ export function syncHud(): void {
 
   for (const s of [0, 1]) $(`fore-${s}`).classList.toggle('soon', more && app.game.waveTimer < 12);
   const next = app.game.nextWave;
-  const key = `${app.game.wave}|${app.game.advisors.join()}`;
+  const key = `${app.game.wave}|${app.game.bossWave}|${app.game.advisors.join()}`;
   if (key !== hudKey || next !== shownWave) {
     hudKey = key;
     shownWave = next;
     forecast($('fore-0'), next?.left ?? []);
     forecast($('fore-1'), next?.right ?? []);
     dressPips();
-    $('boss').hidden = !next;
-    const { bosses } = app.game;
-    if (next) {
+    const { bosses, bossWave } = app.game;
+    $('boss').hidden = !next || !bosses.length;
+    if (next && bosses.length) {
       $('boss').classList.toggle('duo', bosses.length > 1);
       $('boss').replaceChildren(
-        ...bosses.map((b) => slimeIcon(b, 34)), el('small', '', tr('{0}. vlna', WAVE_COUNT)),
+        ...bosses.map((b) => slimeIcon(b, 34)), el('small', '', tr('{0}. vlna', bossWave)),
         el('b', '', bosses.length > 1 ? tr('Dva bossové') : BOSSES[bosses[0]].wave),
       );
     }
@@ -105,6 +108,8 @@ export function syncHud(): void {
 
 /** Velký sliz nebo boss, kterého vlna přinese, jinak nic. */
 function bossOf(i: number): EnemyKey | null {
+  // Výzva má vlny pevně dané.
+  if (app.game.setup.challenge) return app.game.bossesAt(i + 1)[0] ?? app.game.kindsAt(i + 1).find((k) => ENEMIES[k].heavy) ?? null;
   if (i === WAVE_COUNT - 1) return app.game.boss;
   // Na rozcestí se neví, kterou cestu hráč zvolí.
   if ('easy' in STAGES[i]) return null;
@@ -114,14 +119,15 @@ function bossOf(i: number): EnemyKey | null {
 
 /** Políčka pruhu postupu, jedno za každou vlnu. Bossové vlny mají obrázek slizu. */
 function dressPips(): void {
-  $('pips').replaceChildren(...STAGES.map((_, i) => {
+  const { lastWave } = app.game;
+  $('pips').replaceChildren(...Array.from({ length: lastWave }, (_, i) => {
     const pip = el('span', 'pip');
     const boss = bossOf(i);
-    const names = boss && (i === WAVE_COUNT - 1 ? app.game.bosses : [boss]).map((k) => ENEMIES[k].name).join(', ');
+    const names = boss && (i === lastWave - 1 && app.game.bosses.length ? app.game.bosses : [boss]).map((k) => ENEMIES[k].name).join(', ');
     pip.title = names ? tr('{0}. vlna: {1}', i + 1, names) : tr('{0}. vlna', i + 1);
     if (boss) {
       pip.classList.add('boss');
-      pip.append(slimeIcon(boss, i === WAVE_COUNT - 1 ? 22 : 17));
+      pip.append(slimeIcon(boss, i === lastWave - 1 ? 22 : 17));
     }
     return pip;
   }));

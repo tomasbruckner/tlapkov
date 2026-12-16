@@ -53,6 +53,7 @@ V prohlížeči se ukládá postup (`tlapkov.progress`), rozehraná hra (`tlapko
 | `src/sim/ledger.ts` | Účet hry pro souhrn: kdo kolik zranil a co vzala městu která vlna |
 | `src/sim/progress.ts` | Postup mezi hrami: hvězdičky, rekordy, načtení uloženého stavu |
 | `src/sim/feats.ts` | Úspěchy: názvy a podmínky |
+| `src/sim/challenges.ts` | Výzvy: balíček, vlny a pravidla každé z nich |
 | `src/sim/bot.ts` | Automatický hráč |
 | `src/ui/art.ts` | Kresba postav, slizů, budov a karet |
 | `src/ui/event-art.ts` | Obrázky k událostem |
@@ -66,6 +67,7 @@ V prohlížeči se ukládá postup (`tlapkov.progress`), rozehraná hra (`tlapko
 | `src/ui/summary.ts` | Souhrn hry ze záznamu v deníku, po hře i v Odehraných hrách |
 | `src/ui/menu.ts`, `src/ui/setup.ts`, `src/ui/stars.ts` | Menu, okno před novou hrou, hvězdičky |
 | `src/ui/feats.ts`, `src/ui/prizes.ts` | Úspěchy ve hře a v menu, obrázky výzdoby za ně |
+| `src/ui/challenges.ts` | Výzvy v menu a okno po nich |
 | `src/ui/panel.ts`, `src/ui/crash.ts` | Základ všech oken, zachycení chyb |
 | `src/ui/glossary.ts` | Přehled „Kdo je kdo“ |
 | `src/ui/pool.ts` | Vypínání odemčených karet před hrou |
@@ -93,6 +95,10 @@ Když by výchozí hodnota o starší hře tvrdila něco, co se neví, použij `
 ### Nový úspěch nebo výzdoba
 
 Úspěch přidáš do `FEATS` v `src/sim/feats.ts` a jeho zkoušku do `test/feats.test.ts`. Výzdoba, která se nedá získat za hvězdičky, patří do `PRIZES` v `src/sim/data.ts`, její kresba do `DECOR_ART` v `src/ui/art.ts` a výřez pro obrázek do `src/ui/prizes.ts`. Když se má dávat za něco jiného než za úspěchy, přidej druh do `Prize.for` a jeho počítání do `prizeCount` v `src/sim/progress.ts`.
+
+### Nová výzva
+
+Přidej klíč a záznam do `src/sim/challenges.ts` a další ozdobu do `PRIZES` (`need` o jednu víc). Pravidla, která výzva mění, jsou v `Mods`. Když tam potřebné chybí, přidej ho s výchozí hodnotou do `modsFor`. Test `test/challenges.test.ts` ověří, že jde vyhrát. Když ji nevyhraje žádný automatický hráč, zkus jiné `seed` nebo slabší vlny.
 
 ### Hlášení a deník hry
 

@@ -1,7 +1,9 @@
 // Začátek, pauza a pokračování hry.
 import { tr } from '../i18n.ts';
+import { CHALLENGES, challengeSetup } from '../sim/challenges.ts';
+import type { ChallengeKey } from '../sim/challenges.ts';
 import type { Setup } from '../sim/game.ts';
-import { app, cancel, newGame, note, saveGame, scene } from './app.ts';
+import { app, cancel, newGame, note, saveGame, savedGame, scene, takeBack } from './app.ts';
 import { $ } from './dom.ts';
 import { banner, toast } from './feedback.ts';
 import { clearHand } from './hand.ts';
@@ -16,16 +18,46 @@ export function start(): void {
   restart(seed);
 }
 
+/** Začne výzvu. Rozehraná obyčejná hra na ni počká stranou. */
+export function startChallenge(key: ChallengeKey): void {
+  restart(CHALLENGES[key].seed, challengeSetup(key));
+}
+
+/** Opustí výzvu a vrátí rozehranou hru, která na ni čekala. */
+export function returnGame(): void {
+  if (app.started) leave();
+  app.started = app.restored = takeBack();
+  if (app.started) clearView();
+  saveGame();
+}
+
+/** Zapíše nedohranou hru do deníku. */
+function leave(): void {
+  if (app.game.wave) addGame(describe(app.game, app.log));
+}
+
 export function restart(seed?: number, setup?: Setup): void {
-  if (app.started && app.game.wave) addGame(describe(app.game, app.log));
+  const { challenge } = setup ?? {};
+  if (app.started) {
+    if (challenge && !app.game.setup.challenge) app.aside = savedGame();
+    else leave();
+  }
   app.log = [];
   app.game = newGame(app.progress, seed, setup);
-  note(`boss ${app.game.bosses.join(' ')}`);
+  note(challenge ? `challenge ${challenge}` : `boss ${app.game.bosses.join(' ')}`);
   app.started = app.running = true;
   app.restored = false;
   app.starsBefore = app.progress.stars;
   app.credited = 0;
   app.gained = [];
+  clearView();
+  close();
+  banner(challenge ? CHALLENGES[challenge].name : app.game.setup.level > 1 ? tr('Stupeň {0}', app.game.setup.level) : tr('Připrav obranu'));
+  saveGame();
+}
+
+/** Připraví obrazovku na jinou hru. */
+function clearView(): void {
   dressLeader();
   clearHand();
   scene.reset();
@@ -34,9 +66,6 @@ export function restart(seed?: number, setup?: Setup): void {
   app.shownChoice = null;
   app.ended = app.paused = app.browsing = false;
   $('banner').classList.remove('stay');
-  close();
-  banner(app.game.setup.level > 1 ? tr('Stupeň {0}', app.game.setup.level) : tr('Připrav obranu'));
-  saveGame();
 }
 
 export function togglePause(to = !app.paused): void {

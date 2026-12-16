@@ -140,7 +140,7 @@ test('karta jde přetáhnout na bojiště', async () => {
 
 test('všechna okna v menu jdou otevřít a zavřít, i anglicky', async () => {
   await play({ progress: { stars: 60, games: 2, bestWave: 6, beaten: 0 } }, async (page) => {
-    for (const [name, inside] of [['Nová hra', '.leaders'], ['Úspěchy', '.feats'], ['Kdo je kdo', '.entry'], ['Jak se hraje', '.how'], ['Nastavení', '.settings']]) {
+    for (const [name, inside] of [['Nová hra', '.leaders'], ['Výzvy', '.challenges'], ['Úspěchy', '.feats'], ['Kdo je kdo', '.entry'], ['Jak se hraje', '.how'], ['Nastavení', '.settings']]) {
       await menu(page, name);
       await page.locator(inside).first().waitFor();
       await page.keyboard.press('Escape');
@@ -178,6 +178,40 @@ test('úspěch se ohlásí během hry, uloží se a je vidět v menu', async () 
     await menu(page, 'Úspěchy');
     await page.locator('.feat.done', { hasText: 'Zásoby na zimu' }).waitFor();
     assert.ok(await page.locator('.feat:not(.done)').count() >= 14);
+  });
+});
+
+test('výzva nechá rozehranou hru počkat, nedá za sebe hvězdičky a po prohře se hra vrátí', async () => {
+  const saved = inGame('battle');
+  await play(saved, async (page) => {
+    await menu(page, 'Výzvy');
+    await page.locator('.challenge', { hasText: 'Radnice ze skla' }).click();
+    await click(page, 'Začít výzvu');
+    await playing(page);
+    await hand(page, 5);
+    await page.keyboard.press('Escape');
+    await page.locator('.menu button', { hasText: 'Radnice ze skla' }).waitFor();
+    const kept = await stored(page, 'game');
+    assert.deepEqual([kept.state.setup.challenge, kept.aside.state.time], ['sklo', samples.battle.time]);
+
+    // Po obnovení stránky výzva pokračuje. Nikdo nebrání, takže ji hned první vlna prohraje.
+    await page.reload();
+    await menu(page, 'Pokračovat');
+    await playing(page);
+    await page.keyboard.press('Space');
+    await page.keyboard.press('KeyN'); // ať se nečeká
+    await page.locator('#modal h1', { hasText: 'Radnice padla' }).waitFor({ timeout: 60_000 });
+    const { stars, games, wins } = await stored(page, 'progress');
+    assert.deepEqual([stars, games, wins], [300, 3, 1]);
+    assert.equal((await stored(page, 'history'))[0].challenge, 'sklo');
+    assert.equal((await stored(page, 'game')).state.setup.challenge, undefined, 'uložená je zase odložená hra');
+
+    await click(page, 'Do menu');
+    await menu(page, 'Pokračovat');
+    await playing(page);
+    await page.locator('#wave-title', { hasText: 'z 10' }).waitFor();
+    await page.keyboard.press('Space');
+    await page.waitForFunction((t) => JSON.parse(localStorage.getItem('tlapkov.game')!).state.time > t, samples.battle.time);
   });
 });
 

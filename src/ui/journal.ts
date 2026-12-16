@@ -1,4 +1,6 @@
 // Deník: odehrané hry a zachycené chyby. Zůstává v prohlížeči, nikam se neodesílá.
+import { CHALLENGES } from '../sim/challenges.ts';
+import type { ChallengeKey } from '../sim/challenges.ts';
 import { CARDS, LEADERS, STYLES } from '../sim/data.ts';
 import type { LeaderKey, StyleKey } from '../sim/data.ts';
 import type { Game } from '../sim/game.ts';
@@ -15,6 +17,8 @@ export interface Played {
   seed: number;
   level: number;
   leader: LeaderKey;
+  /** Výzva. Obyčejné hry ji nemají. */
+  challenge?: ChallengeKey;
   /** left = hráč začal novou hru dřív, než tahle skončila. */
   result: 'won' | 'lost' | 'left';
   wave: number;
@@ -52,6 +56,7 @@ export function parseGames(text: string | null): Played[] {
   return (list(text) as unknown as Played[]).filter((g) =>
     !Number.isNaN(Date.parse(g.at)) && [g.seed, g.level, g.wave, g.cleared, g.time].every(Number.isFinite)
     && ['won', 'lost', 'left'].includes(g.result) && Object.hasOwn(LEADERS, g.leader)
+    && (g.challenge === undefined || Object.hasOwn(CHALLENGES, g.challenge))
     && (g.style === null || Object.hasOwn(STYLES, g.style)) && Array.isArray(g.log))
     .map((g) => ('ledger' in g ? { ...g, ledger: parseLedger(g.ledger) } : g));
 }
@@ -59,6 +64,7 @@ export function parseGames(text: string | null): Played[] {
 export function describe(game: Game, log: string[], at = new Date()): Played {
   return {
     at: at.toISOString(), version: VERSION, seed: game.seed, level: game.setup.level, leader: game.setup.leader,
+    ...(game.setup.challenge && { challenge: game.setup.challenge }),
     result: game.phase === 'won' || game.phase === 'lost' ? game.phase : 'left',
     wave: game.wave, cleared: game.cleared, time: Math.round(game.time),
     style: game.leadStyles[0] ?? null, advisors: [...game.advisors],

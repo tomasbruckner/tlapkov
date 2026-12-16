@@ -1,19 +1,20 @@
 // Hlavní menu a okna, do kterých se z něj chodí.
 import { LANGS, LANG_KEY, lang, num, tr } from '../i18n.ts';
+import { CHALLENGES } from '../sim/challenges.ts';
 import { LEADERS } from '../sim/data.ts';
-import { WAVE_COUNT } from '../sim/encounters.ts';
 import { NEW_PROGRESS } from '../sim/progress.ts';
 import { gameTitle, gamesTable, hasNews, newsList, newsRead, reportBox, versionText } from './about.ts';
 import { app, audio, dropGame, save, saveGame, savedGame } from './app.ts';
 import { UNIT_LOOKS, drawCat, drawSlime } from './art.ts';
 import { backupButtons } from './backup-ui.ts';
+import { challengesBadge, showChallenges } from './challenges.ts';
 import { gameState } from './crash.ts';
 import { button, canvas, choice, el } from './dom.ts';
 import { featsBadge, featsView } from './feats.ts';
 import { glossary } from './glossary.ts';
 import { games, wipeJournal } from './journal.ts';
 import { backButton, esc, showPanel } from './panel.ts';
-import { resume, start } from './session.ts';
+import { resume, returnGame, start } from './session.ts';
 import { SPEEDS, change, settings, store } from './settings.ts';
 import { showSetup } from './setup.ts';
 import { starBar } from './stars.ts';
@@ -39,6 +40,7 @@ function poster(): HTMLCanvasElement {
 /** Hlavní menu. Otevírá se po načtení, po hře a během ní. */
 export function showMenu(note = ''): void {
   app.running = false;
+  if (!app.started && app.aside !== null) returnGame(); // výzva skončila, na řadě je zase hra, která na ni čekala
   const item = (label: string, small: string, main: boolean, onClick: () => void) => {
     const b = button('', `btn${main ? ' main' : ''}`, () => { audio.click(); onClick(); });
     b.append(el('span', '', label));
@@ -47,12 +49,16 @@ export function showMenu(note = ''): void {
   };
   const list = el('nav', 'menu');
   if (app.started) {
-    const wave = Math.min(app.game.wave + 1, WAVE_COUNT);
-    const where = [tr('Vlna {0} z {1}', wave, WAVE_COUNT), tr('stupeň {0}', app.game.setup.level), LEADERS[app.game.setup.leader].name];
+    const { lastWave, setup: { challenge, level, leader } } = app.game;
+    const where = [tr('Vlna {0} z {1}', Math.min(app.game.wave + 1, lastWave), lastWave),
+      ...(challenge ? [CHALLENGES[challenge].name] : [tr('stupeň {0}', level), LEADERS[leader].name])];
     list.append(esc(item(tr('Pokračovat'), where.join(', '), true, resume)));
   }
   list.append(
-    item(tr('Nová hra'), '', !app.started, () => (newcomer() ? showIntro(true) : showSetup(() => showMenu()))),
+    // Dokud na výzvu čeká rozehraná hra, nejde začít nová, aby o ni hráč nepřišel.
+    app.aside !== null ? item(tr('Zpět k odložené hře'), tr('vzdáš výzvu'), false, () => { returnGame(); showMenu(); })
+      : item(tr('Nová hra'), '', !app.started, () => (newcomer() ? showIntro(true) : showSetup(() => showMenu()))),
+    item(tr('Výzvy'), challengesBadge(), false, () => showChallenges(showMenu)),
     ...(games().length ? [item(tr('Odehrané hry'), '', false, showGames)] : []),
     item(tr('Úspěchy'), featsBadge(), false, showFeats),
     item(tr('Kdo je kdo'), '', false, showGlossary),
@@ -129,6 +135,7 @@ function showSettings(): void {
       return;
     }
     app.started = false;
+    app.aside = null;
     dropGame();
     wipeJournal();
     save(NEW_PROGRESS);
