@@ -53,6 +53,20 @@ Pořád řešíš tři otázky: **vydělávat, nebo se bránit? Vlevo, nebo vpra
 - Klávesa F nebo tlačítko nahoře přepíná rychlost 0,5×, 1×, 2× a 3×. Pravidla se tím nemění, jen všechno běží pomaleji nebo rychleji.
 - Když přepneš na jinou záložku nebo okno, hra běží dál. Jakmile čeká na tvoje rozhodnutí, poznáš to podle tečky v názvu záložky. Kdo chce, zapne si v nastavení, aby se hra zastavila.
 
+### První hra s průvodcem
+
+Nový hráč se pravidla neučí ze seznamu, ale hraním. Průvodce ho provede první hrou až k odměně po 1. vlně:
+
+1. zahrát Brigádu, 2. postavit obránkyni, 3. počkat si na daň, 4. podívat se na předpověď vlny, 5. přesunout obránkyni tam, odkud vlna přijde, 6. dobrat novou ruku, 7. postavit druhou obránkyni, 8. počkat na vlnu, nebo ji zavolat, 9. ubránit hradbu, 10. vybrat si kartu.
+
+- Každý krok počká, až to hráč opravdu udělá. Dokud průvodce něco vysvětluje, čas stojí, ale hrát karty jde.
+- Když krok zrovna udělat nejde, třeba chybí rybky, čas běží a průvodce řekne, na co se čeká. Hra tak nemůže uváznout.
+- První obránkyni pošle hráč zatím na opačnou stranu. Až uvidí předpověď, má důvod ji přesunout.
+- Nic není zakázané. Co hráč zkusí sám dřív, to už po něm průvodce nechce.
+- Pravidla, čísla ani náhodu průvodce nemění. Je to běžná hra na 1. stupni se Starostkou.
+- Jde kdykoli přeskočit a sám se pak znovu nespustí. Znovu ho pustíš v menu pod *Jak se hraje*.
+- Ukládá se s rozehranou hrou, po návratu pokračuje ve stejném kroku.
+
 ## 3. Karty (29 základních)
 
 Dalších 11 se odemyká hvězdičkami, viz [Postup mezi hrami](#6-postup-mezi-hrami).
@@ -408,9 +422,10 @@ Hra rozehraná ve starší verzi počítá až od aktualizace a souhrn to napí�
 ### Menu a ukládání
 
 - **Pokračovat:** rozehraná hra se ukládá průběžně. Když zavřeš prohlížeč, příště navážeš přesně tam, kde jsi skončil, a hra na tebe počká pozastavená. Po prohře nebo začátku nové hry se uložená hra smaže. Po výhře zůstane, aby šlo bránit dál.
-- **Nová hra:** hvězdičky, 6 nejbližších odměn, rekordy a volba stupně a vůdkyně.
+- **Nová hra:** kdo ještě nehrál, jde rovnou do hry [s průvodcem](#první-hra-s-průvodcem). Ostatní uvidí hvězdičky, 6 nejbližších odměn, rekordy a volbu stupně a vůdkyně.
 - **Odehrané hry:** výsledek, vlna, styl a délka posledních 50 her a u každé její souhrn.
 - **Úspěchy:** které máš, které chybí a jaká výzdoba za ně je.
+- **Jak se hraje:** pravidla v sedmi větách a hra s průvodcem, i pro toho, kdo už hrál.
 - **Kdo je kdo:** obránkyně, slizy, karty, vůdkyně a rádkyně i s čísly, včetně těch zamčených.
 - **Nastavení:** čeština nebo angličtina, hlasitost, rychlost, chování při přepnutí jinam, hlášení chyby, záloha a smazání postupu.
 - **Co je nového:** číslo verze a seznam změn. Po aktualizaci se odkaz zvýrazní.

@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { chromium } from 'playwright-core';
-import type { Browser, Page } from 'playwright-core';
+import type { Browser, BrowserContextOptions, Page } from 'playwright-core';
 import { build, preview } from 'vite';
 import type { PreviewServer } from 'vite';
 
@@ -28,8 +28,8 @@ after(async () => {
 });
 
 /** Otevře hru v čistém prohlížeči, případně s uloženými daty, a nakonec ověří, že nikde nevznikla chyba. */
-async function play(saved: Record<string, unknown>, run: (page: Page) => Promise<void>, query = ''): Promise<void> {
-  const context = await browser!.newContext({ locale: 'cs-CZ', viewport: { width: 1366, height: 768 } });
+async function play(saved: Record<string, unknown>, run: (page: Page) => Promise<void>, query = '', options: BrowserContextOptions = {}): Promise<void> {
+  const context = await browser!.newContext({ locale: 'cs-CZ', viewport: { width: 1366, height: 768 }, ...options });
   try {
     const page = await context.newPage();
     page.setDefaultTimeout(20_000);
@@ -84,10 +84,10 @@ const inGame = (name: string) => ({
   game: { starsBefore: 300, credited: samples[name].cleared, log: [], state: samples[name] },
 });
 
-test('nový hráč začne hru, zahraje karty a po obnovení stránky pokračuje', async () => {
+test('nový hráč přeskočí průvodce, zahraje karty a po obnovení stránky pokračuje', async () => {
   await play({}, async (page) => {
     await menu(page, 'Nová hra');
-    await click(page, 'Začít hru');
+    await click(page, 'Přeskočit průvodce');
     await playing(page);
     await hand(page, 5);
     assert.ok(await colors(page) > 50, 'bojiště je nakreslené');
@@ -123,8 +123,7 @@ test('nový hráč začne hru, zahraje karty a po obnovení stránky pokračuje'
 test('karta jde přetáhnout na bojiště', async () => {
   await play({}, async (page) => {
     await menu(page, 'Nová hra');
-    await click(page, 'Začít hru');
-    await playing(page);
+    await page.locator('#guide-ring').waitFor(); // přetahovat jde i s průvodcem
     await hand(page, 5);
     await dealt(page);
     const box = (await page.locator('#hand .card', { hasText: 'Drápalka' }).first().boundingBox())!;
@@ -136,6 +135,97 @@ test('karta jde přetáhnout na bojiště', async () => {
     await page.keyboard.press('Space');
     assert.equal((await stored(page, 'game')).state.units[0].wall[0], 1);
   }, '?seed=7');
+});
+
+/** Udělá, co průvodce chce: odklepne vysvětlení, nebo klepne doprostřed toho, co zvýraznil. */
+async function follow(page: Page, until: RegExp, tap: (x: number, y: number) => Promise<void>): Promise<void> {
+  for (let i = 0; i < 400; i++) {
+    const title = await page.locator('#guide > b').textContent() ?? '';
+    if (until.test(title)) return;
+    await dealt(page); // karta, která teprve letí do ruky, by utekla zpod prstu
+    const spot = await page.evaluate(() => {
+      const ok = document.querySelector<HTMLElement>('#guide .ok:not([hidden])');
+      const call = document.querySelector('#guide > .count')?.textContent?.startsWith('8/') ? document.querySelector('#call') : null;
+      const r = (ok ?? document.querySelector('#guide-ring.hold') ?? call)?.getBoundingClientRect();
+      return r ? [r.left + r.width / 2, r.top + r.height / 2] : null;
+    });
+    if (spot) await tap(spot[0], spot[1]);
+    await page.waitForTimeout(150);
+  }
+  assert.fail(`průvodce nedošel k ${until}`);
+}
+
+const slow = { settings: { speed: 3, muted: true } };
+
+test('průvodce dovede nového hráče až k odměně, i po zavření stránky, a pak už se neukáže', async () => {
+  await play(slow, async (page) => {
+    const tap = (x: number, y: number) => page.mouse.click(x, y);
+    await menu(page, 'Nová hra');
+    await page.locator('#guide', { hasText: 'Zahraj kartu' }).waitFor();
+    await page.waitForTimeout(500);
+    await page.keyboard.press('Escape');
+    await page.locator('.menu').waitFor();
+    assert.equal(await page.locator('#guide').count(), 0, 'v menu průvodce není');
+    assert.equal((await stored(page, 'game')).state.time, 0, 'čas stojí');
+    await menu(page, 'Pokračovat');
+
+    await follow(page, /Přesuň obránkyni/, tap);
+    const { state } = await stored(page, 'game');
+    assert.deepEqual(state.units.map((u: any) => u.wall[0]), [0]);
+    await page.reload();
+    await menu(page, 'Pokračovat');
+    await page.locator('#guide', { hasText: 'Přesuň obránkyni' }).waitFor();
+    assert.equal(await page.locator('#banner.stay').count(), 0, 'hráč nemusí nejdřív hru pouštět');
+
+    await follow(page, /Vyber si odměnu/, tap);
+    await page.locator('#modal > #guide').waitFor();
+    await page.locator('#modal .pick').first().click();
+    await page.locator('#modal .path').first().waitFor();
+    assert.equal(await page.locator('#guide').count(), 0);
+    const after = await stored(page, 'game');
+    assert.deepEqual([after.guide, after.state.cleared, (await stored(page, 'progress')).stars], [null, 1, 1]);
+
+    // Kdo už má postup, dostane běžné okno před hrou, průvodce si pustí z Jak se hraje.
+    await page.reload();
+    await menu(page, 'Nová hra');
+    await page.locator('.leaders').waitFor();
+    await page.keyboard.press('Escape');
+    await menu(page, 'Jak se hraje');
+    await click(page, 'Hrát s průvodcem');
+    await page.locator('#guide').waitFor();
+  }, '?seed=7');
+});
+
+test('průvodce funguje i dotykem, v malém okně a anglicky', async () => {
+  await play(slow, async (page) => {
+    await menu(page, 'New game');
+    await page.locator('#guide').waitFor();
+    await follow(page, /Choose your reward/, (x, y) => page.touchscreen.tap(x, y));
+    // Nic se nevejde na úkor výběru: bublina ani okno z obrazovky nelezou.
+    for (const what of ['#guide', '#modal .panel']) {
+      const b = (await page.locator(what).boundingBox())!;
+      assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.width <= 800 && b.y + b.height <= 600, `${what} ${JSON.stringify(b)}`);
+    }
+  }, '?seed=3', { locale: 'en-US', viewport: { width: 800, height: 600 }, hasTouch: true });
+});
+
+test('přeskočený průvodce se sám znovu nespustí, dokud hráč nesmaže postup', async () => {
+  await play({}, async (page) => {
+    await menu(page, 'Nová hra');
+    await click(page, 'Přeskočit průvodce');
+    await page.locator('#guide').waitFor({ state: 'detached' });
+    await page.keyboard.press('Escape');
+    await menu(page, 'Nová hra');
+    await playing(page);
+    await hand(page, 5);
+    assert.equal(await page.locator('#guide').count(), 0);
+    await page.keyboard.press('Escape');
+    await menu(page, 'Nastavení');
+    await click(page, 'Smazat postup');
+    await click(page, 'Opravdu smazat všechno?');
+    await menu(page, 'Nová hra');
+    await page.locator('#guide').waitFor();
+  });
 });
 
 test('všechna okna v menu jdou otevřít a zavřít, i anglicky', async () => {
