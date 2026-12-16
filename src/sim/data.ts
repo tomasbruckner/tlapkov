@@ -12,7 +12,7 @@ export const RULES = {
   handMax: 8,
   drawPeriod: 20,
   wavePeriod: 60,
-  waveGrowth: 0.2,
+  waveGrowth: 0.21,
   earlySecondsPerGold: 2,
   slots: 4,
   hallHp: 100,
@@ -48,6 +48,11 @@ export const RULES = {
   upgradeBase: 0.6,
   upgradeStep: 0.4,
   winStars: 5,
+  /** Loužička po rozpláclém slizu: kolik sekund vydrží a jak rychlé jsou v ní ostatní slizy. */
+  puddleSeconds: 8,
+  puddleSlow: 0.7,
+  /** Jak daleko loužička sahá, v poloměrech slizu. */
+  puddleSize: 1.2,
 } as const;
 
 // Vzdálenosti od středu města, ve „světových“ jednotkách.
@@ -151,7 +156,7 @@ export interface EnemyDef {
 
 export const ENEMIES: Record<EnemyKey, EnemyDef> = {
   zeleny: { name: tr('Zelený sliz'), note: tr('Nic zvláštního, jen jich bývá hodně.'), hp: 12, atk: 2, speed: 30, radius: 24 },
-  skokan: { name: tr('Skokan'), note: tr('Přeskočí přední řadu a útočí na ty, kdo stojí za hradbou.'), hp: 8, atk: 2, speed: 50, radius: 20, jumps: true },
+  skokan: { name: tr('Skokan'), note: tr('Přeskočí přední řadu i loužičky a útočí na ty, kdo stojí za hradbou.'), hp: 8, atk: 2, speed: 50, radius: 20, jumps: true },
   delivy: { name: tr('Dělivý sliz'), note: tr('Po porážce se rozpadne na dva malé slizy.'), hp: 24, atk: 3, speed: 25, radius: 30, splits: true },
   maly: { name: tr('Malý sliz'), note: tr('Zbude z dělivého slizu, nosí ho Slizí chůva a vypouští ho Král Sliz.'), hp: 6, atk: 1, speed: 35, radius: 15 },
   kysely: { name: tr('Kyselý sliz'), note: tr('Hradbám dává dvojnásobné zranění.'), hp: 18, atk: 3, speed: 25, radius: 26, acid: true },

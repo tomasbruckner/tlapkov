@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { STEP } from '../src/sim/bot.ts';
-import { ENEMIES, UNITS } from '../src/sim/data.ts';
+import { ENEMIES, RULES, UNITS } from '../src/sim/data.ts';
 import type { CardKey, EnemyKey, Side, UnitKey } from '../src/sim/data.ts';
 import { STAGES, variants } from '../src/sim/encounters.ts';
 import type { Group } from '../src/sim/encounters.ts';
@@ -76,13 +76,14 @@ test('nové druhy přicházejí od 5. vlny a dřív ne', () => {
 });
 
 test('na každý nový sliz platí něco jiného', () => {
+  const sixth = 1 + RULES.waveGrowth * 5; // síla v 6. vlně, od které chodí všechny tři
   const base: [UnitKey, number][] = [['drapalka', 1], ['stitonoska', 2]];
   const slimes: Group[][] = [
     [['zeleny', 3], ['hltoun', 4]],
     [['zeleny', 3], ['chuva', 5]],
     [['zeleny', 3], ['samanka', 5]],
   ];
-  const result = (units: [UnitKey, number][], tricks: CardKey[] = []) => slimes.map((s) => holds([...base, ...units], tricks, s));
+  const result = (units: [UnitKey, number][], tricks: CardKey[] = []) => slimes.map((s) => holds([...base, ...units], tricks, s, sixth));
   assert.deepEqual(result([]), [false, false, false]);
   assert.deepEqual(result([['lucistnice', 2]]), [true, false, false], 'střelkyně osvobodí spolknuté');
   assert.deepEqual(result([], ['sul', 'sul']), [false, true, false], 'zásah všech naráz smete malé slizy');

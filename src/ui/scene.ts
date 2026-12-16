@@ -6,7 +6,7 @@ import { wallX } from '../sim/game.ts';
 import type { Building, Game, GameEvent, Target, Unit, Wall } from '../sim/game.ts';
 import type { Town } from '../sim/progress.ts';
 import {
-  DECOR_ART, INK, UNIT_LOOKS, drawBuilding, drawCat, drawHall, drawSlime, drawWall, fish, shadow, slimeColor, yarn,
+  DECOR_ART, INK, UNIT_LOOKS, drawBuilding, drawCat, drawHall, drawPuddle, drawSlime, drawStuck, drawWall, fish, shadow, slimeColor, yarn,
 } from './art.ts';
 
 const VIEW = 1500; // kolik světových jednotek se vejde na šířku; slizy přicházejí zpoza okraje
@@ -19,7 +19,6 @@ interface Blob { x: number; y: number; vx: number; vy: number; r: number; color:
 interface Text { x: number; y: number; text: string; color: string; size: number; age: number; icon?: boolean }
 type Shooter = Extract<GameEvent, { k: 'shot' }>['who'];
 interface Shot { x0: number; x1: number; y0: number; y1: number; age: number; dur: number; who: Shooter }
-interface Puddle { x: number; r: number; color: string; age: number }
 interface Runner { x: number; dir: number; key: UnitKey; age: number }
 interface Sweep { k: 'yarn' | 'salt'; side: Side; age: number }
 interface Ring { x: number; color: string; age: number }
@@ -54,7 +53,6 @@ export class Scene {
   private blobs: Blob[] = [];
   private texts: Text[] = [];
   private shots: Shot[] = [];
-  private puddles: Puddle[] = [];
   private runners: Runner[] = [];
   private sweeps: Sweep[] = [];
   private rings: Ring[] = [];
@@ -68,7 +66,6 @@ export class Scene {
     this.blobs = [];
     this.texts = [];
     this.shots = [];
-    this.puddles = [];
     this.runners = [];
     this.sweeps = [];
     this.rings = [];
@@ -166,7 +163,6 @@ export class Scene {
         case 'splat': {
           const r = ENEMIES[e.key].radius;
           this.spray(e.x, -r, 8 + r / 3, slimeColor(e.key), 150 + r * 2);
-          this.puddles.push({ x: e.x, r: r * 1.2, color: slimeColor(e.key), age: 0 });
           if (r > 40) this.shake = 10;
           break;
         }
@@ -253,13 +249,7 @@ export class Scene {
     this.age(dt);
 
     this.drawAim(c, game, aim);
-    for (const p of this.puddles) {
-      c.globalAlpha = 0.5 * (1 - p.age / 7);
-      c.fillStyle = p.color;
-      c.beginPath();
-      c.ellipse(p.x, 4, p.r, p.r * 0.2, 0, 0, 7);
-      c.fill();
-    }
+    for (const p of game.puddles) this.at((p.side ? 1 : -1) * p.d, 7, 1, () => drawPuddle(c, p.key, p.r, p.left, this.t));
     for (const side of [0, 1] as const) {
       const left = game.cream[side];
       if (left <= 0) continue;
@@ -412,6 +402,8 @@ export class Scene {
           hurt: game.time - e.hurtAt < 0.14, rage: game.enraged(e),
           prey: prey && UNIT_LOOKS[prey.key], riders: e.riders,
         });
+        const stuck = game.puddleAt(e);
+        if (stuck) drawStuck(c, stuck.key, r);
       });
       if (e.hp < e.max - 0.1) {
         this.at(s * d, 0, 1, () => this.bar(c, -r * 1.75 - (HAT[e.key] ?? 12), Math.max(30, r * 1.3), e.hp / e.max, '#ffb35c'));
@@ -533,7 +525,6 @@ export class Scene {
     this.blobs = live(this.blobs, (o) => o.life);
     this.texts = live(this.texts, () => 1.1);
     this.shots = live(this.shots, (o) => o.dur);
-    this.puddles = live(this.puddles, () => 7);
     this.runners = live(this.runners, (o) => (Math.abs(o.x) < 25 ? 0 : 4));
     this.sweeps = live(this.sweeps, () => 0.9);
     this.rings = live(this.rings, () => 0.8);

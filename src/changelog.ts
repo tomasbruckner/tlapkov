@@ -5,13 +5,20 @@ export interface Release { version: string; date: string; items: string[] }
 
 export const CHANGELOG: Release[] = [
   {
-    version: '0.9.0', date: '2026-12-16',
+    version: '0.10.0', date: '2026-12-16',
     items: [
       tr('Budovu postavíš tam, kam klikneš. Věž blíž hradbě dostřelí dál.'),
       tr('Na každou stranu jdou dvě palisády. Budovy za padlou hradbou se do konce vlny zavřou.'),
       tr('Postavenou budovu jde kliknutím dvakrát vylepšit.'),
       tr('7 nových budov: Knihovna, Kovárna, Sběrna slizu, Stodola, Balista, Tržiště a Ošetřovna.'),
       tr('Pruh nahoře ukazuje, kolik vln zbývá a kdy přijde boss.'),
+    ],
+  },
+  {
+    version: '0.9.0', date: '2026-12-16',
+    items: [
+      tr('Po rozpláclém slizu zbude na chvíli loužička. Ostatní slizy v ní lezou i útočí pomaleji, jen skokani ji přeskočí.'),
+      tr('Slizy s každou vlnou sílí o něco rychleji, aby hra nebyla kvůli loužičkám lehčí.'),
     ],
   },
   {
