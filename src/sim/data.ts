@@ -49,7 +49,8 @@ export const GEO = {
   unitSpeed: 220,
   innerSlots: [-196, -122, 122, 196],
   outerSlots: [318, 386],
-  towerReach: 480,
+  /** Jak daleko za budovu dostřelí věž. Čím blíž hradbě stojí, tím dál dosáhne. */
+  towerRange: 285,
 } as const;
 
 // ---------- Obránkyně ----------
@@ -216,7 +217,8 @@ export const STYLES: Record<StyleKey, { name: string; text: string }> = {
 export const STYLE_KEYS = Object.keys(STYLES) as StyleKey[];
 
 export type CardType = 'eko' | 'stavba' | 'obrana' | 'trik';
-export type TargetKind = 'none' | 'side' | 'wall';
+/** slot = místo ve městě pro budovu, hráč ho vybírá. */
+export type TargetKind = 'none' | 'side' | 'wall' | 'slot';
 
 export interface CardDef {
   name: string;
@@ -263,20 +265,20 @@ export const CARDS: Record<CardKey, CardDef> = {
     text: (v) => (v ? tr('Nová ruka je hned zdarma. Dober 1 kartu') : tr('Nová ruka je hned zdarma')),
   },
   domek: {
-    name: tr('Domek'), type: 'stavba', cost: 10, target: 'none', value: [3, 5], weight: 2,
+    name: tr('Domek'), type: 'stavba', cost: 10, target: 'slot', value: [3, 5], weight: 2,
     text: (v) => `+${v} ${plural(v, 'obyvatelka', 'obyvatelky', 'obyvatelek')}`,
   },
   rybarna: {
-    name: tr('Rybárna'), type: 'stavba', cost: 15, target: 'none', value: [2, 3], weight: 1,
+    name: tr('Rybárna'), type: 'stavba', cost: 15, target: 'slot', value: [2, 3], weight: 1,
     text: (v) => tr('+{0} ke každé dani', fish(v)),
   },
   dvorek: {
-    name: tr('Tréninkový dvorek'), type: 'stavba', cost: 18, target: 'none', value: [1, 1.5], weight: 1, style: 'smecka',
+    name: tr('Tréninkový dvorek'), type: 'stavba', cost: 18, target: 'slot', value: [1, 1.5], weight: 1, style: 'smecka',
     text: (v) => tr('Obránkyně mají +{0} k útoku', num(v)),
   },
   vez: {
-    name: tr('Strážní věž'), type: 'stavba', cost: 20, target: 'side', value: [4, 6], weight: 1, style: 'pevnost',
-    text: (v) => tr('Na zvolené straně střílí za {0} každou sekundu', v),
+    name: tr('Strážní věž'), type: 'stavba', cost: 20, target: 'slot', value: [4, 6], weight: 1, style: 'pevnost',
+    text: (v) => tr('Střílí za {0} každou sekundu. Čím blíž hradbě stojí, tím dál dostřelí', v),
   },
   palisada: {
     name: tr('Palisáda'), type: 'stavba', cost: 25, target: 'side', value: [100, 150], weight: 1, style: 'pevnost',
@@ -351,7 +353,7 @@ export const CARDS: Record<CardKey, CardDef> = {
     text: (mul) => unitText('carodejka', tr('Tvůj trik zraní slizy na její straně o {0}', UNITS.carodejka.spell! * mul))(mul),
   },
   cajovna: {
-    name: tr('Čajovna'), type: 'stavba', cost: 10, target: 'none', value: [2, 3], weight: 1, style: 'kouzla',
+    name: tr('Čajovna'), type: 'stavba', cost: 10, target: 'slot', value: [2, 3], weight: 1, style: 'kouzla',
     text: (v) => tr('+{0} za každý zahraný trik', fish(v)),
   },
   ohnostroj: {
@@ -368,7 +370,7 @@ export const CARDS: Record<CardKey, CardDef> = {
     text: (v) => tr('Zraní největší sliz o tolik, kolik máš rybek, nejvýš o {0}', v),
   },
   kasicka: {
-    name: tr('Kasička'), type: 'stavba', cost: 10, target: 'none', value: [5, 8], weight: 1, style: 'poklad',
+    name: tr('Kasička'), type: 'stavba', cost: 10, target: 'slot', value: [5, 8], weight: 1, style: 'poklad',
     text: (v) => tr('Daň +1 za každých {0} ušetřených rybek, nejvýš +{1}', RULES.kasickaPer, v),
   },
 
@@ -402,8 +404,8 @@ export const CARDS: Record<CardKey, CardDef> = {
     text: (v) => tr('Zdvojnásobí zbylé rybky, nejvýš +{0}', v),
   },
   katapult: {
-    name: tr('Katapult'), type: 'stavba', cost: 23, target: 'side', value: [5, 8], weight: 1, style: 'pevnost',
-    text: (v) => tr('Na zvolené straně zraní každé {0} s až {1} slizy za {2}', RULES.katapultPeriod, RULES.katapultTargets, v),
+    name: tr('Katapult'), type: 'stavba', cost: 23, target: 'slot', value: [5, 8], weight: 1, style: 'pevnost',
+    text: (v) => tr('Každé {0} s zraní až {1} slizy za {2} na své straně', RULES.katapultPeriod, RULES.katapultTargets, v),
   },
   ozvena: {
     name: tr('Ozvěna'), type: 'trik', cost: 2, target: 'none', value: [1, 2], weight: 1, style: 'kouzla',

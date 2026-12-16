@@ -23,6 +23,7 @@ V prohlížeči se ukládá postup (`tlapkov.progress`), rozehraná hra (`tlapko
 |---|---|---|
 | Vybrat nebo zahrát kartu | klik, nebo přetažení na bojiště | 1–8 |
 | Zvolit stranu | klik na bojiště | A / D nebo šipky |
+| Postavit budovu | klik na zvýrazněné místo ve městě | A / D postaví na první volné místo na straně |
 | Nová ruka | tlačítko vpravo dole | R |
 | Výprodej Starostky | tlačítko vlevo dole | Q |
 | Zavolat vlnu dřív | tlačítko nahoře | N |

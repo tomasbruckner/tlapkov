@@ -4,7 +4,7 @@ import type { Side } from '../sim/data.ts';
 import { app, audio, cancel, live, saveGame, scene } from './app.ts';
 import { $ } from './dom.ts';
 import { report, toast } from './feedback.ts';
-import { playAt, useCard } from './hand.ts';
+import { aimKind, playAt, useCard } from './hand.ts';
 import { showMenu } from './menu.ts';
 import { togglePause } from './session.ts';
 import { SPEEDS, change, settings } from './settings.ts';
@@ -14,7 +14,7 @@ export function initControls(): void {
   scene.canvas.addEventListener('click', (ev) => {
     if (!live()) return;
     const [x, y] = [ev.clientX, ev.clientY];
-    if (app.chosen !== null) return playAt(scene.targetAt(x, app.game));
+    if (app.chosen !== null) return playAt(scene.targetAt(x, app.game, aimKind()));
 
     const wall = scene.arrowAt(x, y, app.game);
     if (wall) {
@@ -32,7 +32,7 @@ export function initControls(): void {
       return;
     }
     if (app.picked.size) {
-      report(app.game.moveUnits([...app.picked], scene.targetAt(x, app.game)));
+      report(app.game.moveUnits([...app.picked], scene.targetAt(x, app.game, aimKind())));
       app.picked.clear();
     }
   });

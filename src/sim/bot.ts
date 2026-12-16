@@ -76,6 +76,8 @@ export class Bot {
     let best: { card: Card; target: Target; score: number } | undefined;
     for (const card of g.hand) {
       const { target, score } = this.rate(card);
+      // Budova jde i na druhou stranu, když na zvolené není místo.
+      if (CARDS[card.key].target === 'slot' && !g.openSlots(target.side).length) target.side = (1 - target.side) as Side;
       if (CARDS[card.key].type !== 'eko' && score < 8 && g.gold - g.cost(card) < this.reserve && !g.enemies.length) continue;
       if (score > (best?.score ?? 0) && !g.whyNot(card, target)) best = { card, target, score };
     }

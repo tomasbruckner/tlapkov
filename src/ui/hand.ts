@@ -1,6 +1,7 @@
 // Karty v ruce: zobrazení, výběr a zahrání.
 import { num, tr } from '../i18n.ts';
 import { CARDS } from '../sim/data.ts';
+import type { TargetKind } from '../sim/data.ts';
 import type { Card, Target } from '../sim/game.ts';
 import { app, live, scene } from './app.ts';
 import { $, el, put } from './dom.ts';
@@ -68,6 +69,12 @@ export function useCard(card: Card): void {
   } else app.chosen = card.id;
 }
 
+/** Na co míří vybraná karta, nebo null. */
+export function aimKind(): TargetKind | null {
+  const card = app.game.hand.find((c) => c.id === app.chosen);
+  return card ? CARDS[card.key].target : null;
+}
+
 export function playAt(target: Target): void {
   if (app.chosen === null) return;
   const no = app.game.play(app.chosen, target);
@@ -109,7 +116,7 @@ export function initHand(): void {
       return;
     }
     if (CARDS[card.key].target === 'none') useCard(card);
-    else if (app.chosen === card.id) playAt(scene.targetAt(ev.clientX, app.game));
+    else if (app.chosen === card.id) playAt(scene.targetAt(ev.clientX, app.game, aimKind()));
   });
   addEventListener('pointercancel', () => { drag = null; });
 }

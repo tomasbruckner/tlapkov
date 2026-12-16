@@ -86,6 +86,29 @@ test('město má omezený počet míst a palisáda přidá dvě', () => {
   assert.equal(new Set(g.buildings.map((b) => b.x)).size, 5);
 });
 
+test('budovu jde postavit na zvolené volné místo', () => {
+  const g = calm();
+  const [x] = g.openSlots(1);
+  assert.equal(play(g, 'domek', { side: 1, x }), null);
+  assert.equal(g.buildings[0].x, x);
+  assert.equal(play(g, 'rybarna', { side: 1, x }), 'Tady už budova stojí');
+  assert.equal(play(g, 'rybarna', { side: 1, x: 5 }), 'Tady stavět nejde');
+  play(g, 'rybarna', { side: 1 });
+  assert.equal(play(g, 'rybarna', { side: 1 }), 'Na této straně není místo');
+  assert.equal(play(g, 'rybarna'), null, 'bez místa se postaví na první volné');
+});
+
+test('věž blíž hradbě dostřelí dál', () => {
+  const g = calm();
+  const [near, far] = [...g.openSlots(1)].sort((a, b) => a - b);
+  play(g, 'vez', { side: 1, x: near });
+  play(g, 'vez', { side: 1, x: far });
+  const [a, b] = g.buildings;
+  assert.ok(g.reach(b) > g.reach(a));
+  const e = slime(g, 'zeleny', 1, (g.reach(a) + g.reach(b)) / 2);
+  assert.deepEqual([g.inReach(a).length, g.inReach(b)], [0, [e]]);
+});
+
 test('dobrání stojí rybku za sekundu a po časovači je zdarma', () => {
   const g = new Game(1);
   g.gold = 30;
