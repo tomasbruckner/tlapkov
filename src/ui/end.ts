@@ -5,6 +5,7 @@ import { finishGame, openLevels, townAt } from '../sim/progress.ts';
 import { app, audio, dropGame, save } from './app.ts';
 import { button, clock, el } from './dom.ts';
 import { advisorFace, cardFace, leaderFace } from './faces.ts';
+import { featNews } from './feats.ts';
 import { addGame, describe } from './journal.ts';
 import { showMenu } from './menu.ts';
 import { backButton, esc, row, showPanel } from './panel.ts';
@@ -47,6 +48,7 @@ export function showEnd(): void {
     sums,
     el('h2', 'gain', `+${starsText(app.progress.stars - app.starsBefore)}`),
     starBar(),
+    ...featNews(),
     ...(fresh.length ? [
       el('p', 'news', fresh.some((u) => u.kind !== 'leader')
         ? tr('Nově odemčeno. Od příští hry na to můžeš narazit v nabídkách:')

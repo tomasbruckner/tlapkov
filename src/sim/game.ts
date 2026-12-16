@@ -181,6 +181,13 @@ export class Game {
 
   tricks = 0; // triky zahrané za celou hru
   waveTricks = 0; // triky zahrané od poslední vlny
+  /**
+   * Kolikrát hráč zahrál kterou kartu, i půjčenou. null = hra je uložená z verze, která to ještě nepočítala.
+   * Pak se neví, co v ní bylo dřív, a nesmí se z toho nic vyvozovat.
+   */
+  cardsPlayed: Partial<Record<CardKey, number>> | null = {};
+  fallenWalls = 0; // kolikrát padla hradba; ve hře ze starší verze aspoň tolikrát
+  topRush = 0; // nejvíc vln odražených naráz; ve hře ze starší verze aspoň tolik
 
   choice: Choice | null = null;
   events: GameEvent[] = [];
@@ -292,6 +299,7 @@ export class Game {
         forks: new Map(forks),
         stats: { ...g.stats, ...full.stats },
         ledger: parseLedger(full.ledger) ?? lateLedger(full as Game),
+        cardsPlayed: d.cardsPlayed ?? null, // ne {}, to by tvrdilo, že se dosud nic nezahrálo
         walls,
         units: full.units.map((u: any) => ({ ...FRESH.unit, ...u, wall: walls[u.wall[0]][u.wall[1]] })),
         enemies: full.enemies.map((e: Enemy) => ({ ...FRESH.enemy, ...e, wave: e.wave ?? waveOfMul(e.mul, full.wave) })),
@@ -407,6 +415,9 @@ export class Game {
 
   /** Boss poslední vlny, a když přijdou dva, první z nich. */
   get boss(): BossKey { return this.bosses[0]; }
+
+  /** Přišla po každém rozcestí těžší cesta? */
+  get tookHardPaths(): boolean { return [...this.forks.keys()].every((wave) => this.route[wave - 1].reward !== null); }
 
   /** Dvojče, které zůstalo samo. */
   enraged(e: Enemy): boolean {
@@ -529,6 +540,7 @@ export class Game {
     this.gold -= this.cost(card);
     this.hand.splice(i, 1);
     this.stats.played++;
+    if (this.cardsPlayed) this.cardsPlayed[card.key] = (this.cardsPlayed[card.key] ?? 0) + 1;
     this.applyCard(card, target ?? { side: this.openSlots()[0] < 0 ? 0 : 1 });
     if (def.type === 'trik') this.afterTrick();
     // Až po účinku, aby si karta nemohla dobrat sama sebe.
@@ -1226,6 +1238,7 @@ export class Game {
     wall.hp = 0;
     wall.up = false;
     wall.meow = 0;
+    this.fallenWalls++;
     this.emit({ k: 'wallFall', x: wallX(wall) });
     const other = (1 - wall.side) as Side;
     const refuge = this.frontWall(wall.side) ?? this.frontWall(other);
@@ -1271,6 +1284,7 @@ export class Game {
     }
     if (AFTER_WAVE.event.some((w) => w > this.cleared && w <= this.wave)) this.pending.push({ kind: 'event', wave: this.wave });
     if (this.forks.has(this.wave + 1)) this.pending.push({ kind: 'path', wave: this.wave + 1 });
+    this.topRush = Math.max(this.topRush, this.wave - this.cleared);
     this.cleared = this.wave;
     this.emit({ k: 'cleared', n: this.wave });
     if (this.cleared >= WAVE_COUNT) {

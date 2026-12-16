@@ -40,7 +40,7 @@ test('věci se odemykají přesně na své hranici', () => {
 
 test('uložený postup se načte beze změny a poškozený hru nerozbije', () => {
   const p = { stars: 104, games: 12, wins: 3, bestWave: 10, fastest: 611.5, beaten: 2, level: 3, leader: 'liza' as const };
-  assert.deepEqual(parseProgress(JSON.stringify(p)), { ...p, off: [] });
+  assert.deepEqual(parseProgress(JSON.stringify(p)), { ...p, off: [], feats: [] });
   for (const bad of [null, '', '{', 'null', '[]', '5', '{"stars":"x","leader":"toString","level":99}']) {
     assert.deepEqual(parseProgress(bad), NEW_PROGRESS, String(bad));
   }

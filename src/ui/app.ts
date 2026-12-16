@@ -1,5 +1,7 @@
 // Stav, o který se dělí všechny části obrazovky: hra, postup hráče a co je zrovna otevřené.
-import { parseProgress, townAt, unlockedKeys } from '../sim/progress.ts';
+import { FEAT_KEYS } from '../sim/feats.ts';
+import type { FeatKey } from '../sim/feats.ts';
+import { parseProgress, townOf, unlockedKeys } from '../sim/progress.ts';
 import type { Progress } from '../sim/progress.ts';
 import { Game } from '../sim/game.ts';
 import type { Choice, Setup } from '../sim/game.ts';
@@ -16,7 +18,7 @@ export const scene = new Scene($<HTMLCanvasElement>('stage'));
 export const audio = new Audio();
 
 const progress = parseProgress(read(SAVE));
-scene.town = townAt(progress.stars);
+scene.town = townOf(progress);
 const urlSeed = Number(new URLSearchParams(location.search).get('seed')) || undefined;
 
 export const app = {
@@ -25,6 +27,8 @@ export const app = {
   starsBefore: progress.stars,
   /** Za kolik odražených vln už jsou hvězdičky připsané. */
   credited: 0,
+  /** Úspěchy splněné v téhle hře. */
+  gained: [] as FeatKey[],
   /** Deník rozehrané hry. */
   log: [] as string[],
   /** Chyba v průběhu hry, už se nic neposouvá ani neukládá. */
@@ -62,12 +66,12 @@ export function newGame(p: Progress, seed = Math.floor(Math.random() * 1e6) + 1,
 
 export function save(p: Progress): void {
   app.progress = p;
-  scene.town = townAt(p.stars);
+  scene.town = townOf(p);
   store(SAVE, JSON.stringify(p));
 }
 
 /** Rozehraná hra tak, jak se ukládá do prohlížeče i do zálohy. */
-export const savedGame = () => ({ starsBefore: app.starsBefore, credited: app.credited, log: app.log, state: app.game.save() });
+export const savedGame = () => ({ starsBefore: app.starsBefore, credited: app.credited, gained: app.gained, log: app.log, state: app.game.save() });
 
 /** Uloží rozehranou hru, aby se k ní šlo vrátit i po zavření prohlížeče. */
 export function saveGame(): void {
@@ -83,6 +87,7 @@ export function loadGame(): boolean {
     app.game = old;
     app.credited = Number.isInteger(raw.credited) ? raw.credited : old.cleared;
     app.starsBefore = Number.isInteger(raw.starsBefore) ? raw.starsBefore : app.progress.stars;
+    app.gained = FEAT_KEYS.filter((k) => Array.isArray(raw.gained) && raw.gained.includes(k));
     app.log = Array.isArray(raw.log) ? raw.log.map(String) : [];
     return true;
   } catch {

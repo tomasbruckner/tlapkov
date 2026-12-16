@@ -37,6 +37,8 @@ export class Audio {
   }
 
   click(): void { this.tone(700, 900, 0.05, 0.05, 'triangle'); }
+  /** Nový úspěch. */
+  feat(): void { [659, 880, 1319].forEach((f, i) => this.tone(f, f, 0.26, 0.05, 'triangle', 0.4 + i * 0.11)); }
   deny(): void { this.tone(220, 150, 0.14, 0.06, 'square'); }
 
   consume(events: GameEvent[]): void {

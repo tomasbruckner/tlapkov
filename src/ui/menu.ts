@@ -9,6 +9,7 @@ import { UNIT_LOOKS, drawCat, drawSlime } from './art.ts';
 import { backupButtons } from './backup-ui.ts';
 import { gameState } from './crash.ts';
 import { button, canvas, choice, el } from './dom.ts';
+import { featsBadge, featsView } from './feats.ts';
 import { glossary } from './glossary.ts';
 import { games, wipeJournal } from './journal.ts';
 import { backButton, esc, showPanel } from './panel.ts';
@@ -53,6 +54,7 @@ export function showMenu(note = ''): void {
   list.append(
     item(tr('Nová hra'), '', !app.started, () => (newcomer() ? showIntro(true) : showSetup(() => showMenu()))),
     ...(games().length ? [item(tr('Odehrané hry'), '', false, showGames)] : []),
+    item(tr('Úspěchy'), featsBadge(), false, showFeats),
     item(tr('Kdo je kdo'), '', false, showGlossary),
     item(tr('Jak se hraje'), '', false, () => showIntro()),
     item(tr('Nastavení'), '', false, showSettings),
@@ -78,6 +80,10 @@ const back = (cls?: string) => backButton(() => showMenu(), cls);
 
 function showGlossary(): void {
   showPanel(el('h2', '', tr('Kdo je kdo')), glossary(app.progress.stars, () => audio.click()), back());
+}
+
+function showFeats(): void {
+  showPanel(el('h2', '', tr('Úspěchy')), ...featsView(), back());
 }
 
 function showNews(): void {

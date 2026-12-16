@@ -25,6 +25,7 @@ export function restart(seed?: number, setup?: Setup): void {
   app.restored = false;
   app.starsBefore = app.progress.stars;
   app.credited = 0;
+  app.gained = [];
   dressLeader();
   clearHand();
   scene.reset();
