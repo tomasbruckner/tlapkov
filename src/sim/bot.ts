@@ -1,5 +1,5 @@
 // Jednoduchý automatický hráč pro ověřování obtížnosti.
-import { CARDS, RULES, WAVES, isUnit } from './data.ts';
+import { CARDS, WAVES, isUnit } from './data.ts';
 import type { CardKey, Side } from './data.ts';
 import type { Card, Game, Target } from './game.ts';
 
@@ -9,7 +9,7 @@ export interface BotStyle {
   pace: number;
   /** Bere a kupuje nové karty. */
   rewards: boolean;
-  /** Používá i Starostku a vylepšování. */
+  /** Používá i vůdkyni a vylepšování. */
   full: boolean;
 }
 
@@ -22,8 +22,9 @@ export const BOTS: BotStyle[] = [
 ];
 
 const TASTE: CardKey[] = [
-  'bomberka', 'lucistnice', 'rybarna', 'domek', 'stitonoska', 'vez', 'dvorek', 'trh', 'sul',
-  'lecitelka', 'drapalka', 'palisada', 'dane', 'santa', 'oprava', 'mnau', 'klubicko', 'rozkaz',
+  'bomberka', 'lucistnice', 'sermirka', 'rybarna', 'domek', 'stitonoska', 'vez', 'trubacka', 'dvorek', 'trh',
+  'prehlidka', 'sul', 'lecitelka', 'drapalka', 'palisada', 'dane', 'smetana', 'santa', 'kasicka', 'oprava',
+  'mnau', 'svacinka', 'klubicko', 'rozkaz',
   'slofik', 'brigada',
 ];
 const taste = (k: CardKey) => TASTE.indexOf(k);
@@ -52,8 +53,14 @@ export class Bot {
       if (score > (best?.score ?? 0) && !g.whyNot(card, target)) best = { card, target, score };
     }
     if (best) g.play(best.card.id, best.target);
-    else if (this.style.full && g.leaderTimer <= 0 && g.hand.length >= 3) g.useLeader();
+    else if (this.style.full && g.leaderTimer <= 0 && this.leaderPays()) g.useLeader();
     else if (g.drawTimer <= 0 || g.gold >= g.redrawCost + 30) g.redraw();
+  }
+
+  private leaderPays(): boolean {
+    const g = this.game;
+    if (g.setup.leader === 'micka') return g.hand.length >= 3;
+    return g.units.length >= 3 && g.enemies.filter((e) => e.d < 440).length >= 3;
   }
 
   private threat(s: Side): number {
@@ -83,7 +90,7 @@ export class Bot {
 
     if (isUnit(card.key)) {
       const allies = g.units.filter((u) => u.wall.side === weak.side).length;
-      return t(weak, card.key === 'lecitelka' && allies < 3 ? 0 : 6);
+      return t(weak, (card.key === 'lecitelka' || card.key === 'trubacka') && allies < 3 ? 0 : 6);
     }
     switch (card.key) {
       case 'brigada': return t(weak, 10);
@@ -91,6 +98,12 @@ export class Bot {
       case 'dane': return t(weak, g.tax >= 4 ? 8 : 0);
       case 'domek': return t(weak, g.free > 3 ? 0 : 7.5);
       case 'rybarna': return t(weak, g.wave < 8 ? 7 : 0);
+      case 'prehlidka': return t(weak, g.units.length >= 4 ? 9 : 0);
+      case 'kasicka': return t(weak, g.wave < 7 ? 5 : 0);
+      case 'svacinka': {
+        const hurt = g.units.filter((u) => u.wall === wall).reduce((n, u) => n + Math.min(20, u.max - u.hp), 0);
+        return t(hot, hurt >= 35 ? 6.5 : 0);
+      }
       case 'dvorek':
       case 'vez': return t(weak, 7);
       case 'palisada': return t(weak, g.enemies.length ? 0 : 4);
@@ -99,6 +112,7 @@ export class Bot {
       case 'oprava': return t(hot, wall && wall.hp < 50 ? 6.5 : 0);
       case 'mnau':
       case 'klubicko':
+      case 'smetana':
       case 'sul': return t(hot, close >= 3 ? 5 : 0);
       default: return t(weak, 0);
     }
@@ -107,6 +121,7 @@ export class Bot {
   private choose(): void {
     const g = this.game;
     const c = g.choice!;
+    const price = g.mods.shopPrice;
     if (c.kind === 'card') {
       if (!this.style.rewards) return g.pickCard(null);
       const order = c.options.map((k, i) => ({ k, i })).sort((a, b) => taste(a.k) - taste(b.k));
@@ -115,7 +130,7 @@ export class Bot {
     if (c.kind === 'shop') {
       if (this.style.rewards) {
         c.options.forEach((o, i) => {
-          if (CARDS[o.key].type !== 'trik' && g.gold >= RULES.shopPrice) g.buy(i);
+          if (CARDS[o.key].type !== 'trik' && g.gold >= price) g.buy(i);
         });
       }
       return g.leaveShop();

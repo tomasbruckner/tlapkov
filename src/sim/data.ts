@@ -23,6 +23,11 @@ export const RULES = {
   leaderGoldPerCard: 3,
   shopPrice: 30,
   minDeck: 5,
+  alarmSeconds: 8,
+  alarmHeal: 10,
+  creamSlow: 0.5,
+  kasickaPer: 10,
+  winStars: 5,
 } as const;
 
 // Vzdálenosti od středu města, ve „světových“ jednotkách.
@@ -41,7 +46,9 @@ export const GEO = {
 
 // ---------- Obránkyně ----------
 
-export type UnitKey = 'drapalka' | 'lucistnice' | 'stitonoska' | 'lecitelka' | 'bomberka';
+export type UnitKey =
+  | 'drapalka' | 'lucistnice' | 'stitonoska' | 'lecitelka' | 'bomberka'
+  | 'sermirka' | 'trubacka';
 
 export interface UnitDef {
   hp: number;
@@ -51,6 +58,8 @@ export interface UnitDef {
   front: boolean;
   targets: number;
   heal: number;
+  /** O kolik zrychlí ostatní u stejné hradby (0.3 = o 30 %). */
+  haste?: number;
 }
 
 export const UNITS: Record<UnitKey, UnitDef> = {
@@ -59,6 +68,8 @@ export const UNITS: Record<UnitKey, UnitDef> = {
   stitonoska: { hp: 70, atk: 2, period: 1, range: 75, front: true, targets: 1, heal: 0 },
   lecitelka: { hp: 15, atk: 0, period: 1, range: 0, front: false, targets: 0, heal: 3 },
   bomberka: { hp: 20, atk: 6, period: 2.5, range: 155, front: false, targets: 3, heal: 0 },
+  sermirka: { hp: 40, atk: 8, period: 1, range: 75, front: true, targets: 1, heal: 0 },
+  trubacka: { hp: 15, atk: 0, period: 1, range: 0, front: false, targets: 0, heal: 0, haste: 0.4 },
 };
 
 // ---------- Slizy ----------
@@ -121,7 +132,8 @@ export type CardKey =
   | 'brigada' | 'trh' | 'dane' | 'slofik'
   | 'domek' | 'rybarna' | 'dvorek' | 'vez' | 'palisada'
   | UnitKey
-  | 'santa' | 'klubicko' | 'mnau' | 'oprava' | 'rozkaz' | 'sul';
+  | 'santa' | 'klubicko' | 'mnau' | 'oprava' | 'rozkaz' | 'sul'
+  | 'prehlidka' | 'kasicka' | 'svacinka' | 'smetana';
 
 export type CardType = 'eko' | 'stavba' | 'obrana' | 'trik';
 export type TargetKind = 'none' | 'side' | 'wall';
@@ -148,6 +160,7 @@ const num = (n: number) => String(n).replace('.', ',');
 const unitText = (key: UnitKey, role: string) => (mul: number) => {
   const u = UNITS[key];
   const pace = u.period === 1 ? '/s' : ` za\u00a0${num(u.period)}\u00a0s`;
+  if (u.haste) return `Zrychlí ostatní u\u00a0hradby o\u00a0${Math.round(u.haste * mul * 100)}\u00a0%\n♥ ${Math.round(u.hp * mul)}`;
   const power = u.heal ? `léčí ${num(u.heal * mul)}/s` : `útok ${num(u.atk * mul)}${pace}`;
   return `${role}\n♥ ${Math.round(u.hp * mul)}, ${power}`;
 };
@@ -167,7 +180,7 @@ export const CARDS: Record<CardKey, CardDef> = {
   },
   slofik: {
     name: 'Šlofík', type: 'eko', cost: 2, target: 'none', value: [0, 1], weight: 1,
-    text: (v) => `Novou ruku můžeš dobrat hned a zdarma${v ? '. Dober 1 kartu' : ''}`,
+    text: (v) => `Nová ruka je hned zdarma${v ? '. Dober 1 kartu' : ''}`,
   },
   domek: {
     name: 'Domek', type: 'stavba', cost: 10, target: 'none', value: [3, 5], weight: 2,
@@ -179,7 +192,7 @@ export const CARDS: Record<CardKey, CardDef> = {
   },
   dvorek: {
     name: 'Tréninkový dvorek', type: 'stavba', cost: 18, target: 'none', value: [1, 1.5], weight: 1,
-    text: (v) => `Všechny obránkyně mají +${num(v)} k útoku`,
+    text: (v) => `Obránkyně mají +${num(v)} k útoku`,
   },
   vez: {
     name: 'Strážní věž', type: 'stavba', cost: 20, target: 'side', value: [4, 6], weight: 1,
@@ -233,15 +246,35 @@ export const CARDS: Record<CardKey, CardDef> = {
     name: 'Sůl', type: 'trik', cost: 8, target: 'side', value: [15, 22], weight: 1,
     text: (v) => `${v} zranění všem slizům na straně`,
   },
+
+  // Odemykají se hvězdičkami, viz UNLOCKS.
+  sermirka: {
+    name: 'Šermířka', type: 'obrana', cost: 17, target: 'wall', value: [1, 1.5], weight: 2,
+    text: unitText('sermirka', 'Přední řada.'),
+  },
+  trubacka: {
+    name: 'Trubačka', type: 'obrana', cost: 15, target: 'wall', value: [1, 1.5], weight: 1,
+    text: unitText('trubacka', ''),
+  },
+  prehlidka: {
+    name: 'Přehlídka', type: 'eko', cost: 2, target: 'none', value: [1, 1.5], weight: 1,
+    text: (v) => `+${num(v)} ${plural(v, 'rybka', 'rybky', 'rybek')} za každou obránkyni`,
+  },
+  kasicka: {
+    name: 'Kasička', type: 'stavba', cost: 12, target: 'none', value: [5, 8], weight: 1,
+    text: (v) => `Daň +1 za každých ${RULES.kasickaPer} ušetřených rybek, nejvýš +${v}`,
+  },
+  svacinka: {
+    name: 'Svačinka', type: 'trik', cost: 4, target: 'wall', value: [20, 30], weight: 1,
+    text: (v) => `Vyléčí obránkyně u\u00a0hradby o\u00a0${v} životů`,
+  },
+  smetana: {
+    name: 'Smetana', type: 'trik', cost: 5, target: 'side', value: [8, 12], weight: 1,
+    text: (v) => `Slizy na straně jsou ${v}\u00a0s dvakrát pomalejší`,
+  },
 };
 
 export const CARD_KEYS = Object.keys(CARDS) as CardKey[];
-
-export const START_DECK: CardKey[] = [
-  'brigada', 'brigada', 'brigada',
-  'drapalka', 'drapalka', 'drapalka',
-  'lucistnice', 'domek',
-];
 
 export const isUnit = (key: CardKey): key is UnitKey => CARDS[key].type === 'obrana';
 
@@ -250,16 +283,87 @@ export const cardText = (key: CardKey, up: boolean): string =>
 
 // ---------- Rádkyně ----------
 
-export type AdvisorKey = 'ucetni' | 'stavitelka' | 'kucharka' | 'postovni';
+export type AdvisorKey = 'ucetni' | 'stavitelka' | 'kucharka' | 'postovni' | 'zvedka' | 'svadlena';
 
 export const ADVISORS: Record<AdvisorKey, { name: string; text: string; value: number }> = {
   ucetni: { name: 'Účetní', text: 'Brigáda dává o 2 rybky víc', value: 2 },
   stavitelka: { name: 'Stavitelka', text: 'Hradby mají o 50 životů víc', value: 50 },
   kucharka: { name: 'Kuchařka', text: 'Obránkyně mají o 5 životů víc', value: 5 },
   postovni: { name: 'Poštovní', text: 'Časovač dobírání je o 4 s kratší', value: 4 },
+  zvedka: { name: 'Zvědka', text: 'Za dřív zavolanou vlnu je dvakrát víc rybek', value: 2 },
+  svadlena: { name: 'Švadlena', text: 'Nová ruka má o 1 kartu víc', value: 1 },
 };
 
 export const ADVISOR_KEYS = Object.keys(ADVISORS) as AdvisorKey[];
+
+// ---------- Vůdkyně ----------
+
+export type LeaderKey = 'micka' | 'liza';
+
+export interface LeaderDef {
+  name: string;
+  /** Název schopnosti na tlačítku. */
+  skill: string;
+  text: string;
+  deck: CardKey[];
+}
+
+export const LEADERS: Record<LeaderKey, LeaderDef> = {
+  micka: {
+    name: 'Starostka Micka', skill: 'Výprodej',
+    text: `Odhodí ruku, za každou kartu dá ${RULES.leaderGoldPerCard} rybky a dobere novou`,
+    deck: ['brigada', 'brigada', 'brigada', 'drapalka', 'drapalka', 'drapalka', 'lucistnice', 'domek'],
+  },
+  liza: {
+    name: 'Generálka Líza', skill: 'Poplach',
+    text: `Všechny obránkyně útočí ${RULES.alarmSeconds}\u00a0s dvakrát rychleji a vyléčí se o ${RULES.alarmHeal} životů`,
+    deck: ['brigada', 'brigada', 'brigada', 'drapalka', 'drapalka', 'stitonoska', 'rozkaz', 'domek'],
+  },
+};
+
+export const LEADER_KEYS = Object.keys(LEADERS) as LeaderKey[];
+
+// ---------- Postup mezi hrami ----------
+
+/** Co se odemyká a za kolik nasbíraných hvězdiček. Co tu není, je k dispozici od začátku. */
+export type Unlock = { stars: number } & (
+  | { kind: 'card'; key: CardKey }
+  | { kind: 'advisor'; key: AdvisorKey }
+  | { kind: 'leader'; key: LeaderKey }
+);
+export type UnlockKey = Unlock['key'];
+
+export const UNLOCKS: Unlock[] = [
+  { stars: 6, kind: 'card', key: 'sermirka' },
+  { stars: 14, kind: 'card', key: 'svacinka' },
+  { stars: 23, kind: 'advisor', key: 'zvedka' },
+  { stars: 33, kind: 'card', key: 'prehlidka' },
+  { stars: 44, kind: 'card', key: 'trubacka' },
+  { stars: 56, kind: 'card', key: 'smetana' },
+  { stars: 69, kind: 'card', key: 'kasicka' },
+  { stars: 83, kind: 'advisor', key: 'svadlena' },
+  { stars: 100, kind: 'leader', key: 'liza' },
+];
+
+export interface Mods {
+  enemyHp: number;
+  enemyAtk: number;
+  shopPrice: number;
+}
+
+/** Stupně obtížnosti. Každý platí i se všemi ztíženími pod sebou. */
+export const LEVELS: { text: string; mods: Partial<Mods> }[] = [
+  { text: 'Základní hra bez ztížení', mods: {} },
+  { text: 'Obchodnice chce za kartu 45 rybek', mods: { shopPrice: 45 } },
+  { text: 'Slizy mají o 10 % víc životů', mods: { enemyHp: 1.1 } },
+  { text: 'Slizy útočí o 10 % silněji', mods: { enemyAtk: 1.1 } },
+  { text: 'Slizy mají o dalších 10 % víc životů', mods: { enemyHp: 1.2 } },
+];
+
+export const modsFor = (level: number): Mods => Object.assign(
+  { enemyHp: 1, enemyAtk: 1, shopPrice: RULES.shopPrice },
+  ...LEVELS.slice(0, level).map((l) => l.mods),
+);
 
 /** Co se děje po které vlně (karta je po každé). */
 export const AFTER_WAVE = {

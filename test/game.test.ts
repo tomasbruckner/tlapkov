@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BOTS, STEP, autoplay } from '../src/sim/bot.ts';
-import { CARDS, CARD_KEYS, RULES, WAVES, cardText } from '../src/sim/data.ts';
+import { CARDS, CARD_KEYS, LEVELS, RULES, UNLOCKS, WAVES, cardText } from '../src/sim/data.ts';
 import type { CardKey, EnemyKey, Side } from '../src/sim/data.ts';
-import { Game } from '../src/sim/game.ts';
-import type { Card, Enemy, Target } from '../src/sim/game.ts';
+import { BASE_SETUP, Game } from '../src/sim/game.ts';
+import type { Card, Enemy, Setup, Target } from '../src/sim/game.ts';
 
 let cardId = 10_000;
 /** Dá kartu do ruky a hned ji zahraje. */
@@ -30,8 +30,8 @@ function slime(g: Game, key: EnemyKey, side: Side, d: number, hp = 1000): Enemy 
 }
 
 /** Hra bez vln, s dostatkem rybek. */
-function calm(): Game {
-  const g = new Game(1);
+function calm(setup?: Setup): Game {
+  const g = new Game(1, setup);
   g.gold = 1000;
   g.waveTimer = 1e9;
   g.taxTimer = 1e9;
@@ -231,7 +231,7 @@ test('Povolávací rozkaz dobírá jen obránkyně', () => {
 });
 
 test('každá karta má text pro základní i vylepšenou verzi a ty se liší', () => {
-  assert.equal(CARD_KEYS.length, 20);
+  assert.equal(CARD_KEYS.length, 26);
   for (const k of CARD_KEYS) {
     assert.notEqual(cardText(k, false), cardText(k, true), k);
     assert.doesNotMatch(cardText(k, true), /undefined|NaN/);
@@ -243,4 +243,120 @@ test('hra se dá vyhrát a nečinný hráč prohraje', () => {
   assert.ok(won.length > 5);
   assert.ok(won.every((g) => g.cleared === WAVES.length));
   assert.equal(autoplay(new Game(1), BOTS[0]).phase, 'lost');
+});
+
+// ---------- Odemykané karty, rádkyně a vůdkyně ----------
+
+const EVERYTHING = UNLOCKS.map((u) => u.key);
+
+test('Šermířka jde do první řady a Trubačka zrychlí ostatní u hradby', () => {
+  const hits = (key?: CardKey) => {
+    const g = calm();
+    play(g, 'sermirka', { side: 1 });
+    if (key) play(g, key, { side: 1 });
+    run(g, 2);
+    const e = slime(g, 'zeleny', 1, 300);
+    run(g, 10);
+    return Math.round((e.max - e.hp) / 8);
+  };
+  assert.equal(hits(), 10);
+  assert.equal(hits('trubacka'), 14);
+});
+
+test('Přehlídka platí za obránkyně a Kasička za ušetřené rybky', () => {
+  const g = calm();
+  assert.equal(play(g, 'prehlidka'), 'Nemáš žádnou obránkyni');
+  play(g, 'drapalka', { side: 0 });
+  play(g, 'drapalka', { side: 1 });
+  const before = g.gold;
+  play(g, 'prehlidka');
+  assert.equal(g.gold, before - CARDS.prehlidka.cost + 2);
+  play(g, 'kasicka');
+  g.gold = 39;
+  assert.equal(g.tax, 2 + 3 + 3);
+  g.gold = 500;
+  assert.equal(g.tax, 2 + 3 + 5);
+});
+
+test('Svačinka vyléčí obránkyně u jedné hradby, ale ne nad maximum', () => {
+  const g = calm();
+  play(g, 'stitonoska', { side: 0 });
+  play(g, 'drapalka', { side: 0 });
+  assert.equal(play(g, 'svacinka', { side: 0 }), 'Nikdo tu není zraněný');
+  assert.equal(play(g, 'svacinka', { side: 1 }), 'U hradby nikdo není');
+  g.units[0].hp = 10;
+  g.units[1].hp = 25;
+  assert.equal(play(g, 'svacinka', { side: 0 }), null);
+  assert.deepEqual(g.units.map((u) => u.hp), [30, 30]);
+});
+
+test('Smetana zpomalí pohyb i útok jen na jedné straně a jen na chvíli', () => {
+  const g = calm();
+  const a = slime(g, 'zeleny', 0, 700);
+  const b = slime(g, 'zeleny', 1, 700);
+  play(g, 'smetana', { side: 0 });
+  run(g, 4);
+  assert.ok(Math.abs(700 - a.d - 60) < 2);
+  assert.ok(Math.abs(700 - b.d - 120) < 2);
+  run(g, 5);
+  assert.equal(g.cream[0], 0);
+});
+
+test('Zvědka zdvojnásobí odměnu za dřívější vlnu a Švadlena přidá kartu do ruky', () => {
+  const g = new Game(1);
+  g.advisors.push('zvedka', 'svadlena');
+  assert.equal(g.earlyBonus, 60);
+  g.gold = 100;
+  g.redraw();
+  assert.equal(g.hand.length, 6);
+});
+
+test('Generálka Líza zrychlí obránkyně na obou stranách a vyléčí je', () => {
+  const g = calm({ ...BASE_SETUP, leader: 'liza' });
+  assert.ok(g.allCards().some((c) => c.key === 'rozkaz'));
+  g.leaderTimer = 0;
+  assert.equal(g.useLeader(), 'Nemáš koho svolat');
+  play(g, 'drapalka', { side: 0 });
+  play(g, 'drapalka', { side: 1 });
+  g.units[0].hp = 5;
+  assert.equal(g.useLeader(), null);
+  assert.equal(g.units[0].hp, 15);
+  assert.deepEqual(g.walls.flat().map((w) => w.meow), [8, 8]);
+  assert.equal(g.leaderTimer, RULES.leaderPeriod);
+});
+
+test('zamčené karty a rádkyně se nenabízejí, odemčené ano', () => {
+  const offered = (setup: Setup) => {
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 120; seed++) {
+      const g = new Game(seed, setup);
+      for (let i = 0; i < 4; i++) g.callWave();
+      g.enemies = [];
+      g.step(STEP);
+      while (g.choice) {
+        const c = g.choice;
+        if (c.kind === 'card') { c.options.forEach((k) => seen.add(k)); g.pickCard(null); }
+        else if (c.kind === 'advisor') { c.options.forEach((k) => seen.add(k)); g.pickAdvisor(0); }
+        else if (c.kind === 'shop') { c.options.forEach((o) => seen.add(o.key)); g.leaveShop(); }
+        else g.improve(null);
+      }
+    }
+    return seen;
+  };
+  const base = offered(BASE_SETUP);
+  const all = offered({ ...BASE_SETUP, unlocked: EVERYTHING });
+  for (const u of UNLOCKS) {
+    if (u.kind === 'leader') continue;
+    assert.ok(!base.has(u.key), u.key);
+    assert.ok(all.has(u.key), u.key);
+  }
+});
+
+test('stupně obtížnosti se sčítají', () => {
+  const top = new Game(1, { ...BASE_SETUP, level: LEVELS.length });
+  assert.deepEqual(top.mods, { enemyHp: 1.2, enemyAtk: 1.1, shopPrice: 45 });
+  top.callWave();
+  assert.ok(Math.abs(top.enemies[0].hp - 14.4) < 1e-9);
+  assert.ok(Math.abs(top.enemies[0].atk - 2.2) < 1e-9);
+  assert.equal(new Game(1).mods.enemyHp, 1);
 });

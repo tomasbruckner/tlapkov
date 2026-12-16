@@ -1,0 +1,73 @@
+// Postup mezi hrami. Jen čisté funkce, ukládání řeší UI.
+import { LEADERS, LEVELS, RULES, UNLOCKS } from './data.ts';
+import type { LeaderKey, Unlock, UnlockKey } from './data.ts';
+
+export interface Progress {
+  stars: number;
+  games: number;
+  wins: number;
+  bestWave: number;
+  /** Nejrychlejší výhra v sekundách. */
+  fastest: number | null;
+  /** Nejvyšší poražený stupeň obtížnosti, 0 = zatím žádný. */
+  beaten: number;
+  /** Naposledy zvolené nastavení. */
+  level: number;
+  leader: LeaderKey;
+}
+
+export const NEW_PROGRESS: Progress = {
+  stars: 0, games: 0, wins: 0, bestWave: 0, fastest: null, beaten: 0, level: 1, leader: 'micka',
+};
+
+/** Načte uložený postup. Poškozené nebo chybějící hodnoty nahradí výchozími. */
+export function parseProgress(text: string | null): Progress {
+  let raw: Record<string, unknown> = {};
+  try {
+    const v: unknown = JSON.parse(text ?? '{}');
+    if (v && typeof v === 'object') raw = v as Record<string, unknown>;
+  } catch { /* poškozený záznam = začínáme znovu */ }
+  const count = (v: unknown, max = 1e9) => (typeof v === 'number' && v > 0 ? Math.min(max, Math.floor(v)) : 0);
+  const p: Progress = {
+    stars: count(raw.stars),
+    games: count(raw.games),
+    wins: count(raw.wins),
+    bestWave: count(raw.bestWave),
+    fastest: typeof raw.fastest === 'number' && raw.fastest > 0 ? raw.fastest : null,
+    beaten: count(raw.beaten, LEVELS.length),
+    level: 1,
+    leader: 'micka',
+  };
+  p.level = Math.max(1, Math.min(openLevels(p), count(raw.level)));
+  const leader = raw.leader as LeaderKey;
+  if (typeof leader === 'string' && Object.hasOwn(LEADERS, leader) && hasLeader(p, leader)) p.leader = leader;
+  return p;
+}
+
+export const unlocksAt = (stars: number): Unlock[] => UNLOCKS.filter((u) => u.stars <= stars);
+export const unlockedKeys = (p: Progress): UnlockKey[] => unlocksAt(p.stars).map((u) => u.key);
+export const nextUnlock = (stars: number): Unlock | undefined => UNLOCKS.find((u) => u.stars > stars);
+
+/** Kolik stupňů obtížnosti si hráč může zvolit. */
+export const openLevels = (p: Progress): number => Math.min(LEVELS.length, p.beaten + 1);
+
+export const hasLeader = (p: Progress, key: LeaderKey): boolean =>
+  !UNLOCKS.some((u) => u.key === key && u.stars > p.stars);
+
+/** Hvězdička za každou odraženou vlnu. Připisuje se hned, aby o ni hráč zavřením okna nepřišel. */
+export const addWaves = (p: Progress, n: number): Progress => ({ ...p, stars: p.stars + n });
+
+export interface Result { won: boolean; level: number; cleared: number; time: number }
+
+/** Uzavře hru: hvězdičky za výhru, rekordy a další stupeň. Hvězdičky za vlny už jsou připsané. */
+export function finishGame(p: Progress, r: Result): Progress {
+  return {
+    ...p,
+    stars: p.stars + (r.won ? RULES.winStars : 0),
+    games: p.games + 1,
+    wins: p.wins + (r.won ? 1 : 0),
+    bestWave: Math.max(p.bestWave, r.cleared),
+    fastest: r.won ? Math.min(p.fastest ?? Infinity, r.time) : p.fastest,
+    beaten: r.won ? Math.max(p.beaten, r.level) : p.beaten,
+  };
+}

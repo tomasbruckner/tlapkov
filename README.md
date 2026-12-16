@@ -13,6 +13,8 @@ npm run dev
 
 Hra pak běží na http://localhost:5273. Konkrétní hru spustíš přes `?seed=7` v adrese.
 
+Postup (hvězdičky, rekordy, odemčené věci) se ukládá v prohlížeči pod klíčem `tlapkov.progress`. Rozehraná hra se neukládá: obnovení stránky ji ukončí, hvězdičky za odražené vlny ti ale zůstanou.
+
 ## Ovládání
 
 | Akce | Myš | Klávesa |
@@ -32,13 +34,14 @@ Hra pak běží na http://localhost:5273. Konkrétní hru spustíš přes `?seed
 ## Vývoj
 
 - `npm test` ověří pravidla.
-- `npm run balance -- 400` přehraje 400 her za každý typ hráče a vypíše obtížnost.
+- `npm run balance -- 400` přehraje 400 her za každý typ hráče, vůdkyni a stupeň obtížnosti a vypíše výhry. Trvá asi 6 minut, s menším číslem méně.
 - `npm run build` připraví verzi do složky `dist`.
 
 | Kde | Co |
 |---|---|
-| `src/sim/data.ts` | Všechna čísla, karty, slizy a vlny. Vyvážení se mění tady |
+| `src/sim/data.ts` | Všechna čísla, karty, slizy, vlny, odemykání a stupně obtížnosti. Vyvážení se mění tady |
 | `src/sim/game.ts` | Pravidla hry, bez obrazu |
+| `src/sim/progress.ts` | Postup mezi hrami: hvězdičky, rekordy, načtení uloženého stavu |
 | `src/sim/bot.ts` | Automatický hráč |
 | `src/ui/art.ts` | Kresba postav, slizů, budov a karet |
 | `src/ui/scene.ts` | Bojiště a efekty |

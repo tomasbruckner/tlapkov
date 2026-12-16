@@ -152,7 +152,9 @@ export class Scene {
         case 'yarn':
         case 'salt': this.sweeps.push({ k: e.k, side: e.side, age: 0 }); break;
         case 'meow': this.rings.push({ x: e.x, color: '#ffd24d', age: 0 }); break;
-        case 'repair': this.rings.push({ x: e.x, color: '#8ff0c0', age: 0 }); break;
+        case 'repair':
+        case 'snack': this.rings.push({ x: e.x, color: '#8ff0c0', age: 0 }); break;
+        case 'cream': for (const d of [380, 540, 700]) this.spray((e.side ? 1 : -1) * d, -8, 12, '#fffaf0', 130); break;
         default: break;
       }
     }
@@ -196,6 +198,15 @@ export class Scene {
       c.fillStyle = p.color;
       c.beginPath();
       c.ellipse(p.x, 4, p.r, p.r * 0.2, 0, 0, 7);
+      c.fill();
+    }
+    for (const side of [0, 1] as const) {
+      const left = game.cream[side];
+      if (left <= 0) continue;
+      c.globalAlpha = 0.85 * Math.min(1, left);
+      c.fillStyle = '#fffaf0';
+      c.beginPath();
+      for (let i = 0; i < 8; i++) c.ellipse((side ? 1 : -1) * (330 + i * 62), 7 + (i % 2) * 5, 52, 9, 0, 0, 7);
       c.fill();
     }
     c.globalAlpha = 1;

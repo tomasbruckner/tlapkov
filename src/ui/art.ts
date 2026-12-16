@@ -1,6 +1,6 @@
 // Všechny obrázky se kreslí kódem. Počátek souřadnic je vždy u nohou, nahoru je záporné y.
 import { ENEMIES, isUnit } from '../sim/data.ts';
-import type { AdvisorKey, CardKey, EnemyKey, UnitKey } from '../sim/data.ts';
+import type { AdvisorKey, CardKey, EnemyKey, LeaderKey, UnitKey } from '../sim/data.ts';
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -42,7 +42,10 @@ export function shadow(c: Ctx, w: number): void {
 
 // ---------- Kočko-holky ----------
 
-type Gear = 'claws' | 'bow' | 'shield' | 'staff' | 'bomb' | 'ledger' | 'hammer' | 'ladle' | 'letter' | 'sash';
+type Gear =
+  | 'claws' | 'bow' | 'shield' | 'staff' | 'bomb' | 'sword' | 'horn'
+  | 'ledger' | 'hammer' | 'ladle' | 'letter' | 'scope' | 'needle'
+  | 'sash' | 'marshal';
 type Hair = 'short' | 'pony' | 'bob' | 'long' | 'twins';
 
 export interface Look {
@@ -60,10 +63,13 @@ export const UNIT_LOOKS: Record<UnitKey, Look> = {
   stitonoska: { hair: '#c9cede', eye: '#3f74c4', outfit: '#4a69a8', trim: '#dfe6f5', gear: 'shield', style: 'bob' },
   lecitelka: { hair: '#fff0dc', eye: '#c2569a', outfit: '#eef6f4', trim: '#3fb0a5', gear: 'staff', style: 'long' },
   bomberka: { hair: '#4a3f5e', eye: '#e0a92b', outfit: '#f0b63a', trim: '#7a4b2a', gear: 'bomb', style: 'twins' },
+  sermirka: { hair: '#b8433c', eye: '#3f74c4', outfit: '#3b3a5c', trim: '#f2c14e', gear: 'sword', style: 'pony' },
+  trubacka: { hair: '#f3cf6b', eye: '#4f9d45', outfit: '#4c8fc4', trim: '#fff0dc', gear: 'horn', style: 'bob' },
 };
 
-export const MAYOR: Look = {
-  hair: '#e9a25c', eye: '#3f8f63', outfit: '#6d4aa0', trim: '#ffc94d', gear: 'sash', style: 'bob',
+export const LEADER_LOOKS: Record<LeaderKey, Look> = {
+  micka: { hair: '#e9a25c', eye: '#3f8f63', outfit: '#6d4aa0', trim: '#ffc94d', gear: 'sash', style: 'bob' },
+  liza: { hair: '#6b4a3a', eye: '#4f9d45', outfit: '#a8343f', trim: '#ffc94d', gear: 'marshal', style: 'long' },
 };
 
 export const ADVISOR_LOOKS: Record<AdvisorKey, Look> = {
@@ -71,6 +77,8 @@ export const ADVISOR_LOOKS: Record<AdvisorKey, Look> = {
   stavitelka: { hair: '#c8763a', eye: '#3f74c4', outfit: '#d98a2b', trim: '#5a3b28', gear: 'hammer', style: 'pony' },
   kucharka: { hair: '#f5dcc0', eye: '#8a5a3c', outfit: '#ffffff', trim: '#d9534a', gear: 'ladle', style: 'twins' },
   postovni: { hair: '#3f3650', eye: '#d98f1f', outfit: '#3f7fb5', trim: '#ffd27a', gear: 'letter', style: 'short' },
+  zvedka: { hair: '#7a8a5a', eye: '#d98f1f', outfit: '#5a7d4a', trim: '#e9d8a6', gear: 'scope', style: 'pony' },
+  svadlena: { hair: '#d99ab8', eye: '#8550c9', outfit: '#7a5aa8', trim: '#ffd9e6', gear: 'needle', style: 'long' },
 };
 
 export interface Pose {
@@ -191,6 +199,13 @@ export function drawCat(c: Ctx, look: Look, pose: Pose): void {
     stroke(c, look.trim, 3, () => { c.moveTo(-7, -78); c.lineTo(9, -78); });
   }
 
+  if (look.gear === 'marshal') {
+    shape(c, '#7d2530', () => { c.moveTo(-17, -71); c.quadraticCurveTo(-16, -88, 1, -89); c.quadraticCurveTo(18, -88, 19, -71); c.closePath(); });
+    shape(c, INK, () => { c.moveTo(-2, -71); c.quadraticCurveTo(14, -76, 25, -68); c.quadraticCurveTo(12, -67, -2, -71); }, 1.5);
+    stroke(c, look.trim, 3, () => { c.moveTo(-15, -74); c.lineTo(17, -74); });
+    paw(c, 1, -81, 4, look.trim);
+  }
+
   if (look.gear !== 'shield' && look.gear !== 'bow') drawArm(c, look, -1, 0);
   drawArm(c, look, 1, swing);
   drawGear(c, look, swing, t);
@@ -271,6 +286,40 @@ function drawGear(c: Ctx, look: Look, swing: number, t: number): void {
     case 'letter':
       shape(c, '#fff8e8', () => c.roundRect(hx - 4, hy - 9, 22, 15, 2));
       stroke(c, INK, 1.5, () => { c.moveTo(hx - 3, hy - 8); c.lineTo(hx + 7, hy); c.lineTo(hx + 17, hy - 8); });
+      break;
+    case 'sword':
+    case 'marshal': {
+      const a = 0.3 + swing * 1.3;
+      const tip = look.gear === 'sword' ? 36 : 30;
+      const at = (r: number, side = 0): [number, number] =>
+        [hx + Math.sin(a) * r + Math.cos(a) * side, hy - Math.cos(a) * r + Math.sin(a) * side];
+      stroke(c, INK, 6.5, () => { c.moveTo(...at(-5)); c.lineTo(...at(tip)); });
+      stroke(c, '#eef3ff', 3.2, () => { c.moveTo(...at(5)); c.lineTo(...at(tip)); });
+      stroke(c, INK, 6, () => { c.moveTo(...at(5, -7)); c.lineTo(...at(5, 7)); });
+      stroke(c, look.trim, 3, () => { c.moveTo(...at(5, -7)); c.lineTo(...at(5, 7)); });
+      if (swing > 0.3) {
+        c.globalAlpha = swing;
+        stroke(c, '#fff', 4, () => c.arc(hx - 4, hy, 38, -1.3, 0.6));
+        c.globalAlpha = 1;
+      }
+      break;
+    }
+    case 'horn':
+      stroke(c, INK, 7, () => { c.moveTo(8, -43); c.lineTo(28, -47); });
+      stroke(c, '#ffc94d', 3.6, () => { c.moveTo(8, -43); c.lineTo(28, -47); });
+      shape(c, '#ffc94d', poly(c, 25, -50, 38, -59, 41, -41, 26, -43));
+      shape(c, '#c9433f', () => { c.moveTo(13, -42); c.lineTo(25, -44); c.lineTo(26, -28); c.lineTo(20, -32); c.lineTo(15, -26); c.closePath(); }, 1.8);
+      break;
+    case 'scope':
+      stroke(c, INK, 10, () => { c.moveTo(hx - 5, hy + 1); c.lineTo(hx + 8, hy - 6); });
+      stroke(c, '#b5793f', 6, () => { c.moveTo(hx - 5, hy + 1); c.lineTo(hx + 8, hy - 6); });
+      stroke(c, INK, 13, () => { c.moveTo(hx + 10, hy - 7); c.lineTo(hx + 16, hy - 10); });
+      stroke(c, '#ffd27a', 8.5, () => { c.moveTo(hx + 10, hy - 7); c.lineTo(hx + 16, hy - 10); });
+      break;
+    case 'needle':
+      stroke(c, '#e0567a', 2.4, () => { c.moveTo(hx + 9, hy - 25); c.bezierCurveTo(hx + 30, hy - 20, hx - 2, hy - 2, hx + 17, hy + 8); });
+      stroke(c, INK, 4.5, () => { c.moveTo(hx - 2, hy + 8); c.lineTo(hx + 9, hy - 27); });
+      stroke(c, '#e6ecf7', 2.2, () => { c.moveTo(hx - 2, hy + 8); c.lineTo(hx + 9, hy - 27); });
       break;
     case 'sash':
       break;
@@ -526,6 +575,15 @@ export function drawBuilding(c: Ctx, key: CardKey, t: number, up = false): void 
     case 'palisada':
       drawWall(c, 1, true);
       break;
+    case 'kasicka':
+      shape(c, '#c9a06a', () => c.roundRect(-30, -8, 60, 8, 2));
+      for (const s of [-1, 1]) shape(c, '#f2a7b8', poly(c, s * 8, -55, s * 23, -66, s * 25, -42));
+      shape(c, '#f2a7b8', ellipse(c, 0, -32, 28, 25), 2.6);
+      stroke(c, INK, 4.5, () => { c.moveTo(-9, -51); c.lineTo(9, -51); });
+      for (const s of [-1, 1]) stroke(c, INK, 2.4, () => { c.moveTo(s * 11 - 4, -35); c.quadraticCurveTo(s * 11, -39, s * 11 + 4, -35); });
+      stroke(c, INK, 1.8, () => { c.moveTo(-5, -28); c.quadraticCurveTo(-2.5, -25, 0, -28); c.quadraticCurveTo(2.5, -25, 5, -28); });
+      fish(c, 1, -16, 8, '#ffd24d');
+      break;
     default:
       break;
   }
@@ -684,6 +742,34 @@ const ICON: Partial<Record<CardKey, (c: Ctx) => void>> = {
     stroke(c, INK, 8, () => { c.moveTo(0, 26); c.lineTo(0, -16); });
     stroke(c, '#c99a5b', 4.5, () => { c.moveTo(0, 26); c.lineTo(0, -16); });
     shape(c, '#aab2c5', () => c.roundRect(-16, -28, 32, 15, 3));
+  },
+  prehlidka(c) {
+    for (const [x, look] of [[-30, 'stitonoska'], [26, 'lucistnice'], [-3, 'drapalka']] as const) {
+      c.save();
+      c.translate(x, x === -3 ? 2 : -4);
+      c.scale(0.78, 0.78);
+      drawCat(c, UNIT_LOOKS[look], { t: 0.4 });
+      c.restore();
+    }
+    fish(c, 48, -70, 11, '#ffd24d');
+  },
+  svacinka(c) {
+    shape(c, '#5b8fc7', () => { c.moveTo(-40, -30); c.lineTo(40, -30); c.lineTo(30, -3); c.quadraticCurveTo(0, 2, -30, -3); c.closePath(); });
+    shape(c, '#8a5730', ellipse(c, 0, -31, 40, 9));
+    fish(c, -10, -44, 19, '#f2a25c');
+    fish(c, 17, -38, 14, '#8fb7d9');
+    paw(c, 0, -15, 7, '#fff3dc');
+    shape(c, '#58d3c0', () => heart(c, 26, -70, 11));
+  },
+  smetana(c) {
+    shape(c, '#fffaf0', () => { c.ellipse(-12, -7, 42, 8, 0, 0, 7); });
+    c.save();
+    c.translate(20, -34);
+    c.rotate(-1);
+    shape(c, '#cfe0ee', () => { c.moveTo(-17, 24); c.lineTo(-17, -10); c.quadraticCurveTo(-16, -18, -9, -22); c.lineTo(-9, -32); c.lineTo(9, -32); c.lineTo(9, -22); c.quadraticCurveTo(16, -18, 17, -10); c.lineTo(17, 24); c.closePath(); });
+    stroke(c, '#5b8fc7', 4, () => { c.moveTo(-15, -2); c.lineTo(15, -2); });
+    c.restore();
+    shape(c, '#fffaf0', () => { c.moveTo(-9, -55); c.quadraticCurveTo(-30, -40, -27, -8); c.lineTo(-9, -8); c.quadraticCurveTo(-14, -30, -2, -42); c.closePath(); });
   },
   rozkaz(c) {
     shape(c, '#fff3d6', () => c.roundRect(-28, -72, 56, 64, 3));

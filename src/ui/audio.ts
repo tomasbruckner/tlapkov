@@ -65,6 +65,8 @@ export class Audio {
         case 'meow': this.meow(); this.meow(0.16); this.meow(0.32); break;
         case 'yarn': this.tone(120, 480, 0.6, 0.08); break;
         case 'salt': this.tone(2400, 900, 0.5, 0.025, 'triangle'); break;
+        case 'cream': this.tone(600, 140, 0.5, 0.06); break;
+        case 'snack':
         case 'repair': this.tone(330, 660, 0.2, 0.06, 'triangle'); break;
         case 'draw': this.tone(500, 760, 0.07, 0.04, 'triangle'); break;
         case 'heal': break;

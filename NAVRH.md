@@ -1,6 +1,6 @@
 # Tlapkov – návrh hry
 
-*Verze 2, 16. 12. 2026: čísla odpovídají hotovému prototypu.*
+*Verze 3, 16. 12. 2026: přibyl postup mezi hrami. Čísla odpovídají hotovému prototypu.*
 
 Karetní obrana města v reálném čase. Kočko-holky staví městečko Tlapkov a brání ho z obou stran před vlnami slizových příšerek. Předlohou je Ratropolis. První verze se drží jeho základu a vlastní nápady přijdou, až bude základ bavit.
 
@@ -47,9 +47,11 @@ Pořád řešíš tři otázky: **vydělávat, nebo se bránit? Vlevo, nebo vpra
 
 Během výběru odměny a nákupu čas stojí. Mezerník hru zastaví kdykoli: karty si můžeš číst, ale ne hrát.
 
-## 3. Karty prototypu (20)
+## 3. Karty (20 základních)
 
-**Startovní balíček (8):** 3× Brigáda, 3× Drápalka, 1× Lučištnice, 1× Domek.
+Dalších 6 se odemyká hvězdičkami, viz [Postup mezi hrami](#6-postup-mezi-hrami).
+
+**Startovní balíček Starostky (8):** 3× Brigáda, 3× Drápalka, 1× Lučištnice, 1× Domek.
 
 ### Ekonomika
 
@@ -126,28 +128,75 @@ Vlnu můžeš zavolat dřív a dostaneš 1 rybku za každé 2 ušetřené sekund
 - **Po 4. a 7. vlně navíc:** vyber 1 ze 2 rádkyň.
 - **Po 2., 5. a 8. vlně:** přijde obchodnice se 3 kartami po 30 rybkách.
 
-**Rádkyně (trvalé bonusy, v prototypu 4):**
+**Rádkyně (trvalé bonusy, 4 základní):**
 
 - **Účetní:** Brigáda dává o 2 rybky víc.
 - **Stavitelka:** hradby mají o 50 životů víc.
 - **Kuchařka:** obránkyně mají o 5 životů víc.
 - **Poštovní:** časovač dobírání je o 4 s kratší.
 
-**Vůdkyně: Starostka Micka.** Schopnost *Výprodej* jednou za 60 s odhodí ruku, dá 3 rybky za každou odhozenou kartu a hned dobere novou. Poprvé je připravená po minutě hry.
+**Výchozí vůdkyně: Starostka Micka.** Schopnost *Výprodej* jednou za 60 s odhodí ruku, dá 3 rybky za každou odhozenou kartu a hned dobere novou. Poprvé je připravená po minutě hry.
 
-## 6. Rozsah prototypu
+## 6. Postup mezi hrami
 
-**Bude:** jedna hra na 10 vln (zhruba 10–15 minut), 20 karet, 6 druhů slizů, 4 rádkyně, 1 vůdkyně a jednoduchá kreslená grafika z tvarů.
+Hra odemyká **nové možnosti, ne trvalé bonusy**. Kdo vyhraje, zlepšil se, hra mu sama od sebe nezlehkla.
 
-**Nebude:** 30 vln, další vůdkyně, náhodné události, odemykání mezi hrami, ukládání, hudba ani finální ilustrace.
+### Hvězdičky
+
+- 1 za každou odraženou vlnu, 5 navíc za výhru. Posune tě tedy i prohra.
+- Za vlnu se připíše hned, takže o ni nepřijdeš ani zavřením okna.
+- Neutrácejí se. Jakmile jich máš dost, věc se odemkne a od příští hry se objevuje v odměnách a u obchodnice.
+
+| Hvězdičky | Co se odemkne | Cena | Účinek |
+|---|---|---|---|
+| 6 | Šermířka (obránkyně) | 17 | Přední řada, 40 životů, útok 8 za 1 s |
+| 14 | Svačinka (trik) | 4 | Vyléčí obránkyně u hradby o 20 životů |
+| 23 | Zvědka (rádkyně) | – | Za dřív zavolanou vlnu je dvakrát víc rybek |
+| 33 | Přehlídka (ekonomika) | 2 | +1 rybka za každou obránkyni |
+| 44 | Trubačka (obránkyně) | 15 | Stojí za hradbou, 15 životů, ostatní u hradby zrychlí o 40 % |
+| 56 | Smetana (trik) | 5 | Slizy na jedné straně se 8 s hýbou i útočí dvakrát pomaleji |
+| 69 | Kasička (budova) | 12 | Daň +1 za každých 10 ušetřených rybek, nejvýš +5 |
+| 83 | Švadlena (rádkyně) | – | Nová ruka má o 1 kartu víc |
+| 100 | **Generálka Líza** (vůdkyně) | – | Viz níže |
+
+**Generálka Líza** začíná s 3× Brigádou, 2× Drápalkou, Štítonoškou, Povolávacím rozkazem a Domkem. Její *Poplach* jednou za 60 s zdvojnásobí na 8 s rychlost všech obránkyň a vyléčí je o 10 životů.
+
+### Stupně obtížnosti
+
+Výhra na nejvyšším otevřeném stupni odemkne další. Ztížení se sčítají.
+
+| Stupeň | Co přidá |
+|---|---|
+| 1 | Základní hra |
+| 2 | Obchodnice chce za kartu 45 rybek |
+| 3 | Slizy mají o 10 % víc životů |
+| 4 | Slizy útočí o 10 % silněji |
+| 5 | Slizy mají o dalších 10 % víc životů |
+
+### Přehled
+
+Mezi hrami vidíš hvězdičky, co se odemkne příště, rekordy a volbu stupně a vůdkyně. Postup se ukládá v prohlížeči, takže je v každém prohlížeči zvlášť a smazáním dat webu zmizí.
+
+### Další krok: každá hra jiná
+
+Zatím jen návrh, ve hře není. Vlny jsou dnes pokaždé stejné.
+
+- **Volba cesty:** po vlně výběr ze dvou dalších, lehčí, nebo těžší s lepší odměnou. Bossové ve 4., 7. a 10. vlně zůstanou.
+- **Události:** mezi vlnami občas krátká situace s volbou.
+
+## 7. Rozsah prototypu
+
+**Je v něm:** jedna hra na 10 vln (zhruba 10–15 minut), 26 karet, 6 druhů slizů, 6 rádkyň, 2 vůdkyně, postup mezi hrami a jednoduchá kreslená grafika z tvarů.
+
+**Není v něm:** 30 vln, volba cesty, náhodné události, uložení rozehrané hry, hudba ani finální ilustrace.
 
 **Prototyp uspěl, když** po prohře chceš hned zkusit další hru, aspoň dvakrát vyhraješ s výrazně jiným balíčkem a v boji stíháš číst, co se děje.
 
-## 7. Technické řešení
+## 8. Technické řešení
 
 - TypeScript v prohlížeči. Bojiště se kreslí na Canvas 2D, karty a menu jsou běžné HTML, takže texty zůstanou ostré.
 - **Pravidla jsou oddělená od vykreslování.** Hra tak jde spustit i bez obrazu a automaticky přehrát stovky her kvůli vyvážení.
-- Náhoda vychází z čísla hry, takže každou hru lze přesně zopakovat při hledání chyby.
+- Náhoda vychází z čísla hry, takže každou hru lze se stejným nastavením přesně zopakovat při hledání chyby.
 - Karty, slizy a vlny jsou v datových souborech. Vyvážení se mění bez zásahu do kódu.
 
 **Postup:**
@@ -160,7 +209,7 @@ Vlnu můžeš zavolat dřív a dostaneš 1 rybku za každé 2 ušetřené sekund
 
 Všech pět kroků je v prototypu hotových. Jak ho spustit, je v [README.md](README.md).
 
-## 8. Vyvážení a rizika
+## 9. Vyvážení a rizika
 
 Obtížnost měří automatický hráč přímo na pravidlech hry, 400 her pro každý typ (`npm run balance`):
 
@@ -172,23 +221,31 @@ Obtížnost měří automatický hráč přímo na pravidlech hry, 400 her pro k
 | K tomu Starostka a vylepšování | 56 % |
 | Totéž, ale pomaleji (karta za 4 s) | 46 % |
 
+Tabulka platí pro 1. stupeň bez odemčených věcí. Hráč, který využívá všechno, dopadne na vyšších stupních takhle (bez odemčených věcí / se všemi):
+
+| Vůdkyně | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| Starostka Micka | 56 / 49 % | 50 / 43 % | 44 / 35 % | 35 / 29 % | 23 / 21 % |
+| Generálka Líza | 58 / 54 % | 60 / 54 % | 46 / 44 % | 40 / 36 % | 28 / 28 % |
+
+S odemčenými věcmi vyhrává bot o něco méně, protože se mu v nabídce ředí karty, se kterými umí nejlíp. Za hru nasbírá v průměru 12 hvězdiček, se samotným startovním balíčkem 6.
+
 Bot nepřesouvá obránkyně, nevolá vlny dřív a neodstraňuje karty. Nepozná ani, jestli je hra zábavná, to ukáže až hraní.
 
 - **Náhlá prohra:** pád hradby už neznamená jistý konec, po něm se povedla asi třetina výher. Kdyby přesto působil nefér, pomůže poslední záchrana, třeba zvon, který jednou za hru slizy odhodí.
 - **Skok v 8. vlně:** po finále v ní bot prohrává nejčastěji.
 - **Stres z reálného času:** některým hráčům vadí i v Ratropolis. Kdyby pauza nestačila, zkusíme zpomalení času.
 
-## 9. Nápady na později
+## 10. Nápady na později
 
-- **Slévání slizů:** dva slizy, které se potkají, se spojí ve většího. Vyplatí se je zabíjet rychle a odděleně. Z nápadů na odlišení od Ratropolis se k tématu hodí nejvíc.
 - **Slizové loužičky:** poražený sliz nechá na zemi louži, která zpomaluje, nebo se dá sebrat jako surovina.
 - **Devět životů:** každá kočko-holka má jméno a po boji se vrací zkušenější.
-- **Další vůdkyně:** generálka (armáda), alchymistka (pracuje se slizem), stavitelka (budovy).
+- **Další vůdkyně:** alchymistka (pracuje se slizem), stavitelka (budovy).
 
-## 10. Co je z Ratropolis a co je moje
+## 11. Co je z Ratropolis a co je moje
 
 **Převzato podle recenzí a popisů hry:** boj v reálném čase ze dvou stran, hradby kolem středu, časovač dobírání s placeným přeskočením, jednorázové budovy, obránkyně bojující jen u hradeb a zabírající obyvatele, vlny po minutě, bossové ve 4., 7. a 10. vlně, dřívější volání vlny za peníze, odměny po vlně, obchodník, rádci a vůdce se schopností jednou za 60 s.
 
-**Vlastní návrh:** všechna konkrétní čísla kromě těch výše, vzorec daní, karty, slizy a chování po pádu hradby. Přesné hodnoty z Ratropolis jsem v dostupných zdrojích nenašel.
+**Vlastní návrh:** všechna konkrétní čísla kromě těch výše, vzorec daní, karty, slizy, chování po pádu hradby a celý postup mezi hrami. Přesné hodnoty z Ratropolis jsem v dostupných zdrojích nenašel.
 
 Zdroje: [Game Informer](https://www.gameinformer.com/review/ratropolis/ratropolis-review-real-time-rategy), [AnandTech fórum](https://forums.anandtech.com/threads/ratropolis-tower-defense-ccg.2590372), [Save or Quit](https://saveorquit.com/?p=53284), [Steam](https://store.steampowered.com/app/1108370/Ratropolis/)
