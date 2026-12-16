@@ -51,7 +51,7 @@ b { font-weight: 800; }
 .wave > div { display: grid; min-width: 112px; }
 .wave b { font-size: 20px; line-height: 1.15; }
 .wave small { color: #ffd9a8; font-variant-numeric: tabular-nums; }
-#pips { display: flex; align-items: center; gap: 3px; margin-top: 4px; }
+#pips { display: flex; align-items: center; gap: 3px; margin-top: 2px; }
 .pip {
   position: relative; width: 14px; height: 10px; border-radius: 4px; overflow: hidden;
   background: var(--night-2); border: 2px solid #8a6d8c;
@@ -78,7 +78,7 @@ b { font-weight: 800; }
 .tools button:hover { background: var(--night-2); }
 
 .forecast {
-  position: fixed; top: 92px; padding: 7px 12px 8px; display: grid; gap: 4px; max-width: 270px;
+  position: fixed; top: 106px; padding: 7px 12px 8px; display: grid; gap: 4px; max-width: 270px;
   font-weight: 700; line-height: 1.1;
 }
 #fore-0 { left: 16px; }
@@ -91,7 +91,7 @@ b { font-weight: 800; }
 .forecast.soon { border-color: #ffb35c; }
 
 #boss {
-  position: fixed; top: 92px; left: 50%; transform: translateX(-50%);
+  position: fixed; top: 106px; left: 50%; transform: translateX(-50%);
   display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 8px; padding: 4px 14px 5px 8px; text-align: left;
   background: var(--night); border: 2.5px solid var(--ink); border-radius: 14px; line-height: 1.1; white-space: nowrap;
 }
@@ -496,6 +496,11 @@ b { font-weight: 800; }
   .stat small { font-size: 12px; }
   .wave { gap: 8px; padding-left: 10px; }
   .wave > div { min-width: 84px; }
+  #pips { gap: 2px; }
+  .pip { width: 8px; height: 8px; border-width: 1.5px; }
+  .pip.boss { width: 14px; height: 13px; }
+  .pip.boss:last-child { width: 17px; height: 15px; }
+  .pip.boss canvas { transform: translateX(-50%) scale(.7); transform-origin: bottom; }
   .wave b { font-size: 17px; white-space: nowrap; }
   #call { font-size: 14px; padding: 8px 10px; }
   .tools { gap: 6px; flex-wrap: wrap; }

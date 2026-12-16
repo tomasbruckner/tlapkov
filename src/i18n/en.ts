@@ -472,6 +472,11 @@ export const EN: Dict = {
     // ---------- Novinky, odehrané hry, hlášení ----------
     'Verze {0}': 'Version {0}',
     'Co je nového': 'What’s new',
+    'Budovu postavíš tam, kam klikneš. Věž blíž hradbě dostřelí dál.': 'Buildings go where you click. A tower closer to the wall reaches farther.',
+    'Na každou stranu jdou dvě palisády. Budovy za padlou hradbou se do konce vlny zavřou.': 'Each side can have two palisades. Buildings behind a fallen wall close until the wave ends.',
+    'Postavenou budovu jde kliknutím dvakrát vylepšit.': 'Click a building to upgrade it, up to twice.',
+    '7 nových budov: Knihovna, Kovárna, Sběrna slizu, Stodola, Balista, Tržiště a Ošetřovna.': '7 new buildings: Library, Smithy, Slime Depot, Barn, Ballista, Market and Infirmary.',
+    'Pruh nahoře ukazuje, kolik vln zbývá a kdy přijde boss.': 'A bar at the top shows how many waves are left and when the boss comes.',
     'Od 5. vlny potkáš Hltouna, Slizí chůvu a Šamanku. Na každý sliz platí něco jiného, poradí ti to předpověď vlny.': 'From wave 5 you will meet the Gulper, the Slime Nanny and the Shaman. Each one needs a different answer, and the wave forecast tells you which.',
     'Ve 4. a 7. vlně se střídá Velký sliz se Slizem v hrnci.': 'Waves 4 and 7 now bring either the Big Slime or the Slime in a Pot.',
     'Odemčené karty, které nechceš potkávat, můžeš před hrou vypnout.': 'Before a game you can switch off unlocked cards you do not want to meet.',

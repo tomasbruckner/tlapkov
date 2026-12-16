@@ -5,6 +5,16 @@ export interface Release { version: string; date: string; items: string[] }
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.9.0', date: '2026-12-16',
+    items: [
+      tr('Budovu postavíš tam, kam klikneš. Věž blíž hradbě dostřelí dál.'),
+      tr('Na každou stranu jdou dvě palisády. Budovy za padlou hradbou se do konce vlny zavřou.'),
+      tr('Postavenou budovu jde kliknutím dvakrát vylepšit.'),
+      tr('7 nových budov: Knihovna, Kovárna, Sběrna slizu, Stodola, Balista, Tržiště a Ošetřovna.'),
+      tr('Pruh nahoře ukazuje, kolik vln zbývá a kdy přijde boss.'),
+    ],
+  },
+  {
     version: '0.8.0', date: '2026-12-16',
     items: [
       tr('Od 5. vlny potkáš Hltouna, Slizí chůvu a Šamanku. Na každý sliz platí něco jiného, poradí ti to předpověď vlny.'),
