@@ -70,6 +70,8 @@ b { font-weight: 800; }
 .forecast:empty { display: none; }
 .slimes { display: flex; flex-wrap: wrap; gap: 4px 10px; }
 .slimes span { display: flex; align-items: flex-end; gap: 3px; font-size: 18px; }
+.hint { font-size: 14px; font-weight: 500; line-height: 1.15; }
+.forecast .hint { color: #ffd9a8; }
 .forecast.soon { border-color: #ffb35c; }
 
 #boss {

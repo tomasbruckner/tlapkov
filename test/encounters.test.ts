@@ -41,7 +41,7 @@ function at(key: EventKey, seed = 1): Game {
   return g;
 }
 
-test('po vlnách se střídá rozcestí a událost, bossové jsou pevně daní', () => {
+test('po vlnách se střídá rozcestí a událost, před bossy se nevybírá', () => {
   const g = new Game(5);
   const extra: string[] = [];
   for (let w = 1; w < WAVE_COUNT; w++) {
@@ -50,7 +50,7 @@ test('po vlnách se střídá rozcestí a událost, bossové jsou pevně daní',
     extra.push(kinds.join('+'));
   }
   assert.deepEqual(extra, ['path', 'path', 'event', 'path', 'path', 'event', 'path', 'path', 'event']);
-  assert.ok('fixed' in STAGES[3] && 'fixed' in STAGES[6] && 'boss' in STAGES[9]);
+  assert.ok('boss' in STAGES[3] && 'boss' in STAGES[6] && 'boss' in STAGES[9]);
 });
 
 test('vybraná cesta je opravdu ta, která přijde, a ohlášení jí odpovídá', () => {
@@ -239,7 +239,7 @@ test('v datech vln jsou jen známé slizy a těžší cesta je vždy větší', 
       for (const [k, n] of [...w.left, ...w.right]) assert.ok(ENEMIES[k] && n > 0);
     }
     if (!('hard' in s)) continue;
-    const hp = (w: WaveDef) => [...w.left, ...w.right].reduce((n, [k, c]) => n + ENEMIES[k].hp * c * (k === 'delivy' ? 1.5 : 1), 0);
+    const hp = (w: WaveDef) => [...w.left, ...w.right].reduce((n, [k, c]) => n + (ENEMIES[k].hp * (k === 'delivy' ? 1.5 : 1) + ENEMIES.maly.hp * (ENEMIES[k].riders ?? 0)) * c, 0);
     const mean = (l: WaveDef[]) => l.reduce((n, w) => n + hp(w), 0) / l.length;
     assert.ok(mean(s.hard) > mean(s.easy) * 1.2);
   }

@@ -54,6 +54,10 @@ export class Audio {
         case 'wallHit': this.tone(130, 70, 0.1, 0.06, 'square'); break;
         case 'wallFall': this.tone(160, 35, 0.6, 0.14, 'sawtooth'); break;
         case 'rage': this.tone(90, 240, 0.7, 0.12, 'sawtooth'); break;
+        case 'gulp': this.tone(180, 620, 0.16, 0.08); this.tone(300, 90, 0.2, 0.08, 'sine', 0.15); break;
+        case 'freed': this.meow(); break;
+        case 'unload': [0, 0.07, 0.14].forEach((at) => this.tone(380, 760, 0.08, 0.04, 'triangle', at)); break;
+        case 'mend': this.tone(620, 930, 0.3, 0.025); break;
         case 'hallHit': this.tone(110, 50, 0.22, 0.1, 'sawtooth'); break;
         case 'wave': this.tone(196, 196, 0.3, 0.07, 'square'); this.tone(262, 262, 0.45, 0.07, 'square', 0.28); break;
         case 'cleared': [523, 659, 784, 1047].forEach((f, i) => this.tone(f, f, 0.2, 0.06, 'triangle', i * 0.09)); break;

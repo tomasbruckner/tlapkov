@@ -100,7 +100,10 @@ export const UNITS: Record<UnitKey, UnitDef> = {
 
 // ---------- Slizy ----------
 
-export type EnemyKey = 'zeleny' | 'skokan' | 'delivy' | 'maly' | 'kysely' | 'velky' | BossKey;
+export type EnemyKey =
+  | 'zeleny' | 'skokan' | 'delivy' | 'maly' | 'kysely'
+  | 'hltoun' | 'chuva' | 'samanka'
+  | 'velky' | 'hrnec' | BossKey;
 export type BossKey = 'kral' | 'kralovna' | 'dvojce';
 
 export interface EnemyDef {
@@ -120,21 +123,54 @@ export interface EnemyDef {
   spits?: number;
   /** Když na bojišti nezbude další stejný, zuří. */
   twin?: boolean;
+  /** Místo první rány spolkne obránkyni z přední řady, couvne s ní z dosahu a drží ji, dokud ho někdo nerozplácne. */
+  gulps?: boolean;
+  /** Kolik malých slizů nese. Seskáčou u hradby, nebo když padne. */
+  riders?: number;
+  /** Kolik životů vrací ostatním slizům na své straně při každém léčení. Sám se drží za nimi. */
+  heals?: number;
+  /** O kolik je slabší každá rána, která ho zasáhne. */
+  armor?: number;
+  /** Krátký popis do předpovědi vlny. */
+  hint?: string;
 }
 
 export const ENEMIES: Record<EnemyKey, EnemyDef> = {
   zeleny: { name: tr('Zelený sliz'), note: tr('Nic zvláštního, jen jich bývá hodně.'), hp: 12, atk: 2, speed: 30, radius: 24 },
   skokan: { name: tr('Skokan'), note: tr('Přeskočí přední řadu a útočí na ty, kdo stojí za hradbou.'), hp: 8, atk: 2, speed: 50, radius: 20, jumps: true },
   delivy: { name: tr('Dělivý sliz'), note: tr('Po porážce se rozpadne na dva malé slizy.'), hp: 24, atk: 3, speed: 25, radius: 30, splits: true },
-  maly: { name: tr('Malý sliz'), note: tr('Zbude z dělivého slizu a vypouští ho Král Sliz.'), hp: 6, atk: 1, speed: 35, radius: 15 },
+  maly: { name: tr('Malý sliz'), note: tr('Zbude z dělivého slizu, nosí ho Slizí chůva a vypouští ho Král Sliz.'), hp: 6, atk: 1, speed: 35, radius: 15 },
   kysely: { name: tr('Kyselý sliz'), note: tr('Hradbám dává dvojnásobné zranění.'), hp: 18, atk: 3, speed: 25, radius: 26, acid: true },
+  hltoun: {
+    name: tr('Hltoun'), hint: tr('spolkne obránkyni z přední řady'),
+    note: tr('Spolkne první obránkyni v přední řadě a couvne s ní z jejího dosahu. Vrátí se celá, jakmile ho někdo rozplácne. Pomůžou střelkyně a věže.'),
+    hp: 30, atk: 3, speed: 22, radius: 30, gulps: true,
+  },
+  chuva: {
+    name: tr('Slizí chůva'), hint: tr('nese čtyři malé slizy'),
+    note: tr('Na zádech nese čtyři malé slizy. Seskáčou, až dojde k hradbě nebo až ji rozplácneš. Pomůžou triky, které zasáhnou celou stranu.'),
+    hp: 24, atk: 2, speed: 22, radius: 32, riders: 4,
+  },
+  samanka: {
+    name: tr('Šamanka'), hint: tr('léčí ostatní slizy'),
+    note: tr('Každé 2 sekundy léčí ostatní slizy na své straně a drží se za nimi, kam přední řada nedosáhne. Pomůžou silné rány, které sliz porazí dřív, než ho stihne vyléčit.'),
+    hp: 16, atk: 1, speed: 24, radius: 25, heals: 5,
+  },
   velky: { name: tr('Velký sliz'), note: tr('Malý boss. Klubíčko ho skoro neodhodí.'), hp: 120, atk: 6, speed: 18, radius: 54, heavy: true },
+  hrnec: {
+    name: tr('Sliz v hrnci'), hint: tr('slabé rány skoro necítí'),
+    note: tr('Malý boss. Hrnec na hlavě ubere z každé rány 2. Platí na něj silné rány, slabé ho jen lechtají.'),
+    hp: 60, atk: 6, speed: 18, radius: 48, heavy: true, armor: 2,
+  },
   kral: { name: tr('Král Sliz'), note: tr('Boss 10. vlny. Každých 10 sekund vypustí dva malé slizy.'), hp: 200, atk: 6, speed: 12, radius: 82, heavy: true, spawns: true },
   kralovna: { name: tr('Kyselá královna'), note: tr('Boss 10. vlny. Plive kyselinu na hradbu z dálky, kam přední řada dlouho nedosáhne. Obránkyň si nevšímá.'), hp: 180, atk: 1.5, speed: 14, radius: 70, heavy: true, spits: 130 },
   dvojce: { name: tr('Slizí dvojče'), note: tr('Boss 10. vlny. Z každé strany přijde jedno. Když první padne, druhé začne zuřit: pohybuje se i útočí dvakrát rychleji.'), hp: 150, atk: 5, speed: 14, radius: 62, heavy: true, twin: true },
 };
 
 export const KING_SPAWN_PERIOD = 10;
+export const HEAL_PERIOD = 2; // jak často Šamanka léčí
+export const HIDE_KEEP = 115; // jak daleko od hradby se drží Šamanka a plný Hltoun, přední řada tam nedosáhne
+export const HIDE_HASTE = 3; // kolikrát rychleji couvá
 export const SPIT_CREEP = 0.25; // zlomek rychlosti, kterým se plazí, když plive
 export const TWIN_RAGE = 2;
 

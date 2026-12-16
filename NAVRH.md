@@ -126,29 +126,49 @@ Kurzívou jsou karty, které se teprve odemykají. Aby šel styl opravdu složit
 | Skokan | 8 | 2 | 10 s | Přeskočí přední řadu a útočí na střelkyně |
 | Dělivý | 24 | 3 | 20 s | Po porážce se rozpadne na 2 malé (6 životů, útok 1) |
 | Kyselý | 18 | 3 | 20 s | Hradbám dává dvojnásobné zranění |
-| Velký | 120 | 6 | 28 s | Malý boss |
+| Hltoun | 30 | 3 | 23 s | Spolkne první obránkyni v přední řadě a couvne s ní z jejího dosahu. Vrátí se celá, jakmile ho někdo rozplácne |
+| Slizí chůva | 24 | 2 | 23 s | Nese 4 malé slizy. Seskáčou u hradby, nebo když ji někdo rozplácne |
+| Šamanka | 16 | 1 | 21 s | Každé 2 s vrátí ostatním slizům na své straně 5 životů a drží se za nimi |
+| Velký | 120 | 6 | 28 s | Malý boss, Klubíčko ho skoro neodhodí |
+| Sliz v hrnci | 60 | 6 | 28 s | Malý boss, každá rána je o 2 slabší, ale aspoň 1 projde. Klubíčko ho skoro neodhodí |
 | **Král Sliz** | 200 | 6 | 42 s | Každých 10 s vypustí 2 malé slizy |
 | **Kyselá královna** | 180 | 1,5 | 36 s | Plive na hradbu z dálky a jen pomalu se plazí blíž, obránkyň si nevšímá |
 | **Slizí dvojče** | 150 | 5 | 36 s | Když druhé padne, pohybuje se i útočí dvakrát rychleji |
 
-S každou další vlnou mají slizy o 20 % základních životů a útoku víc.
+S každou další vlnou mají slizy o 20 % základních životů a útoku víc. Stejně sílí i léčení Šamanky, hrnec ubírá pořád stejně.
 
 | Vlna | Klidnější cesta | Těžší cesta |
 |---|---|---|
 | **1** | *Předvoj:* 3 zelené | – |
 | 2 | *Zelený houf:* 5 zelených<br>*Dva houfky:* 3 zelené / 2 zelené<br>*Skákavá hlídka:* 2 zelené, 2 skokani | *Velký houf:* 8 zelených<br>*Skokani v trávě:* 5 zelených, 4 skokani<br>*Zelené kleště:* z obou stran 5 zelených |
 | 3 | *Skokani v čele:* 4 zelené, 2 skokani<br>*Dělivé překvapení:* 3 zelené, 1 dělivý<br>*Zelené kleště:* z obou stran 3 zelené | *Kyselá ochutnávka:* 4 zelené, 2 kyselé<br>*Skokaní smečka:* 4 skokani / 5 zelených<br>*Dělivá dvojice:* 4 zelené, 1 dělivý / 3 zelené, 1 dělivý |
-| **4** | *Velký sliz:* Velký, 3 zelené | – |
-| 5 | *Dělivé kleště:* z obou stran 3 zelené, 1 dělivý<br>*Kyselá kolona:* 4 zelené, 2 kyselé<br>*Hopsavé kleště:* z obou stran 3 zelené, 2 skokani | *Dělivá záplava:* z obou stran 4 zelené, 3 dělivé<br>*Velký na procházce:* Velký, 3 zelené / 5 zelených, 3 skokani<br>*Kyselé kleště:* z obou stran 5 zelených, 3 kyselé |
-| 6 | *Kyselý déšť:* 5 zelených, 2 kyselé<br>*Dělivá kolona:* 3 zelené, 3 dělivé<br>*Rychlý přepad:* z obou stran 3 zelené, 2 skokani | *Kyselá potopa:* 5 zelených, 4 kyselé / 5 zelených, 1 kyselý<br>*Velký a jeho dvůr:* Velký, 4 zelené / 4 zelené, 3 kyselé<br>*Skokaní bouře:* z obou stran 5 zelených, 5 skokanů |
-| **7** | *Dva Velké slizy:* z obou stran Velký, 2 skokani | – |
-| 8 | *Pestrá směs:* z obou stran 4 zelené, 1 dělivý, 1 kyselý<br>*Hopsavá směs:* z obou stran 4 zelené, 3 skokani, 1 dělivý<br>*Velký z boku:* Velký, 3 zelené / 4 zelené, 2 dělivé | *Pestrá záplava:* z obou stran 5 zelených, 2 dělivé, 2 kyselé<br>*Velký z boku a houf:* Velký, 4 skokani / 6 zelených, 3 dělivé, 1 kyselý<br>*Skokaní smršť:* z obou stran 6 zelených, 5 skokanů, 2 dělivé |
-| 9 | *Zkouška ohněm:* z obou stran 4 zelené, 2 skokani, 2 kyselé<br>*Dělivé jaro:* z obou stran 3 zelené, 3 dělivé<br>*Velký a kyselé:* Velký, 4 zelené / 4 zelené, 3 kyselé | *Kyselé peklo:* z obou stran 7 zelených, 3 skokani, 4 kyselé<br>*Velké v čele:* z obou stran Velký, 5 zelených, 3 skokani<br>*Všechno najednou:* z obou stran 5 zelených, 2 skokani, 2 dělivé, 2 kyselé |
+| **4** | Jeden z minibossů:<br>*Velký sliz:* Velký, 3 zelené<br>*Sliz v hrnci:* Sliz v hrnci, 3 zelené | – |
+| 5 | *Dělivé kleště:* z obou stran 3 zelené, 1 dělivý<br>*Kyselá kolona:* 4 zelené, 2 kyselé<br>*Hopsavé kleště:* z obou stran 3 zelené, 2 skokani<br>*Hladový host:* 4 zelené, 1 hltoun<br>*Chůva na výletě:* 4 zelené, 1 chůva | *Dělivá záplava:* z obou stran 4 zelené, 3 dělivé<br>*Velký na procházce:* Velký, 3 zelené / 5 zelených, 3 skokani<br>*Kyselé kleště:* z obou stran 5 zelených, 3 kyselé<br>*Hladové kleště:* z obou stran 5 zelených, 2 hltouni<br>*Slizí školka:* z obou stran 4 zelené, 2 chůvy |
+| 6 | *Kyselý déšť:* 5 zelených, 2 kyselé<br>*Dělivá kolona:* 3 zelené, 3 dělivé<br>*Rychlý přepad:* z obou stran 3 zelené, 2 skokani<br>*Šamanka na cestách:* 6 zelených, 1 šamanka<br>*Host a chůva:* 3 zelené, 1 hltoun / 2 zelené, 1 chůva | *Kyselá potopa:* 5 zelených, 4 kyselé / 5 zelených, 1 kyselý<br>*Velký a jeho dvůr:* Velký, 4 zelené / 4 zelené, 3 kyselé<br>*Skokaní bouře:* z obou stran 5 zelených, 5 skokanů<br>*Léčivý průvod:* z obou stran 6 zelených, 1 kyselý, 1 šamanka<br>*Hlad a školka:* 5 zelených, 3 hltouni / 4 zelené, 2 chůvy |
+| **7** | Jeden z minibossů:<br>*Dva Velké slizy:* z obou stran Velký, 2 skokani<br>*Dva slizy v hrnci:* z obou stran Sliz v hrnci, 2 skokani<br>*Velký a hrnec:* Velký, 2 skokani / Sliz v hrnci, 2 skokani | – |
+| 8 | *Pestrá směs:* z obou stran 4 zelené, 1 dělivý, 1 kyselý<br>*Hopsavá směs:* z obou stran 4 zelené, 3 skokani, 1 dělivý<br>*Velký z boku:* Velký, 3 zelené / 4 zelené, 2 dělivé<br>*Hostina:* z obou stran 4 zelené, 1 hltoun, 1 šamanka<br>*Výlet se školkou:* z obou stran 4 zelené, 2 skokani, 1 chůva | *Pestrá záplava:* z obou stran 5 zelených, 2 dělivé, 2 kyselé<br>*Velký z boku a houf:* Velký, 4 skokani / 6 zelených, 3 dělivé, 1 kyselý<br>*Skokaní smršť:* z obou stran 6 zelených, 5 skokanů, 2 dělivé<br>*Velká hostina:* z obou stran 6 zelených, 2 hltouni, 1 šamanka<br>*Hrnec a školka:* Sliz v hrnci, 4 zelené, 1 šamanka / 5 zelených, 2 chůvy |
+| 9 | *Zkouška ohněm:* z obou stran 4 zelené, 2 skokani, 2 kyselé<br>*Dělivé jaro:* z obou stran 3 zelené, 3 dělivé<br>*Velký a kyselé:* Velký, 4 zelené / 4 zelené, 3 kyselé<br>*Šamančin kruh:* z obou stran 5 zelených, 1 skokan, 1 šamanka<br>*Hlad a drobotina:* z obou stran 3 zelené, 1 hltoun, 1 chůva | *Kyselé peklo:* z obou stran 7 zelených, 3 skokani, 4 kyselé<br>*Velké v čele:* z obou stran Velký, 5 zelených, 3 skokani<br>*Všechno najednou:* z obou stran 5 zelených, 2 skokani, 2 dělivé, 2 kyselé<br>*Hrnce v čele:* z obou stran Sliz v hrnci, 4 zelené, 1 šamanka<br>*Nenasytná horda:* z obou stran 5 zelených, 2 skokani, 2 hltouni, 2 chůvy |
 | **10** | Jeden ze tří bossů:<br>*Král Sliz:* 4 skokani / **Král Sliz**, 6 zelených<br>*Kyselá královna:* 4 skokani / **Kyselá královna**, 6 zelených<br>*Slizí dvojčata:* z obou stran **Slizí dvojče**, 3 zelené | – |
 
-Lomítko odděluje strany. Strany se u vln na výběr a u 10. vlny losují, takže levá a pravá můžou být prohozené.
+Lomítko odděluje strany. Strany se losují u všech vln kromě první, takže levá a pravá můžou být prohozené.
 
 Vlnu můžeš zavolat dřív a dostaneš 1 rybku za každé 2 ušetřené sekundy.
+
+### Slizy, které mění plán
+
+Do 4. vlny hráč potká základní druhy. Od 5. vlny přicházejí Hltoun a Slizí chůva, od 6. i Šamanka, a na každou platí něco jiného:
+
+| Sliz | Co na něj platí | Proč nestačí totéž co jindy |
+|---|---|---|
+| Hltoun | Střelkyně a věže | Přední řada na něj s plným břichem nedosáhne a s každou spolknutou slábne |
+| Slizí chůva | Sůl a další zásahy celé strany | Z jednoho slizu je najednou pět a po jednom je nestihneš |
+| Šamanka | Silné rány, třeba Šermířka | Co slabé rány uberou, to ona hned doléčí |
+
+Hltoun s plným břichem a Šamanka zůstávají vzadu, dokud na jejich straně bojuje někdo jiný. Když zbydou sami, jdou k hradbě, takže vlna nikdy neuvázne. Spolknutá obránkyně neztrácí životy, dál zabírá obyvatelku a nejde přesunout.
+
+Ve 4. a 7. vlně se losuje miniboss. Na Velký sliz stačí vydržet a střílet, na Sliz v hrnci jsou potřeba silné rány nebo vylepšené obránkyně.
+
+U těchto čtyř druhů je v předpovědi vlny i při volbě cesty napsané, co umí. U ostatních se popis ukáže po najetí myší. Že na každý platí něco jiného, hlídá test.
 
 ### Finální bossové
 
@@ -165,7 +185,7 @@ V každé hře přijde jeden ze tří bossů. Vylosuje se hned na začátku a ce
 ### Volba cesty
 
 - Po 1., 2., 4., 5., 7. a 8. vlně si vybereš ze dvou cest další vlny: jedné klidnější a jedné těžší. Z každého seznamu se losuje jedna varianta.
-- 1., 4. a 7. vlna jsou pevně dané. Boss 10. vlny se losuje.
+- 1. vlna je pevně daná. Miniboss 4. a 7. vlny a boss 10. vlny se losují.
 - Těžší cesta má po odražení navíc jednu odměnu, kterou znáš předem: **35 rybek**, **2 nové obyvatelky**, **vylepšené karty v nabídce**, nebo **úpravu balíčku**.
 - Když další vlna vyrazí dřív, než předchozí odrazíš, nevybíráš si a přijde klidnější cesta.
 
@@ -273,7 +293,7 @@ Všechno se ukládá v prohlížeči, takže je v každém prohlížeči a na ka
 
 ## 7. Rozsah prototypu
 
-**Je v něm:** jedna hra na 10 vln (zhruba 10–15 minut), 40 karet ve 4 stylech, 6 druhů slizů, 12 rádkyň, 3 vůdkyně, volba cesty, 9 událostí, postup mezi hrami, uložení rozehrané hry, čeština a angličtina a jednoduchá kreslená grafika z tvarů.
+**Je v něm:** jedna hra na 10 vln (zhruba 10–15 minut), 40 karet ve 4 stylech, 8 druhů slizů, 2 minibossové, 3 finální bossové, 12 rádkyň, 3 vůdkyně, volba cesty, 9 událostí, postup mezi hrami, uložení rozehrané hry, čeština a angličtina a jednoduchá kreslená grafika z tvarů.
 
 **Není v něm:** 30 vln, hudba ani finální ilustrace.
 
