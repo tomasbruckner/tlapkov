@@ -1,7 +1,7 @@
 // Okno před novou hrou.
 import { plural, tr } from '../i18n.ts';
 import { LEADERS, LEADER_KEYS, LEVELS, UNLOCKS } from '../sim/data.ts';
-import { hasLeader, openLevels, winStars } from '../sim/progress.ts';
+import { hasLeader, openCards, openLevels, toggleCard, winStars } from '../sim/progress.ts';
 import type { Progress } from '../sim/progress.ts';
 import { app, audio, save } from './app.ts';
 import { LEADER_LOOKS } from './art.ts';
@@ -9,8 +9,18 @@ import { button, clock, el, put } from './dom.ts';
 import { portrait } from './faces.ts';
 import { levelText } from './hud.ts';
 import { backButton, showPanel } from './panel.ts';
+import { cardPool } from './pool.ts';
 import { start } from './session.ts';
 import { starBar, starsText, unlockChip } from './stars.ts';
+
+function showPool(toMenu: () => void): void {
+  showPanel(
+    el('h2', '', tr('Karty v nabídkách')),
+    el('p', '', tr('Odemčené karty, které nechceš potkávat, můžeš kliknutím vypnout. Ostatní pak budou chodit častěji.')),
+    cardPool(app.progress, (key) => { audio.click(); save(toggleCard(app.progress, key)); }),
+    backButton(() => showSetup(toMenu)),
+  );
+}
 
 /** Před novou hrou: postup, volba vůdkyně a stupně obtížnosti. */
 export function showSetup(toMenu: () => void, focus = '.main'): void {
@@ -74,7 +84,9 @@ export function showSetup(toMenu: () => void, focus = '.main'): void {
   const panel = showPanel(
     el('h2', '', tr('Nová hra')), records, starBar(), ...(soon.length ? [unlocks, detail] : []), choices,
     ...(app.started ? [el('p', 'news', tr('Rozehraná hra se začátkem nové zahodí.'))] : []),
-    button(tr('Začít hru'), 'btn main', () => { audio.click(); start(); }), backButton(toMenu, 'btn'),
+    button(tr('Začít hru'), 'btn main', () => { audio.click(); start(); }),
+    ...(openCards(app.progress.stars).length ? [button(tr('Karty v nabídkách'), 'btn', () => { audio.click(); showPool(toMenu); })] : []),
+    backButton(toMenu, 'btn'),
   );
   panel.classList.add('home');
   panel.querySelector<HTMLButtonElement>(focus)?.focus({ preventScroll: true });

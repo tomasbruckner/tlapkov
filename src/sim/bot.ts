@@ -26,15 +26,20 @@ export const BOTS: BotStyle[] = [
   { name: 'Využívá všechno, pomalu', pace: 4, rewards: true, full: true, path: 'smart' },
 ];
 
+/** Od nejužitečnější. Pořadí vychází z měření: o kolik častěji se vyhraje, když hráč kartu dostane na výběr. */
 const TASTE: CardKey[] = [
-  'bomberka', 'lucistnice', 'sermirka', 'rybarna', 'domek', 'ulicnice', 'stitonoska', 'kopinice', 'vez', 'katapult', 'trubacka', 'partacka',
-  'balista', 'sberna', 'zoldnerka', 'dvorek', 'trziste', 'osetrovna', 'knihovna', 'kovarna', 'stodola', 'trh', 'carodejka', 'prehlidka', 'sul', 'lecitelka', 'kapitanka', 'drapalka', 'palisada', 'dane',
-  'ohnostroj', 'smetana', 'santa', 'obchod', 'ozvena', 'kasicka', 'cajovna', 'najem', 'mesec', 'salva', 'oprava',
-  'mnau', 'svacinka', 'klubicko', 'rozkaz',
-  'slofik', 'brigada',
+  'domek', 'vez', 'dvorek', 'katapult', 'ulicnice', 'rybarna', 'prehlidka', 'kapitanka', 'sermirka', 'palisada', 'stitonoska', 'najem',
+  'balista', 'sberna', 'trziste', 'osetrovna', 'knihovna', 'kovarna', 'stodola',
+  'kopinice', 'trubacka', 'lucistnice', 'bomberka', 'partacka', 'drapalka', 'trh', 'salva', 'dane', 'carodejka', 'ohnostroj', 'sul',
+  'zoldnerka', 'obchod', 'ozvena', 'mesec', 'kasicka', 'cajovna', 'smetana', 'lecitelka', 'santa', 'oprava', 'mnau', 'svacinka',
+  'klubicko', 'rozkaz', 'slofik', 'brigada',
 ];
+/** Odemčené karty, které si hráč s tímhle úsudkem v „Kartách v nabídkách“ nechá zapnuté. Víc jich jen ředí nabídku. */
+export const KEPT: CardKey[] = ['katapult', 'prehlidka', 'kapitanka', 'salva'];
 /** O kolik míst si v pořadí polepší karta rozestavěného stylu. */
-const STYLE_PULL = 14;
+const STYLE_PULL = 7;
+/** O kolik míst klesne za každý kus, který už má. */
+const COPY_DROP = 5;
 
 export class Bot {
   private wait = 0;
@@ -50,7 +55,8 @@ export class Bot {
 
   /** Čím nižší číslo, tím radši kartu má. */
   private taste(k: CardKey): number {
-    return TASTE.indexOf(k) - (CARDS[k].style && CARDS[k].style === this.lead ? STYLE_PULL : 0);
+    const copies = [...this.game.allCards(), ...this.game.buildings].filter((c) => c.key === k).length;
+    return TASTE.indexOf(k) + copies * COPY_DROP - (CARDS[k].style && CARDS[k].style === this.lead ? STYLE_PULL : 0);
   }
 
   /** Kolik rybek si nechává stranou, když z úspor něco má. */

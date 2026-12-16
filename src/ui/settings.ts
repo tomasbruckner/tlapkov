@@ -11,7 +11,7 @@ export interface Settings {
   autoPause: boolean;
 }
 
-const KEY = 'tlapkov.settings';
+export const SETTINGS = 'tlapkov.settings';
 
 /** Uloží text. V anonymním okně nebo s plným úložištěm se jen nic neuloží. */
 export function store(key: string, text: string | null): void {
@@ -29,6 +29,36 @@ export function read(key: string): string | null {
   }
 }
 
+/** Zapíše všechno, nebo nic. Když se něco zapsat nepovede, vrátí původní stav a řekne false. */
+export function storeAll(parts: Record<string, string | null>): boolean {
+  const old: [string, string | null][] = []; // jen to, co se už přepsalo
+  try {
+    for (const [key, text] of Object.entries(parts)) {
+      const was = localStorage.getItem(key);
+      if (text === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, text);
+      old.push([key, was]);
+    }
+    return true;
+  } catch {
+    // Nejdřív uvolnit místo, aby se původní stav zase vešel.
+    for (const [key] of old) store(key, null);
+    for (const [key, text] of old) store(key, text);
+    return false;
+  }
+}
+
+let asked = false;
+
+/** Poprosí prohlížeč, ať data hry sám nemaže. Nejvýš jednou za načtení stránky, některý se na to ptá hráče. */
+export async function keepStorage(): Promise<void> {
+  if (asked) return;
+  asked = true;
+  try {
+    if (!await navigator.storage.persisted()) await navigator.storage.persist();
+  } catch { /* prohlížeč to neumí, hra se ukládá i tak */ }
+}
+
 /** Načte nastavení, poškozené nebo chybějící hodnoty nahradí výchozími. */
 export function parseSettings(text: string | null): Settings {
   let raw: Partial<Record<keyof Settings, unknown>> = {};
@@ -44,9 +74,9 @@ export function parseSettings(text: string | null): Settings {
 }
 
 // Dřív se ukládalo jen vypnutí zvuku.
-export const settings: Settings = parseSettings(read(KEY) ?? (read('tlapkov.muted') === '1' ? '{"muted":true}' : null));
+export const settings: Settings = parseSettings(read(SETTINGS) ?? (read('tlapkov.muted') === '1' ? '{"muted":true}' : null));
 
 export function change(part: Partial<Settings>): void {
   Object.assign(settings, part);
-  store(KEY, JSON.stringify(settings));
+  store(SETTINGS, JSON.stringify(settings));
 }

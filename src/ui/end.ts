@@ -9,6 +9,7 @@ import { addGame, describe } from './journal.ts';
 import { showMenu } from './menu.ts';
 import { esc, row, showPanel } from './panel.ts';
 import { restart } from './session.ts';
+import { keepStorage } from './settings.ts';
 import { starBar, starsText } from './stars.ts';
 
 export function showEnd(): void {
@@ -20,6 +21,7 @@ export function showEnd(): void {
   const opened = openLevels(app.progress);
   const last = { won, level, cleared: app.game.cleared, time: app.game.time };
   save(finishGame(app.progress, last));
+  void keepStorage(); // teď je o co přijít a hráč nikam nespěchá
   const newLevel = openLevels(app.progress) > opened ? openLevels(app.progress) : 0;
   const fresh = UNLOCKS.filter((u) => u.stars > app.starsBefore && u.stars <= app.progress.stars);
   const decors = DECORS.filter((d) => d.stars > app.starsBefore && d.stars <= app.progress.stars).map((d) => d.name);

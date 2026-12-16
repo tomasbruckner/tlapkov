@@ -66,9 +66,12 @@ export function save(p: Progress): void {
   store(SAVE, JSON.stringify(p));
 }
 
+/** Rozehraná hra tak, jak se ukládá do prohlížeče i do zálohy. */
+export const savedGame = () => ({ starsBefore: app.starsBefore, credited: app.credited, log: app.log, state: app.game.save() });
+
 /** Uloží rozehranou hru, aby se k ní šlo vrátit i po zavření prohlížeče. */
 export function saveGame(): void {
-  if (app.started) store(GAME, JSON.stringify({ starsBefore: app.starsBefore, credited: app.credited, log: app.log, state: app.game.save() }));
+  if (app.started) store(GAME, JSON.stringify(savedGame()));
 }
 
 /** Načte rozehranou hru z minula. Vrátí false, když žádná není nebo nejde načíst. */

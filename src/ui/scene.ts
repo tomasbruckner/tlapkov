@@ -12,6 +12,9 @@ import {
 const VIEW = 1500; // kolik světových jednotek se vejde na šířku; slizy přicházejí zpoza okraje
 const FONT = '"Baloo 2 Variable", "Trebuchet MS", sans-serif';
 
+/** O kolik výš patří ukazatel životů, když má sliz něco na hlavě. */
+const HAT: Partial<Record<EnemyKey, number>> = { kral: 52, kralovna: 46, chuva: 26, samanka: 34, hrnec: 34 };
+
 interface Blob { x: number; y: number; vx: number; vy: number; r: number; color: string; age: number; life: number }
 interface Text { x: number; y: number; text: string; color: string; size: number; age: number; icon?: boolean }
 type Shooter = Extract<GameEvent, { k: 'shot' }>['who'];
@@ -125,6 +128,7 @@ export class Scene {
     let best: Unit | null = null;
     let dist = 30 * this.S + 8;
     for (const u of game.units) {
+      if (u.inside) continue;
       const d = Math.hypot(this.screenX(u.x) - px, this.ground + this.depth(u) * this.S - 40 * this.S - py);
       if (d < dist) { dist = d; best = u; }
     }
@@ -138,7 +142,7 @@ export class Scene {
 
   private arrows(game: Game): { wall: Wall; x: number; y: number }[] {
     return game.walls.flat()
-      .filter((w) => w.up && game.units.some((u) => u.wall === w) && game.frontWall((1 - w.side) as Side))
+      .filter((w) => w.up && game.units.some((u) => u.wall === w && !u.inside) && game.frontWall((1 - w.side) as Side))
       .map((wall) => ({ wall, x: this.screenX(wallX(wall)), y: this.ground - 158 * this.S }));
   }
 
@@ -183,6 +187,16 @@ export class Scene {
           this.spray(e.x, -80, 20, slimeColor(e.key), 190);
           this.shake = 10;
           break;
+        case 'gulp':
+          this.say(e.x, -96, tr('Ham!'), '#ffb3a0', 24);
+          this.spray(e.x, -30, 10, slimeColor('hltoun'), 130);
+          break;
+        case 'freed':
+          this.rings.push({ x: e.x, color: '#ffd24d', age: 0 });
+          this.say(e.x, -96, tr('Je venku!'), '#ffd24d', 22);
+          break;
+        case 'unload': this.spray(e.x, -50, 14, slimeColor('maly'), 170); break;
+        case 'mend': this.rings.push({ x: e.x, color: '#8ff0c0', age: 0 }); break;
         case 'hallHit': this.shake = Math.max(this.shake, 6); this.flash = 0.35; break;
         case 'build': this.spray(e.x, -10, 14, '#f3dcb4', 110); break;
         case 'upgrade':
@@ -355,7 +369,7 @@ export class Scene {
   }
 
   private drawUnits(c: CanvasRenderingContext2D, game: Game, alpha: number, aim: Aim, front: boolean): void {
-    const list = game.units.filter((u) => UNITS[u.key].front === front).sort((a, b) => this.depth(a) - this.depth(b));
+    const list = game.units.filter((u) => !u.inside && UNITS[u.key].front === front).sort((a, b) => this.depth(a) - this.depth(b));
     for (const u of list) {
       const x = u.px + (u.x - u.px) * alpha;
       const walk = !u.atPost || Math.abs(u.x - u.px) > 0.5;
@@ -389,16 +403,18 @@ export class Scene {
       const gap = e.jumped ? 0 : ((e.id * 7) % 5) * 9 + r * 0.6;
       const d = e.pd + (e.d - e.pd) * alpha + gap;
       const s = e.side === 0 ? -1 : 1;
+      const prey = game.swallowed(e);
       this.at(s * d, this.depth(e) + 4, s, () => {
         shadow(c, r);
         drawSlime(c, e.key, {
           t: this.t + e.id * 0.83, moving: Math.abs(e.d - e.pd) > 0.01,
           swing: (game.time - e.atkAt) / 0.3,
           hurt: game.time - e.hurtAt < 0.14, rage: game.enraged(e),
+          prey: prey && UNIT_LOOKS[prey.key], riders: e.riders,
         });
       });
       if (e.hp < e.max - 0.1) {
-        this.at(s * d, 0, 1, () => this.bar(c, -r * 1.75 - (e.key === 'kral' ? 52 : e.key === 'kralovna' ? 46 : 12), Math.max(30, r * 1.3), e.hp / e.max, '#ffb35c'));
+        this.at(s * d, 0, 1, () => this.bar(c, -r * 1.75 - (HAT[e.key] ?? 12), Math.max(30, r * 1.3), e.hp / e.max, '#ffb35c'));
       }
     }
   }
@@ -722,6 +738,11 @@ export class Scene {
 }
 
 
+/** Kolikrát se poloměr slizu vejde do obrázku. Kdo má něco na hlavě, potřebuje víc místa. */
+const ICON_FIT: Partial<Record<EnemyKey, number>> = {
+  kral: 3.1, kralovna: 3.1, skokan: 2.9, dvojce: 2.9, chuva: 3, samanka: 3.2, hrnec: 2.7,
+};
+
 /** Malý obrázek slizu pro ohlášení vlny. */
 export function slimeIcon(key: EnemyKey, size: number): HTMLCanvasElement {
   const cv = document.createElement('canvas');
@@ -729,7 +750,7 @@ export function slimeIcon(key: EnemyKey, size: number): HTMLCanvasElement {
   cv.style.width = cv.style.height = `${size}px`;
   const c = cv.getContext('2d')!;
   const r = ENEMIES[key].radius;
-  const k = (size * 2) / (r * (key === 'kral' || key === 'kralovna' ? 3.1 : key === 'skokan' || key === 'dvojce' ? 2.9 : 2.5));
+  const k = (size * 2) / (r * (ICON_FIT[key] ?? 2.5));
   c.translate(size, size * 2 - 3);
   c.scale(k, k);
   drawSlime(c, key, { t: 0, moving: false });
