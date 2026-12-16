@@ -18,7 +18,7 @@ const END = 4.5;
 interface Bubble { key: BossKey; x: number; y: number; id: number; text: string; age: number }
 interface Ending {
   key: BossKey;
-  x: number; // kde je loužička
+  x: number; // kam dopadne, co po něm zbyde
   from: number; // kde byl boss nakreslený
   age: number;
   to: number | null | undefined; // druhé dvojče, undefined = ještě se neví
@@ -34,12 +34,32 @@ export interface Effects {
 /** Posun a zmáčknutí slizu proti tomu, kde ho mají pravidla. */
 export interface Pose { d: number; y: number; w: number; h: number }
 
+interface Box { left: number; right: number; top: number; bottom: number }
+
+/**
+ * Najde nápisu místo mezi těmi, co už tu jsou: když by se s některým kryl, posune ho nad něj.
+ * Bossové mohou přijít dva a stát vedle sebe. Vrací, o kolik se posunul.
+ */
+export function stack(taken: Box[], box: Box): number {
+  const start = box.top;
+  for (const o of [...taken].sort((a, b) => b.bottom - a.bottom)) {
+    if (box.left >= o.right || box.right <= o.left || box.top >= o.bottom || box.bottom <= o.top) continue;
+    const h = box.bottom - box.top;
+    box.bottom = o.top - 6;
+    box.top = box.bottom - h;
+  }
+  taken.push(box);
+  return box.top - start;
+}
+
 export const isBoss = (key: EnemyKey): key is BossKey => key in BOSSES;
 
 /** Rozestup, aby se slizy u hradby úplně nepřekrývaly. */
 export const spread = (e: Enemy): number => (e.jumped ? 0 : ((e.id * 7) % 5) * 9 + ENEMIES[e.key].radius * 0.6);
 
 const sign = (s: Side) => (s === 0 ? -1 : 1);
+/** Jak vysoko je nad bossem vykřičník. */
+const alertY = (key: BossKey) => -ENEMIES[key].radius * 1.75 - (key === 'kral' ? 96 : key === 'kralovna' ? 88 : 108);
 const ease = (p: number) => 1 - (1 - p) * (1 - p);
 
 export class BossShow {
@@ -53,6 +73,7 @@ export class BossShow {
   private ends: Ending[] = [];
   private landed: { side: Side; age: number }[] = [];
   private rains: { x: number; age: number }[] = [];
+  private bars: Box[] = []; // ukazatele životů v tomhle snímku
 
   constructor(fx: Effects) { this.fx = fx; }
 
@@ -100,7 +121,7 @@ export class BossShow {
           break;
         case 'splat':
           if (!isBoss(e.key)) break;
-          this.ends.push({ key: e.key, x: e.x, from: this.lastSeen(e.key, e.x), age: 0, to: undefined });
+          this.ends.push({ key: e.key, x: this.free(e.x), from: this.lastSeen(e.key, e.x), age: 0, to: undefined });
           fx.spray(e.x, -60, 26, e.key === 'kral' ? WARN : slimeColor(e.key), 260);
           break;
         default: break;
@@ -147,6 +168,12 @@ export class BossShow {
     if (!near) return x;
     this.drawn.delete(near[0]);
     return near[1].x;
+  }
+
+  /** Když na stejném místě leží koruna nebo mašle po jiném bossovi, dopadne další vedle, dál od města. */
+  private free(x: number): number {
+    while (this.ends.some((o) => Math.abs(o.x - x) < 78)) x += Math.sign(x) * 80;
+    return x;
   }
 
   /** Bublina patří nad mrak Královny, poslední slova nad let koruny a šátků. */
@@ -208,6 +235,8 @@ export class BossShow {
     const h = 13;
     const at = (hp: number) => -w / 2 + w * Math.max(0, Math.min(1, hp / e.max));
     const plotting = !!e.turn?.plot;
+    const x = this.drawn.get(e.id)?.x ?? 0;
+    this.bars.push({ left: x - w / 2, right: x + w / 2, top: y - 10, bottom: y + h + 3 });
     shape(c, INK, () => c.roundRect(-w / 2 - 3, y - 3, w + 6, h + 6, 6), 0);
     shape(c, '#ffb35c', () => c.roundRect(-w / 2, y, Math.max(2, at(e.hp) + w / 2), h, 4), 0);
     if (plotting && e.turn!.plot > PLOT_AIR && e.hp > e.turn!.mark) {
@@ -215,9 +244,9 @@ export class BossShow {
       shape(c, Math.sin(this.t * 12) > -0.2 ? '#fff27a' : WARN, () => c.rect(from, y, at(e.hp) - from, h), 0);
       stroke(c, INK, 2.5, () => { c.moveTo(from, y); c.lineTo(from, y + h); });
     } else if (e.hp > e.max * BOSS_HALF) {
-      const x = at(e.max * BOSS_HALF);
-      shape(c, INK, () => c.rect(x - 1.5, y, 3, h), 0);
-      shape(c, WARN, poly(c, x - 6, y - 10, x + 6, y - 10, x, y - 1), 2);
+      const m = at(e.max * BOSS_HALF);
+      shape(c, INK, () => c.rect(m - 1.5, y, 3, h), 0);
+      shape(c, WARN, poly(c, m - 6, y - 10, m + 6, y - 10, m, y - 1), 2);
     }
   }
 
@@ -277,14 +306,19 @@ export class BossShow {
       if (a.key === 'kralovna' && e) this.cloud(c, sign(e.side) * (e.d + spread(e)), -235, 95, Math.min(1, a.age, 6 - a.age), true);
     }
     for (const e of game.enemies) {
-      if (isBoss(e.key) && e.turn?.plot) this.warn(c, e, game, px(24, 15));
+      if (isBoss(e.key) && e.turn?.plot) this.warn(c, e, game);
     }
     for (const r of this.rains) this.drops(c, r.x, 110, 1 - r.age / 0.6);
     for (const o of this.ends) this.end(c, o);
-    for (const b of this.bubbles) {
+    // Nápisy až nakonec a od nejnižšího, ať se dva bossové vedle sebe nepřekřikují.
+    const taken = this.bars.splice(0);
+    const low = (key: EnemyKey) => alertY(key as BossKey);
+    const plotting = game.enemies.filter((e) => isBoss(e.key) && e.turn && e.turn.plot > PLOT_AIR);
+    for (const e of plotting.sort((a, b) => low(b.key) - low(a.key) || a.id - b.id)) this.alert(c, e, px(24, 15), taken);
+    for (const b of [...this.bubbles].sort((p, q) => q.y - p.y)) {
       const e = b.id ? game.enemies.find((o) => o.id === b.id) : undefined;
       if (e) b.x = sign(e.side) * (e.d + spread(e));
-      this.bubble(c, b, px(24, 14));
+      this.bubble(c, b, px(24, 14), taken);
     }
     c.globalAlpha = 1;
   }
@@ -298,7 +332,8 @@ export class BossShow {
     this.text(c, tr('{0} s', Math.ceil(left)), x, -98, size, WARN);
   }
 
-  private warn(c: Ctx, e: Enemy, game: Game, size: number): void {
+  /** Co je v ohrožení a čím. */
+  private warn(c: Ctx, e: Enemy, game: Game): void {
     const key = e.key as BossKey;
     const { plot } = e.turn!;
     const s = sign(e.side);
@@ -329,8 +364,9 @@ export class BossShow {
       const o = game.hungry(e);
       if (o) {
         const tx = sign(o.side) * (o.d + spread(o));
-        const top = -r * 2.1 - 28;
-        const path = (p: number): [number, number] => [bx + (tx - bx) * p, top - Math.sin(p * Math.PI) * 190];
+        // Drží ji vedle sebe, ať nezakrývá ukazatele životů.
+        const hold = bx + s * (r + 24);
+        const path = (p: number): [number, number] => [hold + (tx - hold) * p, -r * (1.1 + p) - Math.sin(p * Math.PI) * 260];
         c.setLineDash([12, 12]);
         c.lineDashOffset = -this.t * 60;
         stroke(c, 'rgba(255,242,122,.85)', 5, () => {
@@ -346,10 +382,18 @@ export class BossShow {
         c.restore();
       }
     }
-    if (air) return;
+  }
 
-    // Vykřičník s odpočtem a popiskem.
-    const y = -r * 1.75 - (key === 'kral' ? 96 : key === 'kralovna' ? 88 : 108);
+  /** Vykřičník s odpočtem a popiskem nad bossem, který se chystá. */
+  private alert(c: Ctx, e: Enemy, size: number, taken: Box[]): void {
+    const { plot } = e.turn!;
+    const text = BOSSES[e.key as BossKey].plot;
+    const bx = sign(e.side) * (e.d + spread(e));
+    c.font = `800 ${size}px ${FONT}`;
+    const half = c.measureText(text).width / 2 + 10;
+    const mid = Math.max(-EDGE + half, Math.min(EDGE - half, bx));
+    const low = alertY(e.key as BossKey);
+    const y = low + stack(taken, { left: Math.min(mid - half, bx - 22), right: Math.max(mid + half, bx + 22), top: low - 28 - size, bottom: low + 22 });
     const left = (plot - PLOT_AIR) / (PLOT_SECONDS - PLOT_AIR);
     shape(c, '#fff6e0', ellipse(c, bx, y, 19), 3);
     stroke(c, '#e0453a', 6, () => c.arc(bx, y, 14, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left));
@@ -357,7 +401,7 @@ export class BossShow {
     c.textAlign = 'center';
     c.fillStyle = INK;
     c.fillText('!', bx, y + 8);
-    this.text(c, BOSSES[key].plot, bx, y - 28, size, WARN);
+    this.text(c, text, bx, y - 28, size, WARN);
   }
 
   /** Text, který nikdy nepřeteče přes okraj obrazovky. */
@@ -405,7 +449,7 @@ export class BossShow {
     c.globalAlpha = 1;
   }
 
-  private bubble(c: Ctx, b: Bubble, size: number): void {
+  private bubble(c: Ctx, b: Bubble, size: number, taken: Box[]): void {
     c.font = `800 ${size}px ${FONT}`;
     const lines: string[] = [];
     for (const word of b.text.split(' ')) {
@@ -417,24 +461,25 @@ export class BossShow {
     const h = lines.length * size * 1.12 + size * 0.7;
     const x = Math.max(-EDGE + w + 12, Math.min(EDGE - w - 12, b.x - Math.sign(b.x) * 40));
     const tip = Math.max(x - w + 26, Math.min(x + w - 26, b.x));
-    const bottom = b.y - 16;
+    const tail = b.y + 4 + stack(taken, { left: x - w - 4, right: x + w + 4, top: b.y - 20 - h, bottom: b.y + 4 });
+    const bottom = tail - 20;
     const pop = Math.min(1, b.age / 0.18);
     c.save();
     c.globalAlpha = Math.min(1, (SPEECH - b.age) / 0.4);
-    c.translate(tip, b.y);
+    c.translate(tip, tail);
     c.scale(0.5 + 0.5 * pop, 0.5 + 0.5 * pop);
-    c.translate(-tip, -b.y);
+    c.translate(-tip, -tail);
     shape(c, '#fff9ea', () => {
       c.roundRect(x - w, bottom - h, w * 2, h, 16);
       c.moveTo(tip - 13, bottom - 2);
-      c.lineTo(tip, b.y + 4);
+      c.lineTo(tip, tail);
       c.lineTo(tip + 13, bottom - 2);
     }, 5);
     // Vnitřek ještě jednou bez čáry, ať mezi bublinou a ocáskem nezůstane.
     shape(c, '#fff9ea', () => {
       c.roundRect(x - w, bottom - h, w * 2, h, 16);
       c.moveTo(tip - 13, bottom - 4);
-      c.lineTo(tip, b.y + 4);
+      c.lineTo(tip, tail);
       c.lineTo(tip + 13, bottom - 4);
     }, 0);
     c.fillStyle = INK;

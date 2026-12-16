@@ -64,7 +64,7 @@ export const EN: Dict = {
     'Kyselá královna plive na hradbu z dálky, Slizí dvojčata přijdou z obou stran naráz.': 'The Acid Queen spits at the wall from afar, the Slime Twins come from both sides at once.',
     'Boss 10. vlny. Každých 10 sekund vypustí dva malé slizy.': 'The boss of wave 10. Releases two small slimes every 10 seconds.',
     'V půlce životů': 'At half health',
-    'Vždycky se na to {0} sekundy chystá. Když mu mezitím ubereš životy, které na ukazateli blikají žlutě, nevyjde to.': 'It always takes {0} seconds to get ready. Take away the health that flashes yellow on the bar in that time and it fails.',
+    'Boss se na to vždycky {0} sekundy chystá. Když mu mezitím ubereš životy, které na ukazateli blikají žlutě, nevyjde to.': 'The boss always takes {0} seconds to get ready. Take away the health that flashes yellow on the bar in that time and it fails.',
     'Začne skákat na hradbu. Každý skok jí ubere životy a na {0} s zavře budovu, která je k ní nejblíž.': 'Starts jumping on the wall. Every jump damages it and closes the building nearest to it for {0} s.',
     'Začne na obránkyně u hradby spouštět kyselý déšť. Když je včas přesuneš jinam, nic se jim nestane.': 'Starts pouring acid rain on the defenders at the wall. Move them elsewhere in time and they will not be hurt.',
     'Zdravější dvojče hodí tomu oslabenému přes město svačinu a srovná mu životy podle sebe. Každé to udělá nejvýš jednou.': 'The healthier twin throws the weakened one a snack across the town and brings its health up to its own. Each does it once at most.',

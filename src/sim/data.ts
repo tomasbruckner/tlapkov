@@ -249,13 +249,11 @@ export const BOSSES: Record<BossKey, BossDef> = {
 
 export const BOSS_KEYS = Object.keys(BOSSES) as BossKey[];
 
-/** Co boss začne dělat v půlce životů a jak tomu zabránit. U ostatních slizů nic. */
-export const turnText = (key: EnemyKey): string => (key in BOSSES
-  ? `${BOSSES[key as BossKey].turn} ${tr('Vždycky se na to {0} sekundy chystá. Když mu mezitím ubereš životy, které na ukazateli blikají žlutě, nevyjde to.', PLOT_SECONDS)}`
-  : '');
+/** Jak kousku zabránit. Platí pro všechny bosse stejně. */
+export const FOIL_TEXT = tr('Boss se na to vždycky {0} sekundy chystá. Když mu mezitím ubereš životy, které na ukazateli blikají žlutě, nevyjde to.', PLOT_SECONDS);
 /** Popis slizu do přehledu a nápověd, u bosse i se zlomem. */
 export const slimeNote = (key: EnemyKey): string =>
-  (key in BOSSES ? `${ENEMIES[key].note} ${tr('V půlce životů')}: ${turnText(key)}` : ENEMIES[key].note);
+  (key in BOSSES ? `${ENEMIES[key].note} ${tr('V půlce životů')}: ${BOSSES[key as BossKey].turn} ${FOIL_TEXT}` : ENEMIES[key].note);
 
 // ---------- Karty ----------
 

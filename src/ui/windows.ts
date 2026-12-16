@@ -1,6 +1,6 @@
 // Okna během hry: výběry mezi vlnami, balíček a boss.
 import { plural, tr } from '../i18n.ts';
-import { BOSSES, CARDS, ENEMIES, STYLE_KEYS, cardText, turnText } from '../sim/data.ts';
+import { BOSSES, CARDS, ENEMIES, FOIL_TEXT, STYLE_KEYS, cardText } from '../sim/data.ts';
 import type { Side } from '../sim/data.ts';
 import { EVENTS, REWARDS } from '../sim/encounters.ts';
 import type { Card, Choice, Path } from '../sim/game.ts';
@@ -171,12 +171,12 @@ export function showBoss(): void {
   audio.click();
   app.browsing = true;
   cancel();
-  const { wave, tip } = BOSSES[app.game.boss];
+  const { wave, tip, turn } = BOSSES[app.game.boss];
   const text = el('div');
   text.append(
     el('h2', '', wave),
     el('p', '', ENEMIES[app.game.boss].note),
-    el('h3', '', tr('V půlce životů')), el('p', '', turnText(app.game.boss)), el('h3', '', tr('Jak se připravit')), el('p', '', tip),
+    el('h3', '', tr('V půlce životů')), el('p', '', `${turn} ${FOIL_TEXT}`), el('h3', '', tr('Jak se připravit')), el('p', '', tip),
   );
   const box = el('div', 'boss');
   box.append(slimeIcon(app.game.boss, 180), text);

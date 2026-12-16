@@ -213,6 +213,7 @@ Každý má vlastní příchod s hláškou, zlom v půlce životů a vlastní ko
 - Král a Královna se 15 s po každém pokusu začnou chystat znovu.
 - **Zlom je vidět předem.** Na ukazateli životů ho ukazuje ryska. Na každý kousek se boss 4 s chystá, bojuje u toho dál a hra ukazuje, kam míří: na kterou budovu, na kterou hradbu, ke kterému dvojčeti.
 - **Dá se na něj reagovat.** Část životů bosse (20 % ze všech) bliká žlutě. Když ji hráč během chystání ubere, kousek nevyjde. Dešti jde navíc uhnout přesunem obránkyň, skok se dá spravit Opravou hradby a svačina nic nepřidá, když jsou dvojčata oslabená stejně.
+- Když přijdou bossové dva, má každý vlastní hlášku, varování i konec. Nápisy se skládají nad sebe.
 - Představení hru nezastaví. Jen okno po výhře počká asi 2 s, až boss dohraje svůj konec.
 
 Že každý boss vyžaduje jinou obranu, hlídá test. Automatický hráč poráží všechny tři zhruba v 90 % her, ve kterých se k nim dostane.

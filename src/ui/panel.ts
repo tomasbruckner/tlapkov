@@ -10,6 +10,7 @@ export function showPanel(...content: (Node | string)[]): HTMLElement {
   modal.replaceChildren(panel);
   modal.hidden = false;
   modal.classList.remove('wait');
+  modal.scrollTop = 0; // Chrome si pamatuje posun z minulého okna
   return panel;
 }
 
