@@ -11,7 +11,7 @@ import type { Group } from '../sim/encounters.ts';
 import { Game } from '../sim/game.ts';
 import type { Card, Choice, GameEvent, Path, Setup, Target } from '../sim/game.ts';
 import {
-  NEW_PROGRESS, addWaves, finishGame, hasLeader, nextGoal, openLevels, parseProgress, townAt, unlockedKeys, winStars,
+  NEW_PROGRESS, addWaves, finishGame, hasLeader, nextGoal, openCards, openLevels, parseProgress, toggleCard, townAt, unlockedKeys, winStars,
 } from '../sim/progress.ts';
 import type { Progress } from '../sim/progress.ts';
 import { gamesTable, hasNews, newsList, newsRead, reportBox, versionText } from './about.ts';
@@ -20,6 +20,7 @@ import { Audio } from './audio.ts';
 import { $, button, canvas, choice, clock, el, put } from './dom.ts';
 import { advisorFace, cardFace, leaderFace, portrait, styleTag } from './faces.ts';
 import { glossary } from './glossary.ts';
+import { cardPool } from './pool.ts';
 import { addFault, addGame, describe, entry, games, wipeJournal } from './journal.ts';
 import { Scene, slimeIcon } from './scene.ts';
 import { SPEEDS, change, read, settings, store } from './settings.ts';
@@ -886,6 +887,15 @@ function unlockChip(u: Unlock, show: (text: string) => void): HTMLElement {
   return b;
 }
 
+function showPool(): void {
+  showPanel(
+    el('h2', '', tr('Karty v nabídkách')),
+    el('p', '', tr('Odemčené karty, které nechceš potkávat, můžeš kliknutím vypnout. Ostatní pak budou chodit častěji.')),
+    cardPool(progress, (key) => { audio.click(); save(toggleCard(progress, key)); }),
+    esc(button(tr('Zpět'), 'btn main', () => { audio.click(); showSetup(); })),
+  );
+}
+
 /** Před novou hrou: postup, volba vůdkyně a stupně obtížnosti. */
 function showSetup(focus = '.main'): void {
   const pick = (part: Partial<Progress>, from: string) => {
@@ -948,7 +958,9 @@ function showSetup(focus = '.main'): void {
   const panel = showPanel(
     el('h2', '', tr('Nová hra')), records, starBar(), ...(soon.length ? [unlocks, detail] : []), choices,
     ...(started ? [el('p', 'news', tr('Rozehraná hra se začátkem nové zahodí.'))] : []),
-    button(tr('Začít hru'), 'btn main', () => { audio.click(); start(); }), back('btn'),
+    button(tr('Začít hru'), 'btn main', () => { audio.click(); start(); }),
+    ...(openCards(progress.stars).length ? [button(tr('Karty v nabídkách'), 'btn', () => { audio.click(); showPool(); })] : []),
+    back('btn'),
   );
   panel.classList.add('home');
   panel.querySelector<HTMLButtonElement>(focus)?.focus({ preventScroll: true });

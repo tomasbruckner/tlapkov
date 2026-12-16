@@ -378,6 +378,9 @@ b { font-weight: 800; }
 .card .lock { position: absolute; z-index: 1; top: 6px; right: 12px; width: auto !important; }
 .person { position: relative; }
 .person .lock { position: absolute; top: 10px; right: 10px; }
+.pool .state[hidden] { display: none; }
+.pool .state { position: absolute; z-index: 1; left: 50%; top: 20px; transform: translateX(-50%); padding: 1px 10px; border-radius: 99px; border: 2px solid var(--ink); background: var(--night-2); color: #fff; font-size: 14px; font-weight: 700; }
+.pool .card[aria-pressed=false] .face { filter: grayscale(.8) brightness(.62); }
 .legend { flex-basis: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; }
 .btn.small { font-size: 16px; padding: 6px 14px; }
 .entries.cards .btn.small { margin: 0 calc(50% - 100px); width: 200px; }

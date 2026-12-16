@@ -1,8 +1,10 @@
 // Postup mezi hrami. Jen čisté funkce, ukládání řeší UI.
 import { DECORS, LEADERS, LEVELS, PAW_STARS, RULES, UNLOCKS } from './data.ts';
-import type { DecorKey, LeaderKey, Unlock, UnlockKey } from './data.ts';
+import type { CardKey, DecorKey, LeaderKey, Unlock, UnlockKey } from './data.ts';
 
 export interface Progress {
+  /** Odemčené karty, které si hráč vypnul, aby mu neředily nabídku. */
+  off: CardKey[];
   stars: number;
   games: number;
   wins: number;
@@ -17,7 +19,7 @@ export interface Progress {
 }
 
 export const NEW_PROGRESS: Progress = {
-  stars: 0, games: 0, wins: 0, bestWave: 0, fastest: null, beaten: 0, level: 1, leader: 'micka',
+  off: [], stars: 0, games: 0, wins: 0, bestWave: 0, fastest: null, beaten: 0, level: 1, leader: 'micka',
 };
 
 /** Načte uložený postup. Poškozené nebo chybějící hodnoty nahradí výchozími. */
@@ -29,6 +31,7 @@ export function parseProgress(text: string | null): Progress {
   } catch { /* poškozený záznam = začínáme znovu */ }
   const count = (v: unknown, max = 1e9) => (typeof v === 'number' && v > 0 ? Math.min(max, Math.floor(v)) : 0);
   const p: Progress = {
+    off: openCards(count(raw.stars)).filter((k) => Array.isArray(raw.off) && raw.off.includes(k)),
     stars: count(raw.stars),
     games: count(raw.games),
     wins: count(raw.wins),
@@ -45,7 +48,13 @@ export function parseProgress(text: string | null): Progress {
 }
 
 export const unlocksAt = (stars: number): Unlock[] => UNLOCKS.filter((u) => u.stars <= stars);
-export const unlockedKeys = (p: Progress): UnlockKey[] => unlocksAt(p.stars).map((u) => u.key);
+/** Odemčené karty. Jen ty jde vypnout: se všemi vypnutými má hráč stejnou nabídku jako na začátku. */
+export const openCards = (stars: number): CardKey[] => unlocksAt(stars).flatMap((u) => (u.kind === 'card' ? [u.key] : []));
+/** Co se může v nové hře objevit navíc k základu. */
+export const unlockedKeys = (p: Progress): UnlockKey[] =>
+  unlocksAt(p.stars).map((u) => u.key).filter((k) => !(p.off as UnlockKey[]).includes(k));
+export const toggleCard = (p: Progress, key: CardKey): Progress =>
+  ({ ...p, off: p.off.includes(key) ? p.off.filter((k) => k !== key) : [...p.off, key] });
 export const nextUnlock = (stars: number): Unlock | undefined => UNLOCKS.find((u) => u.stars > stars);
 
 /** Jak je město vyzdobené. */
