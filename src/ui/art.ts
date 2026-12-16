@@ -724,7 +724,7 @@ export function drawHall(c: Ctx, t: number, health: number, paws = 0): void {
   c.restore();
 }
 
-export function drawBuilding(c: Ctx, key: CardKey, t: number, up = false): void {
+export function drawBuilding(c: Ctx, key: CardKey, t: number, level = 0): void {
   c.save();
   c.lineJoin = c.lineCap = 'round';
   switch (key) {
@@ -817,11 +817,12 @@ export function drawBuilding(c: Ctx, key: CardKey, t: number, up = false): void 
     default:
       break;
   }
-  if (up) {
+  // Hvězdička za každý stupeň.
+  for (let i = 0; i < level; i++) {
     c.fillStyle = '#ffd24d';
     c.strokeStyle = INK;
     c.lineWidth = 1.8;
-    star(c, 24, key === 'vez' ? -104 : -76, 8);
+    star(c, 24 - i * 17, key === 'vez' ? -104 : -76, 8);
     c.fill();
     c.stroke();
   }

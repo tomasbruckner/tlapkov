@@ -56,6 +56,7 @@ export function syncHand(): void {
 /** Zahraje kartu bez cíle, nebo ji vybere a čeká na cíl. */
 export function useCard(card: Card): void {
   app.picked.clear();
+  app.building = null;
   if (!live()) return app.paused ? toast(tr('Hra stojí. Karty můžeš jen číst')) : undefined;
   if (app.chosen === card.id) {
     app.chosen = null;

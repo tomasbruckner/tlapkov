@@ -3,7 +3,7 @@ import { num, tr } from '../i18n.ts';
 import { ENEMIES, UNITS } from '../sim/data.ts';
 import type { CardKey, EnemyKey, Side, TargetKind, UnitKey } from '../sim/data.ts';
 import { wallX } from '../sim/game.ts';
-import type { Game, GameEvent, Target, Unit, Wall } from '../sim/game.ts';
+import type { Building, Game, GameEvent, Target, Unit, Wall } from '../sim/game.ts';
 import type { Town } from '../sim/progress.ts';
 import {
   DECOR_ART, INK, UNIT_LOOKS, drawBuilding, drawCat, drawHall, drawSlime, drawWall, fish, shadow, slimeColor, yarn,
@@ -26,6 +26,8 @@ export interface Aim {
   kind: 'side' | 'wall' | 'slot' | null;
   /** Budova, kterou hráč staví: věž ukáže, kam dostřelí. */
   card?: CardKey;
+  /** Místo vybrané budovy, nebo null. */
+  building: number | null;
   hover: number | null;
   selected: Set<number>;
   valid: (t: Target) => boolean;
@@ -108,6 +110,17 @@ export class Scene {
     return best === undefined ? { side } : { side: best < 0 ? 0 : 1, x: best };
   }
 
+  /** Budova pod myší, nebo null. */
+  buildingAt(px: number, py: number, game: Game): Building | null {
+    if (py < this.ground - 110 * this.S || py > this.ground + 14 * this.S) return null;
+    return game.buildings.find((b) => Math.abs(this.screenX(b.x) - px) < 32 * this.S) ?? null;
+  }
+
+  /** Bod na obrazovce nad místem ve městě, kam se dá přichytit okénko. */
+  above(x: number): { left: number; top: number } {
+    return { left: this.screenX(x), top: this.ground - 118 * this.S };
+  }
+
   unitAt(px: number, py: number, game: Game): Unit | null {
     let best: Unit | null = null;
     let dist = 30 * this.S + 8;
@@ -172,6 +185,10 @@ export class Scene {
           break;
         case 'hallHit': this.shake = Math.max(this.shake, 6); this.flash = 0.35; break;
         case 'build': this.spray(e.x, -10, 14, '#f3dcb4', 110); break;
+        case 'upgrade':
+          this.spray(e.x, -60, 18, '#ffd24d', 150);
+          this.rings.push({ x: e.x, color: '#ffd24d', age: 0 });
+          break;
         case 'yarn':
         case 'salt': this.sweeps.push({ k: e.k, side: e.side, age: 0 }); break;
         case 'meow': this.rings.push({ x: e.x, color: '#ffd24d', age: 0 }); break;
@@ -240,7 +257,7 @@ export class Scene {
     }
     c.globalAlpha = 1;
 
-    this.drawTown(c, game);
+    this.drawTown(c, game, aim.building);
     this.drawUnits(c, game, alpha, aim, false);
     for (const w of game.walls.flat()) this.at(wallX(w), 4, 1, () => {
       drawWall(c, w.up ? w.hp / w.max : 0, w.outer);
@@ -288,7 +305,7 @@ export class Scene {
     }
   }
 
-  private drawTown(c: CanvasRenderingContext2D, game: Game): void {
+  private drawTown(c: CanvasRenderingContext2D, game: Game, chosen: number | null): void {
     const decor = (front: boolean) => {
       for (const key of this.town.decors) if ((key === 'zahony') === front) this.at(0, 0, 1, () => DECOR_ART[key](c, this.t));
     };
@@ -307,6 +324,15 @@ export class Scene {
           c.setLineDash([]);
           return;
         }
+        if (x === chosen) {
+          c.beginPath();
+          c.ellipse(0, 2, 40, 10, 0, 0, 7);
+          c.fillStyle = 'rgba(255,210,77,.55)';
+          c.fill();
+          c.lineWidth = 2.5;
+          c.strokeStyle = '#fff6e0';
+          c.stroke();
+        }
         const pop = Math.min(1, (game.time - b.builtAt) / 0.35);
         const k = pop < 1 ? 0.6 + 0.4 * pop + Math.sin(pop * Math.PI) * 0.2 : 1;
         shadow(c, 36);
@@ -317,7 +343,7 @@ export class Scene {
           c.globalAlpha = 0.55;
           c.filter = 'grayscale(0.9)';
         }
-        drawBuilding(c, b.key, this.t, b.up);
+        drawBuilding(c, b.key, this.t, b.level);
       });
     }
     this.at(0, 2, 1, () => {

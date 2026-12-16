@@ -7,6 +7,7 @@ import { WAVE_COUNT } from '../sim/encounters.ts';
 import type { GameEvent } from '../sim/game.ts';
 import { addWaves } from '../sim/progress.ts';
 import { app, audio, cancel, dropGame, hasSavedGame, live, loadGame, note, save, saveGame, scene } from './app.ts';
+import { syncBuilding } from './building.ts';
 import { initControls } from './controls.ts';
 import { catchErrors, crash } from './crash.ts';
 import { $ } from './dom.ts';
@@ -135,11 +136,13 @@ function draw(now: number): void {
   drawn = now;
   syncHand();
   syncHud();
+  syncBuilding();
   const card = app.game.hand.find((c) => c.id === app.chosen);
   const target = card ? CARDS[card.key].target : 'none';
   scene.draw(app.game, live() ? debt / STEP : 1, app.paused || app.browsing || (app.started && !app.running) ? 0 : dt * (app.running ? settings.speed : 1), {
     kind: target !== 'none' ? target : app.picked.size ? 'wall' : null,
     card: card?.key,
+    building: app.building,
     hover: app.hover,
     selected: app.picked,
     valid: (t) => (card ? app.game.whyNot(card, t) === null : !!app.game.frontWall(t.side)),

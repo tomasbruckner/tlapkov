@@ -72,7 +72,8 @@ export interface Enemy {
 
 export interface Building {
   key: CardKey;
-  up: boolean;
+  /** Stupeň: 0 základní, 1 jako vylepšená karta, nejvýš RULES.buildingTop. */
+  level: number;
   x: number;
   side: Side;
   cd: number;
@@ -105,6 +106,7 @@ export type GameEvent =
   | { k: 'wave'; n: number }
   | { k: 'cleared'; n: number }
   | { k: 'build'; x: number }
+  | { k: 'upgrade'; x: number }
   | { k: 'recruit' }
   | { k: 'yarn' | 'salt' | 'cream' | 'fireworks'; side: Side }
   | { k: 'meow' | 'repair' | 'snack' | 'spell' | 'purse'; x: number }
@@ -264,7 +266,8 @@ export class Game {
         walls,
         units: full.units.map((u: any) => ({ ...FRESH.unit, ...u, wall: walls[u.wall[0]][u.wall[1]] })),
         enemies: full.enemies.map((e: object) => ({ ...FRESH.enemy, ...e })),
-        buildings: full.buildings.map((b: object) => ({ ...FRESH.building, ...b })),
+        // Do verze 0.7 měla budova jen vylepšeno ano/ne.
+        buildings: full.buildings.map(({ up, ...b }: { up?: boolean }) => ({ ...FRESH.building, level: up ? 1 : 0, ...b })),
       });
       return g.knowsAll() ? g : null;
     } catch {
@@ -343,7 +346,7 @@ export class Game {
 
   private taxAt(gold: number): number {
     const saved = Math.max(0, Math.floor(gold / RULES.kasickaPer));
-    const interest = this.buildings.reduce((n, b) => (b.key === 'kasicka' && this.working(b) ? n + Math.min(saved, this.value(b)) : n), 0);
+    const interest = this.buildings.reduce((n, b) => (b.key === 'kasicka' && this.working(b) ? n + Math.min(saved, this.levelValue(b.key, b.level)) : n), 0);
     return RULES.taxBase + this.free + this.sumBuildings('rybarna') + interest;
   }
 
@@ -384,13 +387,25 @@ export class Game {
 
   value(c: { key: CardKey; up: boolean }): number { return CARDS[c.key].value[c.up ? 1 : 0]; }
 
+  /** Účinek budovy na daném stupni. Každý stupeň přidá tolik, co vylepšení karty. */
+  levelValue(key: CardKey, level: number): number {
+    const [base, up] = CARDS[key].value;
+    return base + (up - base) * level;
+  }
+
+  /** Kolik stojí vylepšit budovu o stupeň, nebo null, když už je na nejvyšším. */
+  upgradeCost(b: Building): number | null {
+    if (b.level >= RULES.buildingTop) return null;
+    return Math.ceil(CARDS[b.key].cost * (RULES.upgradeBase + RULES.upgradeStep * b.level));
+  }
+
   /** Nejvzdálenější stojící hradba na straně. */
   frontWall(side: Side): Wall | undefined {
     return this.walls[side].filter((w) => w.up).sort((a, b) => b.d - a.d)[0];
   }
 
   private sumBuildings(key: CardKey): number {
-    return this.buildings.reduce((n, b) => (b.key === key && this.working(b) ? n + this.value(b) : n), 0);
+    return this.buildings.reduce((n, b) => (b.key === key && this.working(b) ? n + this.levelValue(b.key, b.level) : n), 0);
   }
 
   /** Budova za padlou hradbou je zavřená, dokud hradbu po vlně neopraví. */
@@ -626,6 +641,22 @@ export class Game {
     this.earn(this.hand.length * RULES.leaderGoldPerCard, 'leader');
     this.leaderTimer = this.leaderPeriod;
     this.newHand();
+    return null;
+  }
+
+  /** Vylepší postavenou budovu na místě x o stupeň. */
+  upgrade(x: number): string | null {
+    if (this.phase !== 'play') return 'Teď to nejde';
+    const b = this.buildings.find((o) => o.x === x);
+    if (!b) return 'Tady žádná budova není';
+    const cost = this.upgradeCost(b);
+    if (cost === null) return 'Budova je na nejvyšším stupni';
+    if (this.gold < cost) return 'Málo rybek';
+    this.gold -= cost;
+    const before = this.levelValue(b.key, b.level);
+    b.level++;
+    if (b.key === 'domek') this.citizens += this.levelValue(b.key, b.level) - before;
+    this.emit({ k: 'upgrade', x });
     return null;
   }
 
@@ -925,8 +956,9 @@ export class Game {
     return this.buildings
       .filter((b) => this.working(b))
       .map((b) => {
-        if (b.key === 'vez') return { b, side: b.side, dmg: this.value(b), period: 1, targets: 1 };
-        if (b.key === 'katapult') return { b, side: b.side, dmg: this.value(b), period: RULES.katapultPeriod, targets: RULES.katapultTargets };
+        const v = this.levelValue(b.key, b.level);
+        if (b.key === 'vez') return { b, side: b.side, dmg: v, period: 1, targets: 1 };
+        if (b.key === 'katapult') return { b, side: b.side, dmg: v, period: RULES.katapultPeriod, targets: RULES.katapultTargets };
         return { b, side: (b.x < 0 ? 0 : 1) as Side, dmg: extra, period: 1, targets: 1 };
       })
       .filter((g) => g.dmg > 0);
@@ -1180,7 +1212,7 @@ export class Game {
     const far = [...mine].sort((a, b) => Math.abs(b) - Math.abs(a))[0];
     const x = t.x ?? (card.key === 'vez' || card.key === 'katapult' ? far : mine[0]) ?? this.openSlots()[0];
     const side: Side = x < 0 ? 0 : 1;
-    this.buildings.push({ ...FRESH.building, key: card.key, up: card.up, x, side, builtAt: this.time });
+    this.buildings.push({ ...FRESH.building, key: card.key, level: card.up ? 1 : 0, x, side, builtAt: this.time });
     this.emit({ k: 'build', x });
   }
 

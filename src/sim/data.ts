@@ -37,6 +37,11 @@ export const RULES = {
   katapultTargets: 4,
   /** O kolik je každá další palisáda dražší. */
   palisadeStep: 10,
+  /** Nejvyšší stupeň budovy (0 = základní). */
+  buildingTop: 2,
+  /** Vylepšení budovy stojí tuto část ceny karty, a za každý další stupeň o upgradeStep víc. */
+  upgradeBase: 0.6,
+  upgradeStep: 0.4,
   winStars: 5,
 } as const;
 

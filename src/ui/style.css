@@ -210,6 +210,22 @@ b { font-weight: 800; }
 }
 #toast.show { opacity: 1; }
 
+#bpanel {
+  position: fixed; transform: translate(-50%, -100%); width: 210px; padding: 9px 12px 11px;
+  background: var(--night); border: 2.5px solid var(--ink); border-radius: 14px; display: grid; gap: 5px;
+  line-height: 1.15; box-shadow: 0 6px 0 rgba(58, 34, 56, .35);
+}
+#bpanel b { font-size: 17px; }
+#bpanel .lv { color: var(--gold); letter-spacing: 2px; }
+#bpanel small { color: #d9c2d6; }
+#bpanel .off { color: #ffb35c; }
+#bpanel button {
+  background: var(--red); border-radius: 10px; padding: 7px 10px; font-weight: 700;
+  box-shadow: inset 0 -3px 0 rgba(58, 34, 56, .3);
+}
+#bpanel button:disabled { background: #7b6177; cursor: default; }
+#bpanel button:not(:disabled):hover { background: #e2694f; }
+
 /* ---------- Okna ---------- */
 #modal {
   position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; overflow: auto; padding: 16px;

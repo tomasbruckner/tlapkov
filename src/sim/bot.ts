@@ -77,8 +77,21 @@ export class Bot {
       if (score > (best?.score ?? 0) && !g.whyNot(card, target)) best = { card, target, score };
     }
     if (best) g.play(best.card.id, best.target);
+    else if (this.style.full && this.upgrade()) return;
     else if (this.style.full && g.leaderTimer <= 0 && this.leaderPays()) g.useLeader();
     else if (g.drawTimer <= 0 || g.gold >= g.redrawCost + 30) g.redraw();
+  }
+
+  /** Vylepší nejlevněji vylepšitelnou budovu, když na to zbývá. */
+  private upgrade(): boolean {
+    const g = this.game;
+    if (g.wave < 1) return false;
+    const cheapest = g.buildings
+      .map((b) => ({ b, cost: g.upgradeCost(b) }))
+      .filter((o): o is { b: typeof o.b; cost: number } => o.cost !== null && g.working(o.b))
+      .sort((p, q) => p.cost - q.cost)[0];
+    if (!cheapest || g.gold - cheapest.cost < this.reserve + 15) return false;
+    return g.upgrade(cheapest.b.x) === null;
   }
 
   private leaderPays(): boolean {

@@ -5,6 +5,7 @@ import { app, audio, cancel, live, saveGame, scene } from './app.ts';
 import { $ } from './dom.ts';
 import { report, toast } from './feedback.ts';
 import { aimKind, playAt, useCard } from './hand.ts';
+import { pickBuilding } from './building.ts';
 import { showMenu } from './menu.ts';
 import { togglePause } from './session.ts';
 import { SPEEDS, change, settings } from './settings.ts';
@@ -23,6 +24,12 @@ export function initControls(): void {
       return report(app.game.moveUnits(ids, { side: (1 - wall.side) as Side }));
     }
     const unit = scene.unitAt(x, y, app.game);
+    const building = unit || app.picked.size ? null : scene.buildingAt(x, y, app.game);
+    if (building) {
+      audio.click();
+      return pickBuilding(building.x);
+    }
+    app.building = null;
     if (unit) {
       // Dvojklik vybere všechny stejné u téže hradby.
       if (ev.detail > 1) app.picked = new Set(app.game.units.filter((u) => u.key === unit.key && u.wall === unit.wall).map((u) => u.id));
@@ -70,7 +77,7 @@ export function initControls(): void {
     }
     switch (ev.code) {
       case 'Space': ev.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); togglePause(); break;
-      case 'Escape': if (app.chosen !== null || app.picked.size) cancel(); else openMenu(); break;
+      case 'Escape': if (app.chosen !== null || app.picked.size || app.building !== null) cancel(); else openMenu(); break;
       case 'KeyF': $('speed').click(); break;
       case 'KeyM':
         change({ muted: !settings.muted });

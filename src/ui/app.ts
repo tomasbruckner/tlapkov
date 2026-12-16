@@ -50,6 +50,8 @@ export const app = {
   chosen: null as number | null,
   /** Vybrané obránkyně. */
   picked: new Set<number>(),
+  /** Místo budovy, jejíž okénko je otevřené, nebo null. */
+  building: null as number | null,
   /** Kde je myš nad bojištěm. */
   hover: null as number | null,
 };
@@ -96,4 +98,5 @@ export const live = () => app.running && !app.paused && !app.browsing && app.gam
 export function cancel(): void {
   app.chosen = null;
   app.picked.clear();
+  app.building = null;
 }

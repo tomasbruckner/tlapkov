@@ -141,6 +141,27 @@ test('věž blíž hradbě dostřelí dál', () => {
   assert.deepEqual([g.inReach(a).length, g.inReach(b)], [0, [e]]);
 });
 
+test('postavenou budovu jde dvakrát vylepšit', () => {
+  const g = calm();
+  play(g, 'domek', { side: 0 });
+  const b = g.buildings[0];
+  const people = g.citizens;
+  const gold = g.gold;
+  const cost = g.upgradeCost(b)!;
+  assert.equal(cost, Math.ceil(CARDS.domek.cost * RULES.upgradeBase));
+  assert.equal(g.upgrade(b.x), null);
+  assert.equal(g.gold, gold - cost);
+  assert.equal(g.citizens, people + CARDS.domek.value[1] - CARDS.domek.value[0]);
+  assert.equal(g.upgrade(b.x), null);
+  assert.equal(b.level, RULES.buildingTop);
+  assert.equal(g.upgrade(b.x), 'Budova je na nejvyšším stupni');
+  assert.equal(g.upgrade(12345), 'Tady žádná budova není');
+  g.gold = CARDS.rybarna.cost;
+  play(g, 'rybarna', { side: 1 }, true);
+  assert.equal(g.buildings[1].level, 1, 'vylepšená karta postaví budovu rovnou na 1. stupni');
+  assert.equal(g.upgrade(g.buildings[1].x), 'Málo rybek');
+});
+
 test('dobrání stojí rybku za sekundu a po časovači je zdarma', () => {
   const g = new Game(1);
   g.gold = 30;
