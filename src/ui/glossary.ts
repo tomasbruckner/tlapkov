@@ -95,7 +95,7 @@ function slimeEntry(key: EnemyKey): HTMLElement {
   return entry(art, e.name, [], e.note, table(waves.map((w) => tr('{0}. vlna', w)), [
     row(tr('Životy'), e.hp),
     row(tr('Útok za sekundu'), e.atk),
-    [tr('K hradbě dojde za'), tr('{0} s', Math.round((GEO.spawn - GEO.wall - GEO.contact) / e.speed))],
+    [tr('K hradbě dojde za'), tr('{0} s', Math.round((GEO.spawn - GEO.walls[0] - GEO.contact) / e.speed))],
   ]));
 }
 

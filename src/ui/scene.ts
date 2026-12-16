@@ -1,6 +1,6 @@
 // Kreslení bojiště. Ze hry jen čte, nikdy ji nemění.
 import { num, tr } from '../i18n.ts';
-import { ENEMIES, GEO, UNITS } from '../sim/data.ts';
+import { ENEMIES, UNITS } from '../sim/data.ts';
 import type { CardKey, EnemyKey, Side, TargetKind, UnitKey } from '../sim/data.ts';
 import { wallX } from '../sim/game.ts';
 import type { Game, GameEvent, Target, Unit, Wall } from '../sim/game.ts';
@@ -94,8 +94,10 @@ export class Scene {
     const x = this.worldX(px);
     if (kind === 'slot') return this.slotAt(x, game);
     const side: Side = x < 0 ? 0 : 1;
-    const two = game.walls[side].filter((w) => w.up).length > 1;
-    return two ? { side, outer: Math.abs(x) > (GEO.wall + GEO.outerWall) / 2 } : { side };
+    const up = game.walls[side].filter((w) => w.up);
+    if (up.length < 2) return { side };
+    const near = up.sort((a, b) => Math.abs(a.d - Math.abs(x)) - Math.abs(b.d - Math.abs(x)))[0];
+    return { side, ring: game.walls[side].indexOf(near) };
   }
 
   /** Nejbližší volné místo pro budovu, přednostně na straně, kam hráč ukazuje. */
@@ -310,6 +312,11 @@ export class Scene {
         shadow(c, 36);
         c.scale(k, k);
         if ((b.key === 'vez' || b.key === 'katapult') && b.side === 0) c.scale(-1, 1);
+        // Za padlou hradbou je budova zavřená.
+        if (!game.working(b)) {
+          c.globalAlpha = 0.55;
+          c.filter = 'grayscale(0.9)';
+        }
         drawBuilding(c, b.key, this.t, b.up);
       });
     }
@@ -378,12 +385,13 @@ export class Scene {
       const s = side === 0 ? -1 : 1;
       const walls = aim.kind === 'side' ? [undefined] : game.walls[side].filter((w) => w.up);
       for (const w of walls) {
-        const target: Target = w && walls.length > 1 ? { side, outer: w.outer } : { side };
+        const ring = w ? game.walls[side].indexOf(w) : -1;
+        const target: Target = w && walls.length > 1 ? { side, ring } : { side };
         const ok = aim.valid(target);
-        const hot = hover?.side === side && (hover.outer === undefined || !w || hover.outer === w.outer);
+        const hot = hover?.side === side && (hover.ring === undefined || !w || hover.ring === ring);
         const color = ok ? '255,226,130' : '214,90,80';
         const x = w ? s * w.d : s * 480;
-        const half = w ? 85 : 380;
+        const half = w ? 78 : 380;
         const g = c.createLinearGradient(0, -260, 0, 10);
         g.addColorStop(0, `rgba(${color},0)`);
         g.addColorStop(1, `rgba(${color},${hot ? 0.75 : 0.28})`);

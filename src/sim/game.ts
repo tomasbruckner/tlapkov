@@ -111,8 +111,10 @@ export type GameEvent =
   | { k: 'draw' };
 
 export type Phase = 'play' | 'choice' | 'won' | 'lost';
-/** Strana, případně konkrétní hradba, nebo místo pro budovu (x ze seznamu slots). */
-export interface Target { side: Side; outer?: boolean; x?: number }
+/**
+ * Strana, případně konkrétní hradba (ring = pořadí od radnice, 0 je první), nebo místo pro budovu (x ze seznamu slots).
+ */
+export interface Target { side: Side; ring?: number; x?: number }
 
 /**
  * Verze uložené hry. Nový údaj ji nemění, starší hra dostane jeho výchozí hodnotu. Když se údaj přejmenuje,
@@ -209,7 +211,7 @@ export class Game {
       this.route.push(fork[0]);
     });
     const wall = (side: Side): Wall => ({
-      ...FRESH.wall, side, outer: false, d: GEO.wall, hp: RULES.wallHp, max: RULES.wallHp,
+      ...FRESH.wall, side, outer: false, d: GEO.walls[0], hp: RULES.wallHp, max: RULES.wallHp,
     });
     this.walls = [[wall(0)], [wall(1)]];
     this.deck = this.rng.shuffle(LEADERS[setup.leader].deck.map((k) => this.newCard(k)));
@@ -301,7 +303,8 @@ export class Game {
   cost(card: Card): number {
     if (card.loan) return 0;
     const off = this.has('bankerka') && this.gold >= RULES.bankGold ? ADVISORS.bankerka.value : 0;
-    return Math.max(0, CARDS[card.key].cost - off);
+    const more = card.key === 'palisada' ? RULES.palisadeStep * this.walls.flat().filter((w) => w.outer).length : 0;
+    return Math.max(0, CARDS[card.key].cost + more - off);
   }
 
   /** Kolik karet stylu už hráč má, v balíčku i postavených. */
@@ -340,7 +343,7 @@ export class Game {
 
   private taxAt(gold: number): number {
     const saved = Math.max(0, Math.floor(gold / RULES.kasickaPer));
-    const interest = this.buildings.reduce((n, b) => (b.key === 'kasicka' ? n + Math.min(saved, this.value(b)) : n), 0);
+    const interest = this.buildings.reduce((n, b) => (b.key === 'kasicka' && this.working(b) ? n + Math.min(saved, this.value(b)) : n), 0);
     return RULES.taxBase + this.free + this.sumBuildings('rybarna') + interest;
   }
 
@@ -387,12 +390,18 @@ export class Game {
   }
 
   private sumBuildings(key: CardKey): number {
-    return this.buildings.reduce((n, b) => (b.key === key ? n + this.value(b) : n), 0);
+    return this.buildings.reduce((n, b) => (b.key === key && this.working(b) ? n + this.value(b) : n), 0);
+  }
+
+  /** Budova za padlou hradbou je zavřená, dokud hradbu po vlně neopraví. */
+  working(b: Building): boolean {
+    const guard = this.walls[b.side].filter((w) => w.d > Math.abs(b.x)).sort((p, q) => p.d - q.d)[0];
+    return !guard || guard.up;
   }
 
   private resolveWall(t: Target): Wall | undefined {
-    if (t.outer === undefined) return this.frontWall(t.side);
-    return this.walls[t.side].find((w) => w.outer === t.outer && w.up) ?? this.frontWall(t.side);
+    const w = t.ring === undefined ? undefined : this.walls[t.side][t.ring];
+    return w?.up ? w : this.frontWall(t.side);
   }
 
   // ---------- Akce hráče ----------
@@ -424,7 +433,7 @@ export class Game {
       return this.openSlots().includes(target.x) ? null : 'Tady už budova stojí';
     }
     if (card.key === 'palisada') {
-      return this.walls[target.side].length > 1 ? 'Na této straně už palisáda je' : null;
+      return this.walls[target.side].length >= GEO.walls.length ? 'Na této straně už jsou všechny hradby' : null;
     }
     if (def.target === 'side' && def.type === 'trik') {
       return this.enemies.some((e) => e.side === target.side) ? null : 'Na této straně nejsou slizy';
@@ -504,9 +513,10 @@ export class Game {
       case 'vez': this.build(card, t); break;
       case 'palisada': {
         const max = v + (this.has('stavitelka') ? ADVISORS.stavitelka.value : 0);
-        const w: Wall = { ...FRESH.wall, side: t.side, outer: true, d: GEO.outerWall, hp: max, max };
+        const ring = this.walls[t.side].length;
+        const w: Wall = { ...FRESH.wall, side: t.side, outer: true, d: GEO.walls[ring], hp: max, max };
         this.walls[t.side].push(w);
-        this.slots.push(...GEO.outerSlots.map((d) => sign(t.side) * d));
+        this.slots.push(...GEO.ringSlots[ring].map((d) => sign(t.side) * d));
         this.emit({ k: 'build', x: wallX(w) });
         break;
       }
@@ -913,6 +923,7 @@ export class Game {
   private guns(): { b: Building; side: Side; dmg: number; period: number; targets: number }[] {
     const extra = this.has('delostrelkyne') ? ADVISORS.delostrelkyne.value : 0;
     return this.buildings
+      .filter((b) => this.working(b))
       .map((b) => {
         if (b.key === 'vez') return { b, side: b.side, dmg: this.value(b), period: 1, targets: 1 };
         if (b.key === 'katapult') return { b, side: b.side, dmg: this.value(b), period: RULES.katapultPeriod, targets: RULES.katapultTargets };

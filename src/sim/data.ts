@@ -35,20 +35,23 @@ export const RULES = {
   buildGold: 6,
   katapultPeriod: 3,
   katapultTargets: 4,
+  /** O kolik je každá další palisáda dražší. */
+  palisadeStep: 10,
   winStars: 5,
 } as const;
 
 // Vzdálenosti od středu města, ve „světových“ jednotkách.
 export const GEO = {
   hall: 70,
-  wall: 260,
-  outerWall: 440,
+  /** Hradby od středu: první stojí od začátku, další přidávají palisády. */
+  walls: [260, 440, 600],
   spawn: 795,
   spawnGap: 18,
   contact: 35,
   unitSpeed: 220,
   innerSlots: [-196, -122, 122, 196],
-  outerSlots: [318, 386],
+  /** Místa pro budovy, která přidá palisáda: za druhou a za třetí hradbou. */
+  ringSlots: [[], [318, 386], [498, 566]],
   /** Jak daleko za budovu dostřelí věž. Čím blíž hradbě stojí, tím dál dosáhne. */
   towerRange: 285,
 } as const;
@@ -246,7 +249,7 @@ export const CARDS: Record<CardKey, CardDef> = {
   },
   palisada: {
     name: tr('Palisáda'), type: 'stavba', cost: 25, target: 'side', value: [100, 150], weight: 1, style: 'pevnost',
-    text: (v) => tr('Předsunutá hradba (♥ {0}) a 2 místa pro budovy', v),
+    text: (v) => tr('Předsunutá hradba (♥ {0}) a 2 místa pro budovy. Na každé straně až 2, každá další je o {1} rybek dražší', v, RULES.palisadeStep),
   },
   drapalka: {
     name: tr('Drápalka'), type: 'obrana', cost: 11, target: 'wall', value: [1, 1.5], weight: 1,

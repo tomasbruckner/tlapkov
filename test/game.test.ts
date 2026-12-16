@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BOTS, STEP, autoplay } from '../src/sim/bot.ts';
-import { CARDS, CARD_KEYS, LEVELS, RULES, UNLOCKS, cardText } from '../src/sim/data.ts';
+import { CARDS, CARD_KEYS, GEO, LEVELS, RULES, UNLOCKS, cardText } from '../src/sim/data.ts';
 import { WAVE_COUNT } from '../src/sim/encounters.ts';
 import type { CardKey, EnemyKey, Side } from '../src/sim/data.ts';
 import { BASE_SETUP, Game } from '../src/sim/game.ts';
@@ -81,9 +81,41 @@ test('město má omezený počet míst a palisáda přidá dvě', () => {
   for (let i = 0; i < RULES.slots; i++) assert.equal(play(g, 'rybarna'), null);
   assert.equal(play(g, 'rybarna'), 'Ve městě není místo');
   assert.equal(play(g, 'palisada', { side: 1 }), null);
-  assert.equal(play(g, 'palisada', { side: 1 }), 'Na této straně už palisáda je');
   assert.equal(play(g, 'rybarna'), null);
   assert.equal(new Set(g.buildings.map((b) => b.x)).size, 5);
+});
+
+test('na každé straně jdou dvě palisády, každá další je dražší', () => {
+  const g = calm();
+  const card = (): Card => ({ id: cardId++, key: 'palisada', up: false });
+  assert.equal(g.cost(card()), CARDS.palisada.cost);
+  assert.equal(play(g, 'palisada', { side: 1 }), null);
+  assert.equal(g.cost(card()), CARDS.palisada.cost + RULES.palisadeStep);
+  assert.equal(play(g, 'palisada', { side: 1 }), null);
+  assert.equal(play(g, 'palisada', { side: 1 }), 'Na této straně už jsou všechny hradby');
+  assert.deepEqual(g.walls[1].map((w) => w.d), [...GEO.walls]);
+  assert.equal(g.openSlots(1).length, 6);
+  // Obránkyně jde poslat ke konkrétní hradbě.
+  play(g, 'drapalka', { side: 1, ring: 1 });
+  assert.equal(g.units[0].wall, g.walls[1][1]);
+});
+
+test('budova za padlou hradbou je zavřená, dokud ji po vlně neopraví', () => {
+  const g = calm();
+  play(g, 'palisada', { side: 1 });
+  const x = GEO.ringSlots[1][0];
+  play(g, 'rybarna', { side: 1, x });
+  const tax = g.tax;
+  const wall = g.walls[1][1];
+  slime(g, 'zeleny', 1, wall.d + 30).atk = 999;
+  run(g, 1.2);
+  assert.equal(wall.up, false);
+  assert.equal(g.working(g.buildings[0]), false);
+  assert.equal(g.tax, tax - CARDS.rybarna.value[0]);
+  g.enemies = [];
+  g.wave = 1;
+  run(g, 0.1);
+  assert.equal(g.working(g.buildings[0]), true);
 });
 
 test('budovu jde postavit na zvolené volné místo', () => {
