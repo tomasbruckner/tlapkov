@@ -1,6 +1,6 @@
 # Tlapkov – návrh hry
 
-*Stav k verzi hry 0.5.0, 16. 12. 2026. Čísla odpovídají hotovému prototypu. Co přibylo kdy, je ve hře pod „Co je nového“.*
+*Stav k verzi hry 0.6.0, 16. 12. 2026. Čísla odpovídají hotovému prototypu. Co přibylo kdy, je ve hře pod „Co je nového“.*
 
 Karetní obrana města v reálném čase. Kočko-holky staví městečko Tlapkov a brání ho z obou stran před vlnami slizových příšerek. Předlohou je Ratropolis. První verze se drží jeho základu a vlastní nápady přijdou, až bude základ bavit.
 
@@ -14,7 +14,7 @@ Pohled je z boku. Uprostřed stojí radnice, vlevo a vpravo je hradba. Čas bě�
 2. Když ruka dojde, dobereš novou. Dobírání má časovač a za rybky ho můžeš přeskočit.
 3. Každou minutu přijde vlna. Předem vidíš, ze které strany a co v ní je.
 4. Po vlně si vybereš odměnu a tím si upravuješ balíček. Pak zvolíš cestu další vlny, nebo řešíš událost.
-5. Když padne radnice, končíš. Když porazíš Krále Sliza v 10. vlně, vyhráváš.
+5. Když padne radnice, končíš. Když odrazíš bosse v 10. vlně, vyhráváš.
 
 Pořád řešíš tři otázky: **vydělávat, nebo se bránit? Vlevo, nebo vpravo? Zahrát kartu hned, nebo si ji nechat?**
 
@@ -128,6 +128,8 @@ Kurzívou jsou karty, které se teprve odemykají. Aby šel styl opravdu složit
 | Kyselý | 18 | 3 | 20 s | Hradbám dává dvojnásobné zranění |
 | Velký | 120 | 6 | 28 s | Malý boss |
 | **Král Sliz** | 200 | 6 | 42 s | Každých 10 s vypustí 2 malé slizy |
+| **Kyselá královna** | 180 | 1,5 | 36 s | Plive na hradbu z dálky a jen pomalu se plazí blíž, obránkyň si nevšímá |
+| **Slizí dvojče** | 150 | 5 | 36 s | Když druhé padne, pohybuje se i útočí dvakrát rychleji |
 
 S každou další vlnou mají slizy o 20 % základních životů a útoku víc.
 
@@ -142,16 +144,28 @@ S každou další vlnou mají slizy o 20 % základních životů a útoku víc.
 | **7** | *Dva Velké slizy:* z obou stran Velký, 2 skokani | – |
 | 8 | *Pestrá směs:* z obou stran 4 zelené, 1 dělivý, 1 kyselý<br>*Hopsavá směs:* z obou stran 4 zelené, 3 skokani, 1 dělivý<br>*Velký z boku:* Velký, 3 zelené / 4 zelené, 2 dělivé | *Pestrá záplava:* z obou stran 5 zelených, 2 dělivé, 2 kyselé<br>*Velký z boku a houf:* Velký, 4 skokani / 6 zelených, 3 dělivé, 1 kyselý<br>*Skokaní smršť:* z obou stran 6 zelených, 5 skokanů, 2 dělivé |
 | 9 | *Zkouška ohněm:* z obou stran 4 zelené, 2 skokani, 2 kyselé<br>*Dělivé jaro:* z obou stran 3 zelené, 3 dělivé<br>*Velký a kyselé:* Velký, 4 zelené / 4 zelené, 3 kyselé | *Kyselé peklo:* z obou stran 7 zelených, 3 skokani, 4 kyselé<br>*Velké v čele:* z obou stran Velký, 5 zelených, 3 skokani<br>*Všechno najednou:* z obou stran 5 zelených, 2 skokani, 2 dělivé, 2 kyselé |
-| **10** | *Král Sliz:* 4 skokani / **Král Sliz**, 6 zelených | – |
+| **10** | Jeden ze tří bossů:<br>*Král Sliz:* 4 skokani / **Král Sliz**, 6 zelených<br>*Kyselá královna:* 4 skokani / **Kyselá královna**, 6 zelených<br>*Slizí dvojčata:* z obou stran **Slizí dvojče**, 3 zelené | – |
 
-Lomítko odděluje strany. Strany se u vln na výběr losují, takže levá a pravá můžou být prohozené.
+Lomítko odděluje strany. Strany se u vln na výběr a u 10. vlny losují, takže levá a pravá můžou být prohozené.
 
 Vlnu můžeš zavolat dřív a dostaneš 1 rybku za každé 2 ušetřené sekundy.
+
+### Finální bossové
+
+V každé hře přijde jeden ze tří bossů. Vylosuje se hned na začátku a celou hru je vidět nahoře uprostřed. Kliknutím se ukáže, co umí a jak se na něj připravit.
+
+| Boss | Co na něj platí | S čím se prohrává |
+|---|---|---|
+| Král Sliz | Pevná přední řada a zásahy více slizů | Jen se střelkyněmi |
+| Kyselá královna | Střelkyně, věže, triky, opravy hradby | Jen s přední řadou |
+| Slizí dvojčata | Obrana na obou stranách | S obranou jen na jedné straně |
+
+Že každý boss vyžaduje jinou obranu, hlídá test. Automatický hráč poráží všechny tři zhruba v 90 % her, ve kterých se k nim dostane.
 
 ### Volba cesty
 
 - Po 1., 2., 4., 5., 7. a 8. vlně si vybereš ze dvou cest další vlny: jedné klidnější a jedné těžší. Z každého seznamu se losuje jedna varianta.
-- 1. vlna a bossové ve 4., 7. a 10. vlně jsou pevně daní.
+- 1., 4. a 7. vlna jsou pevně dané. Boss 10. vlny se losuje.
 - Těžší cesta má po odražení navíc jednu odměnu, kterou znáš předem: **35 rybek**, **2 nové obyvatelky**, **vylepšené karty v nabídce**, nebo **úpravu balíčku**.
 - Když další vlna vyrazí dřív, než předchozí odrazíš, nevybíráš si a přijde klidnější cesta.
 

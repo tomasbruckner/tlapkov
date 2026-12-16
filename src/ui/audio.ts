@@ -53,6 +53,7 @@ export class Audio {
         case 'gold': this.tone(880, 1320, 0.09, 0.035, 'triangle'); break;
         case 'wallHit': this.tone(130, 70, 0.1, 0.06, 'square'); break;
         case 'wallFall': this.tone(160, 35, 0.6, 0.14, 'sawtooth'); break;
+        case 'rage': this.tone(90, 240, 0.7, 0.12, 'sawtooth'); break;
         case 'hallHit': this.tone(110, 50, 0.22, 0.1, 'sawtooth'); break;
         case 'wave': this.tone(196, 196, 0.3, 0.07, 'square'); this.tone(262, 262, 0.45, 0.07, 'square', 0.28); break;
         case 'cleared': [523, 659, 784, 1047].forEach((f, i) => this.tone(f, f, 0.2, 0.06, 'triangle', i * 0.09)); break;

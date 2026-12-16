@@ -4,7 +4,7 @@ import {
   ADVISOR_KEYS, CARDS, CARD_KEYS, ENEMIES, GEO, LEADER_KEYS, RULES, STYLES, STYLE_KEYS, UNITS, UNLOCKS, cardText, isUnit,
 } from '../sim/data.ts';
 import type { EnemyKey, UnitKey } from '../sim/data.ts';
-import { STAGES, WAVE_COUNT } from '../sim/encounters.ts';
+import { STAGES, WAVE_COUNT, variants } from '../sim/encounters.ts';
 import { UNIT_LOOKS } from './art.ts';
 import { button, choice, el } from './dom.ts';
 import { advisorFace, cardFace, leaderFace, portrait, styleTag } from './faces.ts';
@@ -79,7 +79,7 @@ function unitEntry(key: UnitKey, stars: number): HTMLElement {
 /** Ve které vlně se sliz může objevit poprvé. Malé slizy přicházejí s dělivými. */
 function firstWave(key: EnemyKey): number {
   const seek = key === 'maly' ? 'delivy' : key;
-  return 1 + STAGES.findIndex((s) => ('fixed' in s ? [s.fixed] : [...s.easy, ...s.hard])
+  return 1 + STAGES.findIndex((s) => variants(s)
     .some((w) => [...w.left, ...w.right].some(([k]) => k === seek)));
 }
 

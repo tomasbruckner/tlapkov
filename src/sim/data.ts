@@ -91,7 +91,8 @@ export const UNITS: Record<UnitKey, UnitDef> = {
 
 // ---------- Slizy ----------
 
-export type EnemyKey = 'zeleny' | 'skokan' | 'delivy' | 'maly' | 'kysely' | 'velky' | 'kral';
+export type EnemyKey = 'zeleny' | 'skokan' | 'delivy' | 'maly' | 'kysely' | 'velky' | BossKey;
+export type BossKey = 'kral' | 'kralovna' | 'dvojce';
 
 export interface EnemyDef {
   name: string;
@@ -106,6 +107,10 @@ export interface EnemyDef {
   acid?: boolean;
   heavy?: boolean;
   spawns?: boolean;
+  /** Plive na hradbu už z téhle vzdálenosti a přitom se jen pomalu plazí blíž. */
+  spits?: number;
+  /** Když na bojišti nezbude další stejný, zuří. */
+  twin?: boolean;
 }
 
 export const ENEMIES: Record<EnemyKey, EnemyDef> = {
@@ -116,9 +121,31 @@ export const ENEMIES: Record<EnemyKey, EnemyDef> = {
   kysely: { name: tr('Kyselý sliz'), note: tr('Hradbám dává dvojnásobné zranění.'), hp: 18, atk: 3, speed: 25, radius: 26, acid: true },
   velky: { name: tr('Velký sliz'), note: tr('Malý boss. Klubíčko ho skoro neodhodí.'), hp: 120, atk: 6, speed: 18, radius: 54, heavy: true },
   kral: { name: tr('Král Sliz'), note: tr('Boss 10. vlny. Každých 10 sekund vypustí dva malé slizy.'), hp: 200, atk: 6, speed: 12, radius: 82, heavy: true, spawns: true },
+  kralovna: { name: tr('Kyselá královna'), note: tr('Boss 10. vlny. Plive kyselinu na hradbu z dálky, kam přední řada dlouho nedosáhne. Obránkyň si nevšímá.'), hp: 180, atk: 1.5, speed: 14, radius: 70, heavy: true, spits: 130 },
+  dvojce: { name: tr('Slizí dvojče'), note: tr('Boss 10. vlny. Z každé strany přijde jedno. Když první padne, druhé začne zuřit: pohybuje se i útočí dvakrát rychleji.'), hp: 150, atk: 5, speed: 14, radius: 62, heavy: true, twin: true },
 };
 
 export const KING_SPAWN_PERIOD = 10;
+export const SPIT_CREEP = 0.25; // zlomek rychlosti, kterým se plazí, když plive
+export const TWIN_RAGE = 2;
+
+/** Bossové 10. vlny. Přijde jeden, losuje se na začátku hry. */
+export const BOSSES: Record<BossKey, { wave: string; coming: string; beaten: string; tip: string }> = {
+  kral: {
+    wave: tr('Král Sliz'), coming: tr('Přichází Král Sliz!'), beaten: tr('Král Sliz je jen loužička na dlažbě.'),
+    tip: tr('Přijde z jedné strany a pořád přibývají malé slizy. Pomůže pevná přední řada a karty, které zasáhnou víc slizů naráz.'),
+  },
+  kralovna: {
+    wave: tr('Kyselá královna'), coming: tr('Přichází Kyselá královna!'), beaten: tr('Po Kyselé královně zbyl jen flek, který nejde vyčistit.'),
+    tip: tr('Připrav střelkyně, věže a triky, ať ji zraníš, než rozleptá hradbu. Hodí se i palisáda a oprava hradby.'),
+  },
+  dvojce: {
+    wave: tr('Slizí dvojčata'), coming: tr('Přichází Slizí dvojčata!'), beaten: tr('Ze Slizích dvojčat je jedna společná louže.'),
+    tip: tr('Potřebuješ obránkyně na obou stranách. Nejlepší je oslabit obě dvojčata stejně a dorazit je krátce po sobě.'),
+  },
+};
+
+export const BOSS_KEYS = Object.keys(BOSSES) as BossKey[];
 
 // ---------- Karty ----------
 

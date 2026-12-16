@@ -30,6 +30,23 @@ export const EN: Dict = {
     'Velký sliz': 'Big Slime',
     'Malý boss. Klubíčko ho skoro neodhodí.': 'A small boss. The Yarn Ball barely pushes it back.',
     'Král Sliz': 'King Slime',
+    'Kyselá královna': 'Acid Queen',
+    'Boss 10. vlny. Plive kyselinu na hradbu z dálky, kam přední řada dlouho nedosáhne. Obránkyň si nevšímá.': 'The boss of wave 10. Spits acid at the wall from a distance the front row cannot reach for a long time. Ignores defenders.',
+    'Slizí dvojče': 'Slime Twin',
+    'Boss 10. vlny. Z každé strany přijde jedno. Když první padne, druhé začne zuřit: pohybuje se i útočí dvakrát rychleji.': 'The boss of wave 10. One comes from each side. When the first falls, the other flies into a rage: it moves and attacks twice as fast.',
+    'Slizí dvojčata': 'Slime Twins',
+    'Přijde z jedné strany a pořád přibývají malé slizy. Pomůže pevná přední řada a karty, které zasáhnou víc slizů naráz.': 'It comes from one side and small slimes keep joining in. A solid front row helps, and so do cards that hit several slimes at once.',
+    'Připrav střelkyně, věže a triky, ať ji zraníš, než rozleptá hradbu. Hodí se i palisáda a oprava hradby.': 'Prepare shooters, towers and tricks to hurt her before she eats through the wall. A Palisade and Wall Repair help too.',
+    'Potřebuješ obránkyně na obou stranách. Nejlepší je oslabit obě dvojčata stejně a dorazit je krátce po sobě.': 'You need defenders on both sides. It is best to wear both twins down evenly and finish them off shortly after each other.',
+    'Jak se připravit': 'How to prepare',
+    'Kdo přijde v poslední vlně a jak se na něj připravit': 'Who comes in the last wave and how to prepare',
+    'Zuří!': 'Enraged!',
+    'Přichází Kyselá královna!': 'The Acid Queen is coming!',
+    'Přichází Slizí dvojčata!': 'The Slime Twins are coming!',
+    'Po Kyselé královně zbyl jen flek, který nejde vyčistit.': 'All that is left of the Acid Queen is a stain that will not come out.',
+    'Ze Slizích dvojčat je jedna společná louže.': 'The Slime Twins are now one shared puddle.',
+    'V poslední vlně čeká jeden ze tří bossů. Který to bude, vidíš od začátku hry.': 'One of three bosses waits in the last wave. You can see which one from the start of the game.',
+    'Kyselá královna plive na hradbu z dálky, Slizí dvojčata přijdou z obou stran naráz.': 'The Acid Queen spits at the wall from afar, the Slime Twins come from both sides at once.',
     'Boss 10. vlny. Každých 10 sekund vypustí dva malé slizy.': 'The boss of wave 10. Releases two small slimes every 10 seconds.',
 
     // ---------- Styly ----------
@@ -337,7 +354,7 @@ export const EN: Dict = {
     'Zpět do hry': 'Back to the game',
 
     // ---------- Menu ----------
-    'Slizy se valí na městečko kočko-holek. Ubraň radnici 10 vln a poraz Krále Sliza.': 'Slimes are rolling in on a little town of cat girls. Defend the town hall for 10 waves and beat King Slime.',
+    'Slizy se valí na městečko kočko-holek. Ubraň radnici 10 vln a poraz bosse, který přijde v té poslední.': 'Slimes are rolling in on a little town of cat girls. Defend the town hall for 10 waves and beat the boss that comes in the last one.',
     'Nová hra': 'New game',
     'Kdo je kdo': 'Who’s who',
     'Jak se hraje': 'How to play',

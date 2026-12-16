@@ -1,5 +1,5 @@
 // Přehraje stovky her a vypíše, jak těžká hra je:  npm run balance -- 400
-import { LEADER_KEYS, LEADERS, LEVELS, RULES, STYLES, STYLE_KEYS, UNLOCKS } from '../src/sim/data.ts';
+import { BOSSES, BOSS_KEYS, LEADER_KEYS, LEADERS, LEVELS, RULES, STYLES, STYLE_KEYS, UNLOCKS } from '../src/sim/data.ts';
 import { WAVE_COUNT } from '../src/sim/encounters.ts';
 import { BOTS, autoplay } from '../src/sim/bot.ts';
 import type { BotStyle } from '../src/sim/bot.ts';
@@ -13,6 +13,7 @@ const list = (a: number[], f: (n: number, w: number) => string) =>
 
 function measure(style: BotStyle, setup: Setup) {
   const lost = perWave(), seen = perWave(), gold = perWave(), units = perWave();
+  const bosses: Record<string, [number, number]> = {}; // boss → kolik her se k němu dostalo, kolik ho porazilo
   let won = 0, time = 0, saves = 0, stars = 0, own = 0;
   for (let seed = 1; seed <= N; seed++) {
     let last = 0;
@@ -25,6 +26,11 @@ function measure(style: BotStyle, setup: Setup) {
       gold[last] += s.gold;
       units[last] += s.units.length;
     });
+    if (g.wave === WAVE_COUNT) {
+      const b = (bosses[g.boss] ??= [0, 0]);
+      b[0]++;
+      if (g.phase === 'won') b[1]++;
+    }
     stars += g.cleared + (g.phase === 'won' ? RULES.winStars : 0);
     if (style.deck) own += g.styleCount(style.deck);
     if (g.phase === 'won') {
@@ -33,7 +39,7 @@ function measure(style: BotStyle, setup: Setup) {
       if (fell) saves++;
     } else lost[g.wave]++;
   }
-  return { lost, seen, gold, units, won, time, saves, rate: `${((100 * won) / N).toFixed(0)} %`, stars: (stars / N).toFixed(1), own: (own / N).toFixed(1) };
+  return { bosses, lost, seen, gold, units, won, time, saves, rate: `${((100 * won) / N).toFixed(0)} %`, stars: (stars / N).toFixed(1), own: (own / N).toFixed(1) };
 }
 
 for (const style of BOTS) {
@@ -50,6 +56,14 @@ const best = BOTS[3];
 console.log(`\n${best.name} podle toho, jakou cestu volí`);
 for (const [path, label] of [['easy', 'vždy klidnější'], ['hard', 'vždy těžší'], ['smart', 'podle síly obrany']] as const) {
   console.log(`  ${label.padEnd(18)} ${measure({ ...best, path }, BASE_SETUP).rate}`);
+}
+console.log(`\n${best.name} proti bossům (kolik her, které se k bossovi dostaly, skončilo výhrou)`);
+{
+  const styles: [string, BotStyle][] = [['sám podle karet', best], ...STYLE_KEYS.map((deck): [string, BotStyle] => [STYLES[deck].name, { ...best, deck }])];
+  for (const [label, style] of styles) {
+    const { bosses } = measure(style, BASE_SETUP);
+    console.log(`  ${label.padEnd(16)} ${BOSS_KEYS.map((k) => `${BOSSES[k].wave}: ${((100 * bosses[k][1]) / bosses[k][0]).toFixed(0)} % z ${bosses[k][0]}`).join('   ')}`);
+  }
 }
 console.log(`\n${best.name} podle stylu balíčku (bez odemčených věcí / se vším, karet stylu na konci hry)`);
 for (const deck of STYLE_KEYS) {

@@ -72,6 +72,22 @@ b { font-weight: 800; }
 .slimes span { display: flex; align-items: flex-end; gap: 3px; font-size: 18px; }
 .forecast.soon { border-color: #ffb35c; }
 
+#boss {
+  position: fixed; top: 92px; left: 50%; transform: translateX(-50%);
+  display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 8px; padding: 4px 14px 5px 8px; text-align: left;
+  background: var(--night); border: 2.5px solid var(--ink); border-radius: 14px; line-height: 1.1; white-space: nowrap;
+}
+#boss[hidden] { display: none; }
+#boss:hover { background: var(--night-2); }
+#boss canvas { grid-row: span 2; }
+#boss small { align-self: end; color: #ffd9a8; }
+#boss small::first-letter { text-transform: uppercase; }
+#boss b { align-self: start; }
+.boss { display: grid; grid-template-columns: 180px 1fr; gap: 26px; align-items: center; text-align: left; width: min(620px, 100%); margin-bottom: 18px; }
+.boss canvas { border-radius: 16px; background: #efc9a0; border: 3px solid var(--ink); }
+.boss h3 { margin: 12px 0 2px; font-size: 18px; color: var(--gold); }
+.boss p { margin: 0; }
+
 #banner {
   position: fixed; top: 24%; left: 50%; transform: translate(-50%, 0); text-align: center;
   font-size: 46px; font-weight: 800; line-height: 1; color: var(--paper); opacity: 0; pointer-events: none;

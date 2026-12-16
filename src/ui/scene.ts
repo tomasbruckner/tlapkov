@@ -122,8 +122,8 @@ export class Scene {
       switch (e.k) {
         case 'shot':
           this.shots.push({
-            x0: e.from, x1: e.to, y0: e.who === 'vez' ? -105 : e.who === 'budova' ? -62 : -38, y1: -20, age: 0, who: e.who,
-            dur: e.who === 'bomberka' ? 0.4 : 0.2,
+            x0: e.from, x1: e.to, y0: e.who === 'vez' ? -105 : e.who === 'budova' ? -62 : e.who === 'kralovna' ? -60 : -38, y1: e.who === 'kralovna' ? -45 : -20, age: 0, who: e.who,
+            dur: e.who === 'bomberka' || e.who === 'kralovna' ? 0.4 : 0.2,
           });
           break;
         case 'hit':
@@ -148,6 +148,11 @@ export class Scene {
           this.spray(e.x, -60, 26, '#a89db3', 190);
           this.shake = 14;
           this.say(e.x, -130, tr('Hradba padla!'), '#ff8a76', 30);
+          break;
+        case 'rage':
+          this.say(e.x, -150, tr('Zuří!'), '#ff8a76', 34);
+          this.spray(e.x, -80, 20, slimeColor(e.key), 190);
+          this.shake = 10;
           break;
         case 'hallHit': this.shake = Math.max(this.shake, 6); this.flash = 0.35; break;
         case 'build': this.spray(e.x, -10, 14, '#f3dcb4', 110); break;
@@ -337,11 +342,11 @@ export class Scene {
         drawSlime(c, e.key, {
           t: this.t + e.id * 0.83, moving: Math.abs(e.d - e.pd) > 0.01,
           swing: (game.time - e.atkAt) / 0.3,
-          hurt: game.time - e.hurtAt < 0.14,
+          hurt: game.time - e.hurtAt < 0.14, rage: game.enraged(e),
         });
       });
       if (e.hp < e.max - 0.1) {
-        this.at(s * d, 0, 1, () => this.bar(c, -r * 1.75 - (e.key === 'kral' ? 52 : 12), Math.max(30, r * 1.3), e.hp / e.max, '#ffb35c'));
+        this.at(s * d, 0, 1, () => this.bar(c, -r * 1.75 - (e.key === 'kral' ? 52 : e.key === 'kralovna' ? 46 : 12), Math.max(30, r * 1.3), e.hp / e.max, '#ffb35c'));
       }
     }
   }
@@ -440,18 +445,19 @@ export class Scene {
     for (const s of this.shots) {
       const p = s.age / s.dur;
       const x = s.x0 + (s.x1 - s.x0) * p;
-      const arc = s.who === 'bomberka' ? 70 : 12;
+      const arc = s.who === 'bomberka' || s.who === 'kralovna' ? 70 : 12;
       const y = s.y0 + (s.y1 - s.y0) * p - Math.sin(p * Math.PI) * arc;
       if (s.who === 'bomberka') {
         yarn(c, x, y, 9, '#e0567a', this.t * 14);
         continue;
       }
-      if (s.who === 'carodejka') {
-        c.fillStyle = '#ffe9a0';
-        c.strokeStyle = '#8550c9';
+      if (s.who === 'carodejka' || s.who === 'kralovna') {
+        const acid = s.who === 'kralovna';
+        c.fillStyle = acid ? '#d9ee5e' : '#ffe9a0';
+        c.strokeStyle = acid ? '#56700f' : '#8550c9';
         c.lineWidth = 3;
         c.beginPath();
-        c.arc(x, y, 7, 0, 7);
+        c.arc(x, y, acid ? 10 : 7, 0, 7);
         c.fill();
         c.stroke();
         continue;
@@ -628,7 +634,7 @@ export function slimeIcon(key: EnemyKey, size: number): HTMLCanvasElement {
   cv.style.width = cv.style.height = `${size}px`;
   const c = cv.getContext('2d')!;
   const r = ENEMIES[key].radius;
-  const k = (size * 2) / (r * (key === 'kral' ? 3.1 : key === 'skokan' ? 2.9 : 2.5));
+  const k = (size * 2) / (r * (key === 'kral' || key === 'kralovna' ? 3.1 : key === 'skokan' || key === 'dvojce' ? 2.9 : 2.5));
   c.translate(size, size * 2 - 3);
   c.scale(k, k);
   drawSlime(c, key, { t: 0, moving: false });

@@ -1,8 +1,8 @@
 import {
-  ADVISORS, ADVISOR_KEYS, AFTER_WAVE, CARDS, CARD_KEYS, ENEMIES, GEO, KING_SPAWN_PERIOD,
-  LEADERS, LOANS, RULES, STYLE_KEYS, UNITS, UNLOCKS, isUnit, modsFor,
+  ADVISORS, ADVISOR_KEYS, AFTER_WAVE, BOSSES, CARDS, CARD_KEYS, ENEMIES, GEO, KING_SPAWN_PERIOD,
+  LEADERS, LOANS, RULES, SPIT_CREEP, STYLE_KEYS, TWIN_RAGE, UNITS, UNLOCKS, isUnit, modsFor,
 } from './data.ts';
-import type { AdvisorKey, CardKey, EnemyKey, LeaderKey, Mods, Side, StyleKey, UnitKey, UnlockKey } from './data.ts';
+import type { AdvisorKey, BossKey, CardKey, EnemyKey, LeaderKey, Mods, Side, StyleKey, UnitKey, UnlockKey } from './data.ts';
 import {
   EVENTS, EVENT_KEYS, REWARD_GOLD, REWARD_HOME, REWARD_KEYS, STAGES, WAVE_COUNT,
 } from './encounters.ts';
@@ -92,7 +92,7 @@ export type Choice =
   | { kind: 'shop'; wave: number; options: { key: CardKey; sold: boolean }[] };
 
 export type GameEvent =
-  | { k: 'shot'; from: number; to: number; who: 'lucistnice' | 'bomberka' | 'carodejka' | 'vez' | 'budova' }
+  | { k: 'shot'; from: number; to: number; who: 'lucistnice' | 'bomberka' | 'carodejka' | 'vez' | 'budova' | 'kralovna' }
   | { k: 'hit'; x: number; n: number; r: number }
   | { k: 'splat'; x: number; key: EnemyKey }
   | { k: 'flee'; x: number; key: UnitKey }
@@ -100,6 +100,7 @@ export type GameEvent =
   | { k: 'gold'; n: number; why: 'tax' | 'card' | 'wave' | 'leader' }
   | { k: 'wallHit'; x: number }
   | { k: 'wallFall'; x: number }
+  | { k: 'rage'; x: number; key: EnemyKey }
   | { k: 'hallHit' }
   | { k: 'wave'; n: number }
   | { k: 'cleared'; n: number }
@@ -180,6 +181,10 @@ export class Game {
         const { name, left, right } = list[this.fate.int(list.length)];
         return this.fate.int(2) ? { name, left, right } : { name, left: right, right: left };
       };
+      if ('boss' in s) {
+        this.route.push({ wave: draw(s.boss), reward: null });
+        return;
+      }
       const fork: Path[] = [
         { wave: draw(s.easy), reward: null },
         { wave: draw(s.hard), reward: REWARD_KEYS[this.fate.int(REWARD_KEYS.length)] },
@@ -316,6 +321,17 @@ export class Game {
 
   /** Vlna, která přijde příště. */
   get nextWave(): WaveDef | undefined { return this.route[this.wave]?.wave; }
+
+  /** Který boss přijde v poslední vlně. */
+  get boss(): BossKey {
+    const { left, right } = this.route[WAVE_COUNT - 1].wave;
+    return [...left, ...right].map(([k]) => k).find((k): k is BossKey => k in BOSSES) ?? 'kral';
+  }
+
+  /** Dvojče, které zůstalo samo. */
+  enraged(e: Enemy): boolean {
+    return !!ENEMIES[e.key].twin && !this.enemies.some((o) => o !== e && o.key === e.key && o.hp > 0);
+  }
 
   get atkBonus(): number { return this.sumBuildings('dvorek'); }
 
@@ -873,7 +889,7 @@ export class Game {
   private stepEnemies(dt: number): void {
     for (const e of [...this.enemies]) {
       const def = ENEMIES[e.key];
-      const pace = this.cream[e.side] > 0 ? RULES.creamSlow : 1;
+      const pace = (this.cream[e.side] > 0 ? RULES.creamSlow : 1) * (this.enraged(e) ? TWIN_RAGE : 1);
       if (def.spawns && e.d < GEO.spawn - 100) {
         e.spawnCd -= dt;
         if (e.spawnCd <= 0) {
@@ -892,9 +908,10 @@ export class Game {
       if (def.jumps && !e.jumped && wall && backs.length && e.d <= wall.d + GEO.contact + 4) e.jumped = true;
 
       const stop = wall ? (e.jumped ? wall.d - 12 : wall.d + GEO.contact) : GEO.hall;
+      const spits = !!def.spits && !!wall && e.d <= wall.d + def.spits;
       if (e.d > stop) {
-        e.d = Math.max(stop, e.d - def.speed * (e.jumped ? 2 : 1) * pace * dt);
-        continue;
+        e.d = Math.max(stop, e.d - def.speed * (e.jumped ? 2 : spits ? SPIT_CREEP : 1) * pace * dt);
+        if (!spits) continue;
       }
       e.cd -= dt * pace;
       if (e.cd > 0) continue;
@@ -907,7 +924,8 @@ export class Game {
         continue;
       }
       const nearest = (a: Unit[]): Unit | undefined => a.sort((p, q) => p.slot - q.slot)[0];
-      const prey = def.jumps ? nearest(backs) ?? nearest(fronts) : nearest(fronts);
+      if (spits) this.emit({ k: 'shot', from: enemyX(e), to: wallX(wall), who: 'kralovna' });
+      const prey = def.spits ? undefined : def.jumps ? nearest(backs) ?? nearest(fronts) : nearest(fronts);
       if (prey) {
         prey.hp -= e.atk;
         prey.hurtAt = this.time;
@@ -1006,6 +1024,8 @@ export class Game {
     for (const e of dead) {
       this.stats.splats++;
       this.emit({ k: 'splat', x: enemyX(e), key: e.key });
+      const twin = ENEMIES[e.key].twin && this.enemies.find((o) => o.key === e.key);
+      if (twin) this.emit({ k: 'rage', x: enemyX(twin), key: e.key });
       if (ENEMIES[e.key].splits) {
         this.addEnemy('maly', e.side, e.d - 8, e.mul);
         this.addEnemy('maly', e.side, e.d + 14, e.mul);

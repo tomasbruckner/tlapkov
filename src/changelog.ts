@@ -5,6 +5,13 @@ export interface Release { version: string; date: string; items: string[] }
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.6.0', date: '2026-12-16',
+    items: [
+      tr('V poslední vlně čeká jeden ze tří bossů. Který to bude, vidíš od začátku hry.'),
+      tr('Kyselá královna plive na hradbu z dálky, Slizí dvojčata přijdou z obou stran naráz.'),
+    ],
+  },
+  {
     version: '0.5.0', date: '2026-12-16',
     items: [
       tr('V menu je číslo verze a seznam novinek.'),

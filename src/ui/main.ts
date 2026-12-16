@@ -3,7 +3,7 @@ import './style.css';
 import { LANGS, LANG_KEY, lang, num, plural, tr } from '../i18n.ts';
 import { STEP } from '../sim/bot.ts';
 import {
-  ADVISORS, CARDS, ENEMIES, LEADERS, LEADER_KEYS, LEVELS, RULES, STYLE_KEYS, UNLOCKS, cardText,
+  ADVISORS, BOSSES, CARDS, ENEMIES, LEADERS, LEADER_KEYS, LEVELS, RULES, STYLE_KEYS, UNLOCKS, cardText,
 } from '../sim/data.ts';
 import type { Side, Unlock } from '../sim/data.ts';
 import { EVENTS, REWARDS, WAVE_COUNT } from '../sim/encounters.ts';
@@ -272,6 +272,7 @@ $('speed').onclick = () => {
 };
 $('menu').onclick = () => openMenu();
 $('deck').onclick = () => showDeck();
+$('boss').onclick = () => showBoss();
 
 function togglePause(to = !paused): void {
   if (!running || ended || game.phase !== 'play') return;
@@ -421,6 +422,8 @@ function syncHud(): void {
     shownWave = next;
     forecast($('fore-0'), next?.left ?? []);
     forecast($('fore-1'), next?.right ?? []);
+    $('boss').hidden = !next;
+    if (next) $('boss').replaceChildren(slimeIcon(game.boss, 34), el('small', '', tr('{0}. vlna', WAVE_COUNT)), el('b', '', BOSSES[game.boss].wave));
     $('advisors').replaceChildren(...game.advisors.map((a) => {
       const cv = portrait(ADVISOR_LOOKS[a], 48, 0.78, 66);
       cv.title = `${ADVISORS[a].name}: ${ADVISORS[a].text}`;
@@ -439,7 +442,7 @@ function slimeList(groups: Group[]): HTMLElement {
   for (const [key, n] of groups) {
     const item = el('span');
     item.title = ENEMIES[key].name;
-    item.append(slimeIcon(key, key === 'kral' || key === 'velky' ? 44 : 30), `${n}×`);
+    item.append(slimeIcon(key, ENEMIES[key].heavy ? 44 : 30), `${n}×`);
     list.append(item);
   }
   return list;
@@ -630,6 +633,22 @@ function showDeck(): void {
   );
 }
 
+function showBoss(): void {
+  if (!running || game.phase !== 'play') return;
+  audio.click();
+  browsing = true;
+  cancel();
+  const { wave, tip } = BOSSES[game.boss];
+  const text = el('div');
+  text.append(
+    el('h2', '', wave),
+    el('p', '', ENEMIES[game.boss].note), el('h3', '', tr('Jak se připravit')), el('p', '', tip),
+  );
+  const box = el('div', 'boss');
+  box.append(slimeIcon(game.boss, 180), text);
+  showPanel(box, esc(button(tr('Zpět do hry'), 'btn main', () => { browsing = false; close(); })));
+}
+
 // ---------- Menu ----------
 
 /** Ještě nehrál, nemá tedy před hrou z čeho vybírat. */
@@ -674,7 +693,7 @@ function showMenu(note = ''): void {
   const text = el('div');
   text.append(
     el('h1', '', 'Tlapkov'),
-    el('p', '', tr('Slizy se valí na městečko kočko-holek. Ubraň radnici 10 vln a poraz Krále Sliza.')),
+    el('p', '', tr('Slizy se valí na městečko kočko-holek. Ubraň radnici 10 vln a poraz bosse, který přijde v té poslední.')),
     ...(note ? [el('p', 'news', note)] : []),
     list,
   );
@@ -963,7 +982,7 @@ function showEnd(): void {
   showPanel(
     el('h1', '', won ? tr('Tlapkov je zachráněný!') : tr('Radnice padla')),
     el('p', '', won
-      ? tr('Král Sliz je jen loužička na dlažbě.')
+      ? BOSSES[game.boss].beaten
       : tr('Slizy prorazily v {0}. vlně. Obyvatelky stihly utéct a město postaví znovu.', game.wave)),
     sums,
     el('h2', 'gain', `+${starsText(progress.stars - starsBefore)}`),
@@ -992,6 +1011,7 @@ function restart(seed?: number, setup?: Setup): void {
   if (started && game.wave) addGame(describe(game, log));
   log = [];
   game = newGame(seed, setup);
+  note(`boss ${game.boss}`);
   started = running = true;
   restored = false;
   starsBefore = progress.stars;
@@ -1027,7 +1047,7 @@ function handle(events: GameEvent[]): void {
     }
     if (e.k === 'wave') {
       note(`wave ${e.n}`);
-      banner(e.n === WAVE_COUNT ? tr('Přichází Král Sliz!') : tr('Vlna {0}', e.n));
+      banner(e.n === WAVE_COUNT ? BOSSES[game.boss].coming : tr('Vlna {0}', e.n));
     }
   }
 }

@@ -15,8 +15,8 @@ const one = (name: string, ...g: Group[]): WaveDef => ({ name, left: [], right: 
 const both = (name: string, ...g: Group[]): WaveDef => ({ name, left: g, right: g });
 const two = (name: string, left: Group[], right: Group[]): WaveDef => ({ name, left, right });
 
-/** Vlna je buď pevně daná, nebo rozcestí: ze seznamů se losuje jedna klidnější a jedna těžší. */
-export type Stage = { fixed: WaveDef } | { easy: WaveDef[]; hard: WaveDef[] };
+/** Vlna je pevně daná, vylosovaný boss, nebo rozcestí: ze seznamů se losuje jedna klidnější a jedna těžší. */
+export type Stage = { fixed: WaveDef } | { boss: WaveDef[] } | { easy: WaveDef[]; hard: WaveDef[] };
 
 export const STAGES: Stage[] = [
   { fixed: one('Předvoj', ['zeleny', 3]) },
@@ -94,8 +94,17 @@ export const STAGES: Stage[] = [
       both('Všechno najednou', ['zeleny', 5], ['skokan', 2], ['delivy', 2], ['kysely', 2]),
     ],
   },
-  { fixed: two('Král Sliz', [['skokan', 4]], [['kral', 1], ['zeleny', 6]]) },
+  {
+    boss: [
+      two('Král Sliz', [['skokan', 4]], [['kral', 1], ['zeleny', 6]]),
+      two('Kyselá královna', [['skokan', 4]], [['kralovna', 1], ['zeleny', 6]]),
+      both('Slizí dvojčata', ['dvojce', 1], ['zeleny', 3]),
+    ],
+  },
 ];
+
+/** Všechny vlny, které můžou přijít jako n-tá. */
+export const variants = (s: Stage): WaveDef[] => ('fixed' in s ? [s.fixed] : 'boss' in s ? s.boss : [...s.easy, ...s.hard]);
 
 export const WAVE_COUNT = STAGES.length;
 

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { STEP } from '../src/sim/bot.ts';
 import { ENEMIES, RULES } from '../src/sim/data.ts';
-import { EVENTS, EVENT_KEYS, REWARD_GOLD, STAGES, WAVE_COUNT } from '../src/sim/encounters.ts';
+import { EVENTS, EVENT_KEYS, REWARD_GOLD, STAGES, WAVE_COUNT, variants } from '../src/sim/encounters.ts';
 import type { EventKey, RewardKey, WaveDef } from '../src/sim/encounters.ts';
 import { Game } from '../src/sim/game.ts';
 import type { Choice } from '../src/sim/game.ts';
@@ -50,7 +50,7 @@ test('po vlnách se střídá rozcestí a událost, bossové jsou pevně daní',
     extra.push(kinds.join('+'));
   }
   assert.deepEqual(extra, ['path', 'path', 'event', 'path', 'path', 'event', 'path', 'path', 'event']);
-  for (const boss of [4, 7, 10]) assert.ok('fixed' in STAGES[boss - 1]);
+  assert.ok('fixed' in STAGES[3] && 'fixed' in STAGES[6] && 'boss' in STAGES[9]);
 });
 
 test('vybraná cesta je opravdu ta, která přijde, a ohlášení jí odpovídá', () => {
@@ -201,13 +201,14 @@ test('účinky událostí odpovídají popisu', () => {
 
 test('studna přidá slizy do příští vlny, i když tam žádné zelené nejsou', () => {
   const g = at('studna');
-  g.wave = g.cleared = 9; // příště Král Sliz: vlevo jen skokani
+  g.wave = g.cleared = 9; // příště boss: na jedné straně jen skokani
+  const before = [g.nextWave!.left, g.nextWave!.right];
   g.pickEvent(0);
   const n = (list: WaveDef['left']) => list.find(([k]) => k === 'zeleny')?.[1];
-  assert.deepEqual([n(g.nextWave!.left), n(g.nextWave!.right)], [1, 7]);
+  assert.deepEqual([n(g.nextWave!.left), n(g.nextWave!.right)], before.map((l) => (n(l) ?? 0) + 1));
   // Sdílená data vln zůstala beze změny.
-  const king = STAGES[9];
-  assert.ok('fixed' in king && n(king.fixed.left) === undefined && n(king.fixed.right) === 6);
+  const [king] = variants(STAGES[9]);
+  assert.deepEqual([n(king.left), n(king.right)], [undefined, 6]);
 });
 
 test('risk může vyjít i nevyjít a poškození hradbu nezboří', () => {
@@ -233,12 +234,11 @@ test('risk může vyjít i nevyjít a poškození hradbu nezboří', () => {
 
 test('v datech vln jsou jen známé slizy a těžší cesta je vždy větší', () => {
   for (const s of STAGES) {
-    const all = 'fixed' in s ? [s.fixed] : [...s.easy, ...s.hard];
-    for (const w of all) {
+    for (const w of variants(s)) {
       assert.ok(count(w) > 0 && w.name);
       for (const [k, n] of [...w.left, ...w.right]) assert.ok(ENEMIES[k] && n > 0);
     }
-    if ('fixed' in s) continue;
+    if (!('hard' in s)) continue;
     const hp = (w: WaveDef) => [...w.left, ...w.right].reduce((n, [k, c]) => n + ENEMIES[k].hp * c * (k === 'delivy' ? 1.5 : 1), 0);
     const mean = (l: WaveDef[]) => l.reduce((n, w) => n + hp(w), 0) / l.length;
     assert.ok(mean(s.hard) > mean(s.easy) * 1.2);

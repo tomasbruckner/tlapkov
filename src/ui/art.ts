@@ -419,6 +419,8 @@ const SLIME: Record<EnemyKey, [string, string, string]> = {
   kysely: ['#f7f39a', '#d2c828', '#8c7f12'],
   velky: ['#7fd08a', '#2f8f5b', '#17593b'],
   kral: ['#c9a2f5', '#8550c9', '#4c2686'],
+  kralovna: ['#e6f58a', '#a3c22b', '#56700f'],
+  dvojce: ['#ffc09a', '#ee7048', '#97302a'],
 };
 
 export const slimeColor = (k: EnemyKey): string => SLIME[k][1];
@@ -428,6 +430,7 @@ export interface SlimePose {
   moving: boolean;
   swing?: number;
   hurt?: boolean;
+  rage?: boolean;
 }
 
 /** Dívá se doleva (k městu na pravé straně); pro levou stranu se zrcadlí. */
@@ -470,7 +473,7 @@ export function drawSlime(c: Ctx, key: EnemyKey, pose: SlimePose): void {
     shape(c, dark, ellipse(c, w * 0.6, -h * 0.35, r * 0.2), 0);
     c.globalAlpha = 1;
   }
-  if (key === 'kysely') {
+  if (key === 'kysely' || key === 'kralovna') {
     for (let i = 0; i < 4; i++) {
       const p = (pose.t * 0.6 + i * 0.27) % 1;
       c.globalAlpha = 1 - p;
@@ -511,7 +514,13 @@ export function drawSlime(c: Ctx, key: EnemyKey, pose: SlimePose): void {
       shape(c, '#fff', ellipse(c, x - es * 0.25, ey - es * 0.5, es * 0.36), 0);
     }
   }
-  if (r > 25) {
+  if (key === 'kralovna' && !pose.hurt) {
+    for (const x of [-w * 0.46, w * 0.06]) {
+      stroke(c, INK, 2.6, () => {
+        for (const k of [0, 1, 2]) { c.moveTo(x + es * (0.5 + k * 0.2), ey - es * (1 - k * 0.5)); c.lineTo(x + es * (1.3 + k * 0.3), ey - es * (1.7 - k * 0.65)); }
+      });
+    }
+  } else if (r > 25) {
     for (const s of [-1, 1]) {
       const x = s < 0 ? -w * 0.46 : w * 0.06;
       stroke(c, INK, 2.6, () => { c.moveTo(x - s * es * 1.2, ey - es * 1.6); c.lineTo(x + s * es * 1.2, ey - es * 2.4); });
@@ -529,6 +538,44 @@ export function drawSlime(c: Ctx, key: EnemyKey, pose: SlimePose): void {
     stroke(c, INK, 5, () => { c.moveTo(0, -h); c.quadraticCurveTo(3, -h - 9, 9, -h - 11); });
     stroke(c, '#59a94a', 2.6, () => { c.moveTo(0, -h); c.quadraticCurveTo(3, -h - 9, 9, -h - 11); });
     shape(c, '#78c95c', () => c.ellipse(13, -h - 12, 7, 4, -0.3, 0, 7), 1.8);
+  }
+  if (key === 'kralovna') {
+    c.save();
+    c.translate(0, -h + 7);
+    shape(c, '#f4f0ff', () => {
+      c.moveTo(-30, 3);
+      c.quadraticCurveTo(-32, -14, -22, -16);
+      c.quadraticCurveTo(-14, -14, -11, -20);
+      c.quadraticCurveTo(-6, -40, 0, -42);
+      c.quadraticCurveTo(6, -40, 11, -20);
+      c.quadraticCurveTo(14, -14, 22, -16);
+      c.quadraticCurveTo(32, -14, 30, 3);
+      c.quadraticCurveTo(0, -5, -30, 3);
+    }, 3.2);
+    shape(c, '#58d3c0', () => { c.moveTo(0, -32); c.lineTo(7, -20); c.lineTo(0, -9); c.lineTo(-7, -20); c.closePath(); }, 2.2);
+    for (const x of [-21, 21]) shape(c, '#e0567a', ellipse(c, x, -8, 4), 2);
+    c.restore();
+  }
+  if (key === 'dvojce') {
+    // Šátek přes čelo, uzel vzadu.
+    const knot = Math.sin(pose.t * 5) * 4;
+    shape(c, '#3f6fd1', () => { c.moveTo(w * 0.72, -h * 0.72); c.lineTo(w * 1.12, -h * 0.86 + knot); c.lineTo(w * 1.02, -h * 0.66 + knot); c.closePath(); }, 2.6);
+    shape(c, '#3f6fd1', () => { c.moveTo(w * 0.72, -h * 0.72); c.lineTo(w * 1.1, -h * 0.58 - knot); c.lineTo(w * 0.94, -h * 0.5 - knot); c.closePath(); }, 2.6);
+    shape(c, '#4f84ea', () => {
+      c.moveTo(-w * 0.72, -h * 0.79);
+      c.quadraticCurveTo(0, -h * 0.97, w * 0.72, -h * 0.79);
+      c.lineTo(w * 0.83, -h * 0.65);
+      c.quadraticCurveTo(0, -h * 0.82, -w * 0.83, -h * 0.65);
+      c.closePath();
+    }, 2.8);
+    if (pose.rage) {
+      for (let i = 0; i < 4; i++) {
+        const p = (pose.t * 1.1 + i * 0.25) % 1;
+        c.globalAlpha = 0.9 * (1 - p);
+        shape(c, '#fff3ec', ellipse(c, (i % 2 ? 1 : -1) * w * (0.35 + p * 0.5), -h * (1 + p * 0.45), r * (0.1 + p * 0.13)), 2);
+      }
+      c.globalAlpha = 1;
+    }
   }
   if (key === 'kral') {
     c.save();
