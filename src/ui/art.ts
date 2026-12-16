@@ -814,6 +814,91 @@ export function drawBuilding(c: Ctx, key: CardKey, t: number, level = 0): void {
       shape(c, '#c9433f', ellipse(c, 11, -46, 4), 1.8);
       break;
     }
+    case 'knihovna':
+      shape(c, '#e9d6f2', () => c.roundRect(-27, -44, 54, 44, 3));
+      earRoof(c, 35, -42, 24, '#4a7fb5');
+      door(c, -11, 15, 25);
+      // police s knihami ve výloze
+      shape(c, '#fff6e6', () => c.roundRect(2, -34, 22, 22, 2), 2);
+      ['#e0567a', '#58b3a6', '#ffc94d', '#8d6bc4'].forEach((col, i) => shape(c, col, () => c.rect(4.5 + i * 4.6, -31 + (i % 2) * 3, 3.6, 16 - (i % 2) * 3), 1));
+      stroke(c, INK, 1.8, () => { c.moveTo(2, -14); c.lineTo(24, -14); });
+      break;
+    case 'kovarna': {
+      shape(c, '#8f839b', () => c.rect(14, -70, 10, 30), 2.2);
+      c.globalAlpha = 0.55;
+      for (let i = 0; i < 3; i++) {
+        const p = (t * 0.5 + i / 3) % 1;
+        shape(c, '#e8e1ee', ellipse(c, 19 + Math.sin(p * 6 + i) * 4, -76 - p * 34, 5 + p * 5), 0);
+      }
+      c.globalAlpha = 1;
+      shape(c, '#b9aec2', () => c.roundRect(-28, -42, 56, 42, 3));
+      shape(c, '#6b4b3a', poly(c, -33, -40, 0, -62, 33, -40));
+      // výheň
+      shape(c, '#3a2238', () => { c.moveTo(-20, 0); c.lineTo(-20, -18); c.arc(-11, -18, 9, Math.PI, 0); c.lineTo(-2, 0); });
+      shape(c, '#ff9a3c', ellipse(c, -11, -7, 6 + Math.sin(t * 6) * 1, 5), 0);
+      // kovadlina
+      shape(c, '#5b5566', poly(c, 4, -18, 30, -18, 26, -12, 20, -12, 22, 0, 10, 0, 12, -12, 6, -12));
+      break;
+    }
+    case 'sberna':
+      shape(c, WOOD, () => c.roundRect(-24, -40, 48, 40, 4));
+      for (const y of [-30, -12]) stroke(c, WOOD_DARK, 3, () => { c.moveTo(-24, y); c.lineTo(24, y); });
+      shape(c, '#7fd36b', () => { c.moveTo(-24, -40); c.quadraticCurveTo(-12, -54 - Math.sin(t * 3) * 3, 0, -44); c.quadraticCurveTo(12, -56, 24, -40); c.closePath(); });
+      shape(c, '#7fd36b', ellipse(c, -15, -30, 4, 7), 1.6);
+      shape(c, '#fff6e6', () => c.roundRect(-14, -74, 28, 17, 5));
+      fish(c, 0, -65, 8, '#ffd24d');
+      break;
+    case 'stodola':
+      shape(c, '#c9433f', poly(c, -28, 0, -28, -38, -16, -54, 16, -54, 28, -38, 28, 0));
+      shape(c, '#fff6e6', poly(c, -31, -36, -17, -57, 17, -57, 31, -36, 27, -33, 15, -51, -15, -51, -27, -33), 1.8);
+      shape(c, WOOD_DARK, () => c.rect(-12, -26, 24, 26), 2);
+      stroke(c, '#fff6e6', 2.6, () => { c.moveTo(-12, -26); c.lineTo(12, 0); c.moveTo(12, -26); c.lineTo(-12, 0); });
+      shape(c, '#ffd977', ellipse(c, 0, -40, 5), 1.8);
+      break;
+    case 'balista': {
+      for (const x of [-20, 18]) {
+        shape(c, WOOD_DARK, ellipse(c, x, -9, 9), 2.4);
+        shape(c, '#e2c193', ellipse(c, x, -9, 3), 1.4);
+      }
+      shape(c, WOOD, () => c.roundRect(-30, -21, 60, 9, 2));
+      shape(c, '#c68a4d', poly(c, -6, -20, 0, -40, 6, -20));
+      c.save();
+      c.translate(0, -42);
+      c.rotate(-0.18);
+      shape(c, WOOD, () => c.roundRect(-30, -4, 56, 8, 3));
+      stroke(c, WOOD_DARK, 4.5, () => { c.moveTo(18, -24); c.quadraticCurveTo(30, 0, 18, 24); });
+      stroke(c, '#f3e6cf', 1.6, () => { c.moveTo(18, -24); c.lineTo(-16, 0); c.lineTo(18, 24); });
+      stroke(c, INK, 3, () => { c.moveTo(-16, 0); c.lineTo(34, 0); });
+      shape(c, '#cfc6d6', poly(c, 34, -5, 44, 0, 34, 5));
+      c.restore();
+      break;
+    }
+    case 'trziste':
+      shape(c, WOOD, () => c.roundRect(-30, -24, 60, 24, 2));
+      stroke(c, INK, 3, () => { c.moveTo(-26, -24); c.lineTo(-26, -58); c.moveTo(26, -24); c.lineTo(26, -58); });
+      for (let i = 0; i < 5; i++) {
+        shape(c, i % 2 ? '#fff6e6' : '#e0567a', () => {
+          c.moveTo(-34 + i * 13.6, -64); c.lineTo(-20.4 + i * 13.6, -64);
+          c.lineTo(-20.4 + i * 13.6, -54); c.arc(-27.2 + i * 13.6, -54, 6.8, 0, Math.PI);
+          c.closePath();
+        }, 1.8);
+      }
+      fish(c, -13, -30, 8, '#8fb7d9');
+      fish(c, 8, -30, 8, '#f2a25c');
+      shape(c, '#ffd24d', ellipse(c, 22, -30, 5), 1.6);
+      break;
+    case 'osetrovna':
+      shape(c, '#fff6e6', () => c.roundRect(-27, -42, 54, 42, 3));
+      earRoof(c, 35, -40, 22, '#e0567a');
+      door(c, 11, 15, 24);
+      c.beginPath();
+      heart(c, -10, -22, 8);
+      c.fillStyle = '#e0567a';
+      c.fill();
+      c.lineWidth = 1.8;
+      c.strokeStyle = INK;
+      c.stroke();
+      break;
     default:
       break;
   }
@@ -1243,7 +1328,7 @@ export function drawCardArt(c: Ctx, key: CardKey, w: number, h: number, up = fal
   if (isUnit(key)) drawCat(c, UNIT_LOOKS[key], { t: 0.4, up });
   else if (ICON[key]) ICON[key]!(c);
   else {
-    const s = key === 'vez' ? 0.68 : key === 'palisada' ? 0.9 : 1.2;
+    const s = key === 'vez' ? 0.68 : key === 'palisada' || key === 'kovarna' ? 0.9 : 1.2;
     c.scale(s, s);
     drawBuilding(c, key, 0.4);
   }

@@ -151,7 +151,7 @@ export class Scene {
       switch (e.k) {
         case 'shot':
           this.shots.push({
-            x0: e.from, x1: e.to, y0: e.who === 'vez' ? -105 : e.who === 'budova' ? -62 : e.who === 'katapult' ? -70 : e.who === 'kralovna' ? -60 : -38, y1: e.who === 'kralovna' ? -45 : -20, age: 0, who: e.who,
+            x0: e.from, x1: e.to, y0: e.who === 'vez' ? -105 : e.who === 'budova' ? -62 : e.who === 'katapult' ? -70 : e.who === 'balista' ? -44 : e.who === 'kralovna' ? -60 : -38, y1: e.who === 'kralovna' ? -45 : -20, age: 0, who: e.who,
             dur: e.who === 'katapult' ? 0.55 : e.who === 'bomberka' || e.who === 'kralovna' ? 0.4 : 0.2,
           });
           break;
@@ -337,7 +337,7 @@ export class Scene {
         const k = pop < 1 ? 0.6 + 0.4 * pop + Math.sin(pop * Math.PI) * 0.2 : 1;
         shadow(c, 36);
         c.scale(k, k);
-        if ((b.key === 'vez' || b.key === 'katapult') && b.side === 0) c.scale(-1, 1);
+        if ((b.key === 'vez' || b.key === 'katapult' || b.key === 'balista') && b.side === 0) c.scale(-1, 1);
         // Za padlou hradbou je budova zavřená.
         if (!game.working(b)) {
           c.globalAlpha = 0.55;
@@ -451,7 +451,7 @@ export class Scene {
       c.fillStyle = g;
       c.fillRect(x - 32, -150, 64, 160);
       if (!hot || !ok) continue;
-      if (aim.card === 'vez' || aim.card === 'katapult') {
+      if (aim.card === 'vez' || aim.card === 'katapult' || aim.card === 'balista') {
         const reach = game.reach({ x, key: aim.card }) * Math.sign(x);
         c.setLineDash([10, 8]);
         c.lineWidth = 3;

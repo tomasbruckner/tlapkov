@@ -32,6 +32,8 @@ Pořád řešíš tři otázky: **vydělávat, nebo se bránit? Vlevo, nebo vpra
 - Ruka má 5 karet. Nová ruka je zdarma každých 20 s a zbytek staré jde na odkládací hromádku.
 - Dřívější dobrání stojí 1 rybku za každou zbývající sekundu.
 - Budovy jsou jednorázové. Ostatní karty se vracejí do balíčku.
+- Budovu postavíš na volné místo ve městě, které si vybereš. Zabere jedno místo.
+- Postavenou budovu jde za rybky dvakrát vylepšit. Každý stupeň přidá tolik, co vylepšení karty, a stojí 60 % a pak 100 % ceny karty. Vylepšená karta postaví budovu rovnou na 1. stupni.
 - Každou kartu lze jednou vylepšit, její hlavní účinek je pak zhruba o polovinu silnější. Vylepšený Šlofík místo toho dobere 1 kartu.
 
 ### Hradby a boj
@@ -40,6 +42,7 @@ Pořád řešíš tři otázky: **vydělávat, nebo se bránit? Vlevo, nebo vpra
 - Obránkyně bojují jen u hradby, ke které je pošleš. Mezi hradbami je můžeš přesouvat, i všechny jednoho druhu najednou.
 - Slizy útočí nejdřív na přední řadu, a když v ní nikdo není, na hradbu.
 - Po pádu hradby obránkyně utečou k druhé straně a slizy jdou na radnici.
+- Budovy za padlou hradbou jsou zavřené a nic nedělají, dokud se hradba po vlně znovu nepostaví. Obyvatelky z Domku zůstávají.
 - Po vlně se hradba opraví o 20 životů. Zbořená se postaví znovu s 30 životy.
 - Když na dané straně nejsou slizy, obránkyně si léčí 1 život za sekundu.
 
@@ -62,10 +65,10 @@ Karty stejného stylu se navzájem posilují, proto mají barevný štítek. Ke 
 
 | Styl | O co jde | Karty | Rádkyně |
 |---|---|---|---|
-| **Pevnost** | Věže a budovy | Strážní věž, Palisáda, Nájemné, *Salva*, *Katapult* | Dělostřelkyně |
-| **Smečka** | Hodně obránkyň pohromadě | Tréninkový dvorek, Uličnice, Parťačka, *Přehlídka*, *Trubačka*, *Kapitánka* | Náborářka |
-| **Kouzla** | Hodně zahraných triků | Klubíčko, Sůl, Čarodějka, Čajovna, Ohňostroj, *Smetana*, *Ozvěna* | Knihovnice |
-| **Poklad** | Ušetřené rybky | Výběr daní, Kasička, Žoldnéřka, Rána měšcem, *Výhodný obchod* | Bankéřka |
+| **Pevnost** | Věže a budovy | Strážní věž, Palisáda, Nájemné, Balista, Tržiště, *Salva*, *Katapult* | Dělostřelkyně |
+| **Smečka** | Hodně obránkyň pohromadě | Tréninkový dvorek, Uličnice, Parťačka, Ošetřovna, *Přehlídka*, *Trubačka*, *Kapitánka* | Náborářka |
+| **Kouzla** | Hodně zahraných triků | Klubíčko, Sůl, Čarodějka, Čajovna, Ohňostroj, Knihovna, *Smetana*, *Ozvěna* | Knihovnice |
+| **Poklad** | Ušetřené rybky | Výběr daní, Kasička, Žoldnéřka, Rána měšcem, Sběrna slizu, *Výhodný obchod* | Bankéřka |
 
 Kurzívou jsou karty, které se teprve odemykají. Aby šel styl opravdu složit, je jedna ze tří nabízených karet vždy ze stylu, kterého máš v balíčku nejvíc. Začne to platit, jakmile máš první kartu se štítkem.
 
@@ -79,17 +82,28 @@ Kurzívou jsou karty, které se teprve odemykají. Aby šel styl opravdu složit
 | Šlofík | 2 | Nová ruka je hned zdarma |
 | Nájemné | 2 | +2 rybky za každou budovu |
 
-### Budovy (4 místa ve městě)
+### Budovy (4 místa ve městě, palisády přidají další)
+
+Ve městě jsou na začátku 4 místa, 2 na každé straně. Věže, katapulty a balisty dostřelí dál, čím blíž hradbě stojí (285 za místo, kde stojí, balista o 120 dál).
 
 | Karta | Cena | Účinek |
 |---|---|---|
 | Domek | 10 | +3 obyvatelky |
 | Rybárna | 15 | +2 rybky ke každé dani |
 | Tréninkový dvorek | 18 | Všechny obránkyně mají +1 k útoku |
-| Strážní věž | 20 | Na zvolené straně střílí za 4 každou sekundu |
-| Palisáda | 25 | Nová předsunutá hradba na zvolené straně a +2 místa pro budovy. Sama místo nezabírá, na každé straně může být jedna |
+| Strážní věž | 20 | Střílí za 4 každou sekundu na své straně |
+| Palisáda | 25 | Nová předsunutá hradba na zvolené straně a +2 místa pro budovy za ní. Sama místo nezabírá. Na každé straně můžou být dvě (hradby ve vzdálenosti 260, 440 a 600), každá další palisáda je o 10 rybek dražší |
 | Čajovna | 10 | +2 rybky za každý zahraný trik |
 | Kasička | 10 | Daň +1 za každých 10 ušetřených rybek, nejvýš +5 |
+| Knihovna | 16 | Každých 30 s dobere kartu (vylepšená 22 s, pak 14 s) |
+| Kovárna | 18 | Po každé vlně vylepší 1 náhodnou kartu |
+| Sběrna slizu | 12 | +1 rybka za každý rozplácnutý sliz |
+| Stodola | 10 | +2 rybky za každou kartu odhozenou při nové ruce |
+| Balista | 22 | Každé 3 s zraní největší sliz na své straně za 12 |
+| Tržiště | 14 | Daň +1 za každou budovu hned vedle (na sousedním místě za stejnou hradbou) |
+| Ošetřovna | 15 | Obránkyně na její straně se léčí o 1 za sekundu i v boji |
+
+Nové budovy z verze 0.9 vycházejí z budov Ratropolis (farma, knihovna, kovárna, koželužna, stodola, balista, trh, ošetřovna), čísla jsou vlastní.
 
 ### Obránkyně
 
@@ -234,7 +248,7 @@ Odemknout všechno trvá **kolem 25 her**. Potom hvězdičky zdobí město, tak�
 | 118 | Kopinice (obránkyně) | 18 | Přední řada s dlouhým dosahem, 28 životů, útok 6 za 1 s |
 | 136 | Hodinářka (rádkyně) | – | Schopnost vůdkyně je připravená o 20 s dřív |
 | 155 | Výhodný obchod (ekonomika) | 4 | Zdvojnásobí zbylé rybky, nejvýš +15 |
-| 175 | Katapult (budova) | 23 | Na zvolené straně zraní každé 3 s až 4 slizy za 5 |
+| 175 | Katapult (budova) | 23 | Každé 3 s zraní až 4 slizy na své straně za 5 |
 | 196 | Hledačka (rádkyně) | – | Po každé vlně vybíráš ze 4 karet |
 | 217 | Ozvěna (trik) | 2 | Vrátí do ruky poslední odložený trik, kromě jiné Ozvěny |
 | 238 | Kapitánka (obránkyně) | 20 | Přední řada, 45 životů, útok 4 za 1 s. Všechny u hradby ztrácejí o 25 % méně životů, víc Kapitánek se nesčítá |

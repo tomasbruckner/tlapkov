@@ -162,6 +162,66 @@ test('postavenou budovu jde dvakrát vylepšit', () => {
   assert.equal(g.upgrade(g.buildings[1].x), 'Málo rybek');
 });
 
+test('nové budovy: Knihovna, Kovárna, Sběrna, Stodola, Tržiště, Ošetřovna', () => {
+  const g = calm();
+  play(g, 'knihovna', { side: 0 });
+  const hand = g.hand.length;
+  run(g, CARDS.knihovna.value[0] + 0.1);
+  assert.equal(g.hand.length, hand + 1, 'Knihovna dobrala');
+
+  play(g, 'sberna', { side: 0 });
+  slime(g, 'zeleny', 1, 700, 1);
+  slime(g, 'zeleny', 1, 700, 1);
+  let gold = g.gold;
+  play(g, 'sul', { side: 1 });
+  assert.equal(g.gold, gold - CARDS.sul.cost + 2 * CARDS.sberna.value[0]);
+
+  play(g, 'stodola', { side: 1 });
+  gold = g.gold;
+  const cards = g.hand.length;
+  g.drawTimer = 0;
+  g.redraw();
+  assert.equal(g.gold, gold + cards * CARDS.stodola.value[0]);
+
+  const before = g.tax;
+  const [x] = g.openSlots(1);
+  play(g, 'trziste', { side: 1, x });
+  const next = g.neighbors(g.buildings.at(-1)!).length;
+  assert.ok(next >= 1);
+  assert.equal(g.tax, before + next * CARDS.trziste.value[0]);
+});
+
+test('Kovárna vylepší po vlně kartu a Ošetřovna léčí i v boji', () => {
+  const g = calm();
+  play(g, 'kovarna', { side: 0 });
+  play(g, 'osetrovna', { side: 1 });
+  play(g, 'drapalka', { side: 1 });
+  run(g, 2);
+  const u = g.units[0];
+  u.hp = 10;
+  slime(g, 'zeleny', 1, 760);
+  run(g, 1);
+  assert.ok(u.hp >= 10 + CARDS.osetrovna.value[0] * 0.9);
+  const plain = g.allCards().filter((c) => !c.up).length;
+  g.enemies = [];
+  g.wave = 1;
+  run(g, 0.1);
+  assert.equal(g.allCards().filter((c) => !c.up).length, plain - 1);
+});
+
+test('Balista míří na největší sliz a dostřelí dál než věž', () => {
+  const g = calm();
+  const [x] = g.openSlots(1);
+  play(g, 'balista', { side: 1, x });
+  const b = g.buildings[0];
+  assert.equal(g.reach(b), Math.abs(x) + GEO.towerRange + RULES.balistaRange);
+  const small = slime(g, 'zeleny', 1, 400, 30);
+  const big = slime(g, 'zeleny', 1, g.reach(b) - 5, 300);
+  run(g, 0.1);
+  assert.equal(big.hp, 300 - CARDS.balista.value[0]);
+  assert.equal(small.hp, 30);
+});
+
 test('dobrání stojí rybku za sekundu a po časovači je zdarma', () => {
   const g = new Game(1);
   g.gold = 30;
@@ -311,7 +371,7 @@ test('Povolávací rozkaz dobírá jen obránkyně', () => {
 });
 
 test('každá karta má text pro základní i vylepšenou verzi a ty se liší', () => {
-  assert.equal(CARD_KEYS.length, 40);
+  assert.equal(CARD_KEYS.length, 47);
   for (const k of CARD_KEYS) {
     assert.notEqual(cardText(k, false), cardText(k, true), k);
     assert.doesNotMatch(cardText(k, true), /undefined|NaN/);

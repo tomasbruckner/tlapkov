@@ -93,7 +93,7 @@ export type Choice =
   | { kind: 'shop'; wave: number; options: { key: CardKey; sold: boolean }[] };
 
 export type GameEvent =
-  | { k: 'shot'; from: number; to: number; who: 'lucistnice' | 'bomberka' | 'carodejka' | 'vez' | 'katapult' | 'budova' | 'kralovna' }
+  | { k: 'shot'; from: number; to: number; who: 'lucistnice' | 'bomberka' | 'carodejka' | 'vez' | 'katapult' | 'balista' | 'budova' | 'kralovna' }
   | { k: 'hit'; x: number; n: number; r: number }
   | { k: 'splat'; x: number; key: EnemyKey }
   | { k: 'flee'; x: number; key: UnitKey }
@@ -347,7 +347,9 @@ export class Game {
   private taxAt(gold: number): number {
     const saved = Math.max(0, Math.floor(gold / RULES.kasickaPer));
     const interest = this.buildings.reduce((n, b) => (b.key === 'kasicka' && this.working(b) ? n + Math.min(saved, this.levelValue(b.key, b.level)) : n), 0);
-    return RULES.taxBase + this.free + this.sumBuildings('rybarna') + interest;
+    const market = this.buildings.reduce((n, b) => (b.key === 'trziste' && this.working(b)
+      ? n + this.levelValue(b.key, b.level) * this.neighbors(b).length : n), 0);
+    return RULES.taxBase + this.free + this.sumBuildings('rybarna') + interest + market;
   }
 
   get drawPeriod(): number {
@@ -406,6 +408,11 @@ export class Game {
 
   private sumBuildings(key: CardKey): number {
     return this.buildings.reduce((n, b) => (b.key === key && this.working(b) ? n + this.levelValue(b.key, b.level) : n), 0);
+  }
+
+  /** Budovy hned vedle, na stejné straně a za stejnou hradbou. */
+  neighbors(b: Building): Building[] {
+    return this.buildings.filter((o) => o !== b && o.side === b.side && Math.abs(o.x - b.x) <= RULES.neighbor);
   }
 
   /** Budova za padlou hradbou je zavřená, dokud hradbu po vlně neopraví. */
@@ -522,6 +529,13 @@ export class Game {
       case 'domek': this.citizens += v; this.build(card, t); break;
       case 'rybarna':
       case 'kasicka':
+      case 'knihovna':
+      case 'kovarna':
+      case 'sberna':
+      case 'stodola':
+      case 'balista':
+      case 'trziste':
+      case 'osetrovna':
       case 'cajovna':
       case 'dvorek':
       case 'katapult':
@@ -656,6 +670,7 @@ export class Game {
     const before = this.levelValue(b.key, b.level);
     b.level++;
     if (b.key === 'domek') this.citizens += this.levelValue(b.key, b.level) - before;
+    if (b.key === 'knihovna') b.cd = Math.min(b.cd, this.levelValue(b.key, b.level));
     this.emit({ k: 'upgrade', x });
     return null;
   }
@@ -884,6 +899,7 @@ export class Game {
 
     this.stepUnits(dt);
     this.stepTowers(dt);
+    this.stepBuildings(dt);
     this.buryEnemies();
     this.stepEnemies(dt);
     if (this.hall <= 0) {
@@ -951,7 +967,7 @@ export class Game {
   }
 
   /** Budovy, které střílí: věže, katapulty a s Dělostřelkyní i všechny ostatní. */
-  private guns(): { b: Building; side: Side; dmg: number; period: number; targets: number }[] {
+  private guns(): { b: Building; side: Side; dmg: number; period: number; targets: number; big?: boolean }[] {
     const extra = this.has('delostrelkyne') ? ADVISORS.delostrelkyne.value : 0;
     return this.buildings
       .filter((b) => this.working(b))
@@ -959,6 +975,7 @@ export class Game {
         const v = this.levelValue(b.key, b.level);
         if (b.key === 'vez') return { b, side: b.side, dmg: v, period: 1, targets: 1 };
         if (b.key === 'katapult') return { b, side: b.side, dmg: v, period: RULES.katapultPeriod, targets: RULES.katapultTargets };
+        if (b.key === 'balista') return { b, side: b.side, dmg: v, period: RULES.balistaPeriod, targets: 1, big: true };
         return { b, side: (b.x < 0 ? 0 : 1) as Side, dmg: extra, period: 1, targets: 1 };
       })
       .filter((g) => g.dmg > 0);
@@ -972,22 +989,44 @@ export class Game {
       .sort((a, b) => a.d - b.d);
   }
 
-  reach(b: { x: number; key: CardKey }): number { return Math.abs(b.x) + GEO.towerRange; }
+  reach(b: { x: number; key: CardKey }): number {
+    return Math.abs(b.x) + GEO.towerRange + (b.key === 'balista' ? RULES.balistaRange : 0);
+  }
 
   private shoot(b: Building, e: Enemy, n: number): void {
-    this.emit({ k: 'shot', from: b.x, to: enemyX(e), who: b.key === 'vez' || b.key === 'katapult' ? b.key : 'budova' });
+    this.emit({ k: 'shot', from: b.x, to: enemyX(e), who: b.key === 'vez' || b.key === 'katapult' || b.key === 'balista' ? b.key : 'budova' });
     this.hurtEnemy(e, n);
     b.atkAt = this.time;
   }
 
   private stepTowers(dt: number): void {
-    for (const { b, side, dmg, period, targets } of this.guns()) {
+    for (const { b, side, dmg, period, targets, big } of this.guns()) {
       b.cd -= dt;
       if (b.cd > 0) continue;
-      const foes = this.inReach(b, side).slice(0, targets);
+      const near = this.inReach(b, side);
+      const foes = (big ? near.sort((p, q) => q.hp - p.hp) : near).slice(0, targets);
       if (!foes.length) continue;
       for (const e of foes) this.shoot(b, e, dmg);
       b.cd = period;
+    }
+  }
+
+  /** Knihovna dobírá a Ošetřovna léčí. */
+  private stepBuildings(dt: number): void {
+    for (const b of this.buildings) {
+      if (!this.working(b)) continue;
+      const v = this.levelValue(b.key, b.level);
+      if (b.key === 'knihovna') {
+        b.cd -= dt;
+        if (b.cd > 0) continue;
+        b.cd = v;
+        if (this.hand.length < RULES.handMax) {
+          this.drawCards(1);
+          this.emit({ k: 'draw' });
+        }
+      } else if (b.key === 'osetrovna') {
+        for (const u of this.units) if (u.wall.side === b.side && u.atPost) u.hp = Math.min(u.max, u.hp + v * dt);
+      }
     }
   }
 
@@ -1108,6 +1147,7 @@ export class Game {
           wall.hp = RULES.wallRebuilt;
         }
       }
+      this.forge();
     }
     if (AFTER_WAVE.event.some((w) => w > this.cleared && w <= this.wave)) this.pending.push({ kind: 'event', wave: this.wave });
     if (this.forks.has(this.wave + 1)) this.pending.push({ kind: 'path', wave: this.wave + 1 });
@@ -1119,6 +1159,15 @@ export class Game {
       return;
     }
     this.nextChoice();
+  }
+
+  /** Kovárna po vlně vylepší náhodné karty. */
+  private forge(): void {
+    for (let n = this.sumBuildings('kovarna'); n > 0; n--) {
+      const plain = this.allCards().filter((c) => !c.up);
+      if (!plain.length) return;
+      plain[this.rng.int(plain.length)].up = true;
+    }
   }
 
   private addEnemy(key: EnemyKey, side: Side, d: number, mul: number): void {
@@ -1139,6 +1188,7 @@ export class Game {
     const dead = this.enemies.filter((e) => e.hp <= 0);
     if (!dead.length) return;
     this.enemies = this.enemies.filter((e) => e.hp > 0);
+    this.earn(dead.length * this.sumBuildings('sberna'), 'card');
     for (const e of dead) {
       this.stats.splats++;
       this.emit({ k: 'splat', x: enemyX(e), key: e.key });
@@ -1210,9 +1260,12 @@ export class Game {
   private build(card: Card, t: Target): void {
     const mine = this.openSlots(t.side);
     const far = [...mine].sort((a, b) => Math.abs(b) - Math.abs(a))[0];
-    const x = t.x ?? (card.key === 'vez' || card.key === 'katapult' ? far : mine[0]) ?? this.openSlots()[0];
+    const gun = card.key === 'vez' || card.key === 'katapult' || card.key === 'balista';
+    const x = t.x ?? (gun ? far : mine[0]) ?? this.openSlots()[0];
     const side: Side = x < 0 ? 0 : 1;
-    this.buildings.push({ ...FRESH.building, key: card.key, level: card.up ? 1 : 0, x, side, builtAt: this.time });
+    const level = card.up ? 1 : 0;
+    const cd = card.key === 'knihovna' ? this.levelValue(card.key, level) : 0;
+    this.buildings.push({ ...FRESH.building, key: card.key, level, x, side, cd, builtAt: this.time });
     this.emit({ k: 'build', x });
   }
 
@@ -1221,6 +1274,7 @@ export class Game {
   private newCard(key: CardKey): Card { return { id: this.nextId++, key, up: false }; }
 
   private newHand(): void {
+    this.earn(this.hand.filter((c) => !c.loan).length * this.sumBuildings('stodola'), 'card');
     this.discard.push(...this.hand.filter((c) => !c.loan));
     this.hand = [];
     this.drawCards(this.handSize);

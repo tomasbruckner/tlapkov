@@ -37,6 +37,11 @@ export const RULES = {
   katapultTargets: 4,
   /** O kolik je každá další palisáda dražší. */
   palisadeStep: 10,
+  balistaPeriod: 3,
+  /** O kolik dál než věž dostřelí balista. */
+  balistaRange: 120,
+  /** Do jaké vzdálenosti jsou dvě budovy sousedky (pro Tržiště). */
+  neighbor: 80,
   /** Nejvyšší stupeň budovy (0 = základní). */
   buildingTop: 2,
   /** Vylepšení budovy stojí tuto část ceny karty, a za každý další stupeň o upgradeStep víc. */
@@ -174,7 +179,8 @@ export type CardKey =
   | 'santa' | 'klubicko' | 'mnau' | 'oprava' | 'rozkaz' | 'sul'
   | 'prehlidka' | 'kasicka' | 'svacinka' | 'smetana'
   | 'najem' | 'salva' | 'cajovna' | 'ohnostroj' | 'mesec'
-  | 'obchod' | 'katapult' | 'ozvena';
+  | 'obchod' | 'katapult' | 'ozvena'
+  | 'knihovna' | 'kovarna' | 'sberna' | 'stodola' | 'balista' | 'trziste' | 'osetrovna';
 
 /** Styly balíčku. Karty stejného stylu se navzájem posilují. */
 export type StyleKey = 'pevnost' | 'smecka' | 'kouzla' | 'poklad';
@@ -382,6 +388,35 @@ export const CARDS: Record<CardKey, CardDef> = {
   ozvena: {
     name: tr('Ozvěna'), type: 'trik', cost: 2, target: 'none', value: [1, 2], weight: 1, style: 'kouzla',
     text: (v) => (v === 1 ? tr('Vrátí do ruky poslední odložený trik') : tr('Vrátí do ruky {0} poslední odložené triky', v)),
+  },
+  // Budovy
+  knihovna: {
+    name: tr('Knihovna'), type: 'stavba', cost: 16, target: 'slot', value: [30, 22], weight: 1, style: 'kouzla',
+    text: (v) => tr('Každých {0} s dobere 1 kartu', v),
+  },
+  kovarna: {
+    name: tr('Kovárna'), type: 'stavba', cost: 18, target: 'slot', value: [1, 2], weight: 1,
+    text: (v) => (v === 1 ? tr('Po každé vlně vylepší 1 náhodnou kartu') : tr('Po každé vlně vylepší {0} náhodné karty', v)),
+  },
+  sberna: {
+    name: tr('Sběrna slizu'), type: 'stavba', cost: 12, target: 'slot', value: [1, 2], weight: 1, style: 'poklad',
+    text: (v) => tr('+{0} za každý rozplácnutý sliz', fish(v)),
+  },
+  stodola: {
+    name: tr('Stodola'), type: 'stavba', cost: 10, target: 'slot', value: [2, 3], weight: 1,
+    text: (v) => tr('+{0} za každou kartu, kterou odhodíš při nové ruce', fish(v)),
+  },
+  balista: {
+    name: tr('Balista'), type: 'stavba', cost: 22, target: 'slot', value: [12, 18], weight: 1, style: 'pevnost',
+    text: (v) => tr('Každé {0} s zraní největší sliz na své straně za {1}. Dostřelí dál než věž', RULES.balistaPeriod, v),
+  },
+  trziste: {
+    name: tr('Tržiště'), type: 'stavba', cost: 14, target: 'slot', value: [1, 2], weight: 1, style: 'pevnost',
+    text: (v) => tr('Daň +{0} za každou budovu hned vedle', v),
+  },
+  osetrovna: {
+    name: tr('Ošetřovna'), type: 'stavba', cost: 15, target: 'slot', value: [1, 1.5], weight: 1, style: 'smecka',
+    text: (v) => tr('Obránkyně na její straně se léčí o {0} za sekundu i v boji', num(v)),
   },
   kapitanka: {
     name: tr('Kapitánka'), type: 'obrana', cost: 20, target: 'wall', value: [1, 1.5], weight: 1, style: 'smecka',

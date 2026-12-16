@@ -28,7 +28,7 @@ export const BOTS: BotStyle[] = [
 
 const TASTE: CardKey[] = [
   'bomberka', 'lucistnice', 'sermirka', 'rybarna', 'domek', 'ulicnice', 'stitonoska', 'kopinice', 'vez', 'katapult', 'trubacka', 'partacka',
-  'zoldnerka', 'dvorek', 'trh', 'carodejka', 'prehlidka', 'sul', 'lecitelka', 'kapitanka', 'drapalka', 'palisada', 'dane',
+  'balista', 'sberna', 'zoldnerka', 'dvorek', 'trziste', 'osetrovna', 'knihovna', 'kovarna', 'stodola', 'trh', 'carodejka', 'prehlidka', 'sul', 'lecitelka', 'kapitanka', 'drapalka', 'palisada', 'dane',
   'ohnostroj', 'smetana', 'santa', 'obchod', 'ozvena', 'kasicka', 'cajovna', 'najem', 'mesec', 'salva', 'oprava',
   'mnau', 'svacinka', 'klubicko', 'rozkaz',
   'slofik', 'brigada',
@@ -161,8 +161,19 @@ export class Bot {
         return t(hot, hurt >= 35 ? 6.5 : 0);
       }
       case 'dvorek':
+      case 'balista':
       case 'katapult':
       case 'vez': return t(weak, 7);
+      case 'sberna': return t(weak, g.wave < 7 ? 6.8 : 0);
+      case 'knihovna':
+      case 'kovarna': return t(weak, g.wave < 7 ? 6.5 : 0);
+      case 'stodola': return t(weak, g.wave < 6 ? 6 : 0);
+      case 'trziste': {
+        const around = (x: number) => g.buildings.filter((o) => Math.sign(o.x) === Math.sign(x) && Math.abs(o.x - x) <= RULES.neighbor).length;
+        const x = g.openSlots().sort((p, q) => around(q) - around(p))[0];
+        return x === undefined ? t(weak, 0) : t({ side: x < 0 ? 0 : 1, x }, around(x) ? 6.6 : 0);
+      }
+      case 'osetrovna': return t(weak, g.units.filter((u) => u.wall.side === weak.side).length >= 3 ? 6.5 : 0);
       case 'palisada': return t(weak, g.enemies.length ? 0 : 4);
       case 'santa': return t(weak, 9.5);
       case 'rozkaz': return t(weak, g.free >= 2 && g.gold >= 20 ? 5.5 : 0);
