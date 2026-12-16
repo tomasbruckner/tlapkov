@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DECORS, LEVELS, PAW_STARS, UNLOCKS } from '../src/sim/data.ts';
 import {
-  NEW_PROGRESS, addWaves, finishGame, hasLeader, nextGoal, nextUnlock, openLevels, parseProgress, townAt, unlockedKeys,
+  NEW_PROGRESS, addWaves, finishGame, hasLeader, nextGoal, nextUnlock, openCards, openLevels, parseProgress, toggleCard, townAt, unlockedKeys,
 } from '../src/sim/progress.ts';
 
 test('hvězdičky: jedna za vlnu a pět za výhru', () => {
@@ -40,7 +40,7 @@ test('věci se odemykají přesně na své hranici', () => {
 
 test('uložený postup se načte beze změny a poškozený hru nerozbije', () => {
   const p = { stars: 104, games: 12, wins: 3, bestWave: 10, fastest: 611.5, beaten: 2, level: 3, leader: 'liza' as const };
-  assert.deepEqual(parseProgress(JSON.stringify(p)), p);
+  assert.deepEqual(parseProgress(JSON.stringify(p)), { ...p, off: [] });
   for (const bad of [null, '', '{', 'null', '[]', '5', '{"stars":"x","leader":"toString","level":99}']) {
     assert.deepEqual(parseProgress(bad), NEW_PROGRESS, String(bad));
   }
@@ -82,4 +82,18 @@ test('na vyšším stupni je za výhru víc hvězdiček, za prohru ne', () => {
     assert.equal(finishGame(NEW_PROGRESS, { ...r, won: true }).stars, 4 + level);
     assert.equal(finishGame(NEW_PROGRESS, { ...r, won: false }).stars, 0);
   }
+});
+
+test('vypnuté karty se do hry nedostanou a se všemi vypnutými je nabídka jako na začátku', () => {
+  let p = { ...NEW_PROGRESS, stars: 1000 };
+  p = toggleCard(p, 'smetana');
+  assert.ok(!unlockedKeys(p).includes('smetana'));
+  assert.deepEqual(parseProgress(JSON.stringify(p)).off, ['smetana']);
+  assert.deepEqual(toggleCard(p, 'smetana').off, []);
+  for (const k of openCards(p.stars)) if (!p.off.includes(k)) p = toggleCard(p, k);
+  const locked = new Set<string>(UNLOCKS.flatMap((u) => (u.kind === 'card' ? [u.key] : [])));
+  assert.ok(unlockedKeys(p).every((k) => !locked.has(k)));
+  // Vypnout jde jen odemčená karta. Základní ne, jinak by nabídka mohla dojít.
+  assert.deepEqual(parseProgress('{"stars":60,"off":["domek","katapult","smetana","nic",5]}').off, ['smetana']);
+  assert.deepEqual(parseProgress('{"stars":60,"off":"smetana"}').off, []);
 });

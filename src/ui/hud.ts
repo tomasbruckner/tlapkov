@@ -134,16 +134,25 @@ function syncPips(): void {
 
 function forecast(box: HTMLElement, groups: Group[]): void {
   box.replaceChildren();
-  if (groups.length) box.append(tr('Další vlna'), slimeList(groups));
+  if (groups.length) box.append(tr('Další vlna'), slimeList(groups), ...hints(groups));
 }
 
 export function slimeList(groups: Group[]): HTMLElement {
   const list = el('div', 'slimes');
   for (const [key, n] of groups) {
     const item = el('span');
-    item.title = ENEMIES[key].name;
+    item.title = `${ENEMIES[key].name}: ${ENEMIES[key].note}`;
     item.append(slimeIcon(key, ENEMIES[key].heavy ? 44 : 30), `${n}×`);
     list.append(item);
   }
   return list;
+}
+
+/** U slizů, které mění plán, nestačí obrázek. Každý druh se vysvětlí jednou. */
+export function hints(groups: Group[]): HTMLElement[] {
+  return [...new Set(groups.map(([key]) => ENEMIES[key]))].filter((e) => e.hint).map((e) => {
+    const line = el('span', 'hint');
+    line.append(el('b', '', e.name), ` ${e.hint}`);
+    return line;
+  });
 }

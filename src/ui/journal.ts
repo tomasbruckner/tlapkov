@@ -29,7 +29,7 @@ export interface Played {
 
 export interface Fault { at: string; version: string; text: string; count: number }
 
-const GAMES = 'tlapkov.history';
+export const GAMES = 'tlapkov.history';
 const FAULTS = 'tlapkov.errors';
 export const GAMES_MAX = 50;
 const FAULTS_MAX = 10;

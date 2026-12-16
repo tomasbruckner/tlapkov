@@ -4,8 +4,9 @@ import { LEADERS } from '../sim/data.ts';
 import { WAVE_COUNT } from '../sim/encounters.ts';
 import { NEW_PROGRESS } from '../sim/progress.ts';
 import { gamesTable, hasNews, newsList, newsRead, reportBox, versionText } from './about.ts';
-import { app, audio, dropGame, save, saveGame } from './app.ts';
+import { app, audio, dropGame, save, saveGame, savedGame } from './app.ts';
 import { UNIT_LOOKS, drawCat, drawSlime } from './art.ts';
+import { backupButtons } from './backup-ui.ts';
 import { gameState } from './crash.ts';
 import { button, canvas, choice, el } from './dom.ts';
 import { glossary } from './glossary.ts';
@@ -138,6 +139,9 @@ function showSettings(): void {
     line(tr('Když přepneš jinam'), choice([[false, tr('Hra běží dál')], [true, tr('Hra se zastaví')]], settings.autoPause,
       (autoPause) => change({ autoPause }))),
     line(tr('Něco nefunguje?'), button(tr('Nahlásit chybu'), 'btn', () => { audio.click(); showReport(); }), versionText()),
+    line(tr('Záloha postupu'), backupButtons({
+      progress: app.progress, game: app.started ? savedGame() : null, audio, showPanel, showSettings, forget: () => { app.started = false; },
+    }), tr('Pro jistotu, nebo na jiné zařízení.')),
     line(tr('Hvězdičky a odehrané hry'), wipe, tr('Ukládají se v tomhle prohlížeči.')),
   );
   showPanel(el('h2', '', tr('Nastavení')), box, back());

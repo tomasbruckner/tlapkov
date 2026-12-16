@@ -15,7 +15,7 @@ const one = (name: string, ...g: Group[]): WaveDef => ({ name, left: [], right: 
 const both = (name: string, ...g: Group[]): WaveDef => ({ name, left: g, right: g });
 const two = (name: string, left: Group[], right: Group[]): WaveDef => ({ name, left, right });
 
-/** Vlna je pevně daná, vylosovaný boss, nebo rozcestí: ze seznamů se losuje jedna klidnější a jedna těžší. */
+/** Vlna je pevně daná, s vylosovaným bossem nebo minibossem, nebo rozcestí: ze seznamů se losuje jedna klidnější a jedna těžší. */
 export type Stage = { fixed: WaveDef } | { boss: WaveDef[] } | { easy: WaveDef[]; hard: WaveDef[] };
 
 export const STAGES: Stage[] = [
@@ -44,17 +44,26 @@ export const STAGES: Stage[] = [
       two('Dělivá dvojice', [['zeleny', 4], ['delivy', 1]], [['zeleny', 3], ['delivy', 1]]),
     ],
   },
-  { fixed: two('Velký sliz', [['velky', 1], ['zeleny', 3]], []) },
+  {
+    boss: [
+      two('Velký sliz', [['velky', 1], ['zeleny', 3]], []),
+      two('Sliz v hrnci', [['hrnec', 1], ['zeleny', 3]], []),
+    ],
+  },
   {
     easy: [
       both('Dělivé kleště', ['zeleny', 3], ['delivy', 1]),
       one('Kyselá kolona', ['zeleny', 4], ['kysely', 2]),
       both('Hopsavé kleště', ['zeleny', 3], ['skokan', 2]),
+      one('Hladový host', ['zeleny', 4], ['hltoun', 1]),
+      one('Chůva na výletě', ['zeleny', 4], ['chuva', 1]),
     ],
     hard: [
       both('Dělivá záplava', ['zeleny', 4], ['delivy', 3]),
       two('Velký na procházce', [['velky', 1], ['zeleny', 3]], [['zeleny', 5], ['skokan', 3]]),
       both('Kyselé kleště', ['zeleny', 5], ['kysely', 3]),
+      both('Hladové kleště', ['zeleny', 5], ['hltoun', 2]),
+      both('Slizí školka', ['zeleny', 4], ['chuva', 2]),
     ],
   },
   {
@@ -62,24 +71,38 @@ export const STAGES: Stage[] = [
       one('Kyselý déšť', ['zeleny', 5], ['kysely', 2]),
       one('Dělivá kolona', ['zeleny', 3], ['delivy', 3]),
       both('Rychlý přepad', ['zeleny', 3], ['skokan', 2]),
+      one('Šamanka na cestách', ['zeleny', 6], ['samanka', 1]),
+      two('Host a chůva', [['zeleny', 3], ['hltoun', 1]], [['zeleny', 2], ['chuva', 1]]),
     ],
     hard: [
       two('Kyselá potopa', [['zeleny', 5], ['kysely', 4]], [['zeleny', 5], ['kysely', 1]]),
       two('Velký a jeho dvůr', [['velky', 1], ['zeleny', 4]], [['zeleny', 4], ['kysely', 3]]),
       both('Skokaní bouře', ['zeleny', 5], ['skokan', 5]),
+      both('Léčivý průvod', ['zeleny', 6], ['kysely', 1], ['samanka', 1]),
+      two('Hlad a školka', [['zeleny', 5], ['hltoun', 3]], [['zeleny', 4], ['chuva', 2]]),
     ],
   },
-  { fixed: both('Dva Velké slizy', ['velky', 1], ['skokan', 2]) },
+  {
+    boss: [
+      both('Dva Velké slizy', ['velky', 1], ['skokan', 2]),
+      both('Dva slizy v hrnci', ['hrnec', 1], ['skokan', 2]),
+      two('Velký a hrnec', [['velky', 1], ['skokan', 2]], [['hrnec', 1], ['skokan', 2]]),
+    ],
+  },
   {
     easy: [
       both('Pestrá směs', ['zeleny', 4], ['delivy', 1], ['kysely', 1]),
       both('Hopsavá směs', ['zeleny', 4], ['skokan', 3], ['delivy', 1]),
       two('Velký z boku', [['velky', 1], ['zeleny', 3]], [['zeleny', 4], ['delivy', 2]]),
+      both('Hostina', ['zeleny', 4], ['hltoun', 1], ['samanka', 1]),
+      both('Výlet se školkou', ['zeleny', 4], ['skokan', 2], ['chuva', 1]),
     ],
     hard: [
       both('Pestrá záplava', ['zeleny', 5], ['delivy', 2], ['kysely', 2]),
       two('Velký z boku a houf', [['velky', 1], ['skokan', 4]], [['zeleny', 6], ['delivy', 3], ['kysely', 1]]),
       both('Skokaní smršť', ['zeleny', 6], ['skokan', 5], ['delivy', 2]),
+      both('Velká hostina', ['zeleny', 6], ['hltoun', 2], ['samanka', 1]),
+      two('Hrnec a školka', [['hrnec', 1], ['zeleny', 4], ['samanka', 1]], [['zeleny', 5], ['chuva', 2]]),
     ],
   },
   {
@@ -87,11 +110,15 @@ export const STAGES: Stage[] = [
       both('Zkouška ohněm', ['zeleny', 4], ['skokan', 2], ['kysely', 2]),
       both('Dělivé jaro', ['zeleny', 3], ['delivy', 3]),
       two('Velký a kyselé', [['velky', 1], ['zeleny', 4]], [['zeleny', 4], ['kysely', 3]]),
+      both('Šamančin kruh', ['zeleny', 5], ['skokan', 1], ['samanka', 1]),
+      both('Hlad a drobotina', ['zeleny', 3], ['hltoun', 1], ['chuva', 1]),
     ],
     hard: [
       both('Kyselé peklo', ['zeleny', 7], ['skokan', 3], ['kysely', 4]),
       both('Velké v čele', ['velky', 1], ['zeleny', 5], ['skokan', 3]),
       both('Všechno najednou', ['zeleny', 5], ['skokan', 2], ['delivy', 2], ['kysely', 2]),
+      both('Hrnce v čele', ['hrnec', 1], ['zeleny', 4], ['samanka', 1]),
+      both('Nenasytná horda', ['zeleny', 5], ['skokan', 2], ['hltoun', 2], ['chuva', 2]),
     ],
   },
   {

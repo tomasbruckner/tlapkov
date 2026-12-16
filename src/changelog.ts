@@ -5,6 +5,15 @@ export interface Release { version: string; date: string; items: string[] }
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.8.0', date: '2026-12-16',
+    items: [
+      tr('Od 5. vlny potkáš Hltouna, Slizí chůvu a Šamanku. Na každý sliz platí něco jiného, poradí ti to předpověď vlny.'),
+      tr('Ve 4. a 7. vlně se střídá Velký sliz se Slizem v hrnci.'),
+      tr('Odemčené karty, které nechceš potkávat, můžeš před hrou vypnout.'),
+      tr('Postup si můžeš zálohovat a přenést na jiné zařízení. Najdeš to v nastavení.'),
+    ],
+  },
+  {
     version: '0.7.0', date: '2026-12-16',
     items: [
       tr('Delší postup: po Generálce Líze odemkneš ještě 5 karet, 2 rádkyně a Architektku Rózu.'),

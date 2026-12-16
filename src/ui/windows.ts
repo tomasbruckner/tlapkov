@@ -9,7 +9,7 @@ import { drawEvent } from './art.ts';
 import { button, canvas, el } from './dom.ts';
 import { advisorFace, cardFace, styleTag } from './faces.ts';
 import { report } from './feedback.ts';
-import { slimeList } from './hud.ts';
+import { hints, slimeList } from './hud.ts';
 import { close, esc, pickable, row, showPanel } from './panel.ts';
 import { slimeIcon } from './scene.ts';
 
@@ -107,6 +107,7 @@ function pathFace(p: Path, i: number): HTMLButtonElement {
   }
   b.append(
     el('small', 'tag', p.reward ? tr('Těžší cesta') : tr('Klidnější cesta')), el('b', '', tr(p.wave.name)), sides,
+    ...hints([...p.wave.left, ...p.wave.right]),
     el('span', 'reward', p.reward ? REWARDS[p.reward] : tr('Běžná odměna')), el('span', 'key', String(i + 1)),
   );
   return b;

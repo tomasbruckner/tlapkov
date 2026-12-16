@@ -7,6 +7,7 @@ import { WAVE_COUNT } from '../sim/encounters.ts';
 import type { GameEvent } from '../sim/game.ts';
 import { addWaves } from '../sim/progress.ts';
 import { app, audio, cancel, dropGame, hasSavedGame, live, loadGame, note, save, saveGame, scene } from './app.ts';
+import { restoredNote } from './backup-ui.ts';
 import { initControls } from './controls.ts';
 import { catchErrors, crash } from './crash.ts';
 import { $ } from './dom.ts';
@@ -150,7 +151,7 @@ await document.fonts.load('800 20px "Baloo 2 Variable"', 'Žluťoučký').catch(
 resize();
 app.started = app.restored = loadGame();
 if (app.started) dressLeader();
-showMenu(!app.started && hasSavedGame() ? tr('Rozehraná hra je ze starší verze a nejde načíst.') : '');
+showMenu(!app.started && hasSavedGame() ? tr('Rozehraná hra je ze starší verze a nejde načíst.') : restoredNote());
 if (!app.started) dropGame();
 requestAnimationFrame(frame);
 
