@@ -1,6 +1,6 @@
 // Všechny obrázky se kreslí kódem. Počátek souřadnic je vždy u nohou, nahoru je záporné y.
 import { ENEMIES, isUnit } from '../sim/data.ts';
-import type { AdvisorKey, CardKey, EnemyKey, LeaderKey, UnitKey } from '../sim/data.ts';
+import type { AdvisorKey, CardKey, DecorKey, EnemyKey, LeaderKey, UnitKey } from '../sim/data.ts';
 import type { EventKey } from '../sim/encounters.ts';
 
 type Ctx = CanvasRenderingContext2D;
@@ -47,7 +47,8 @@ type Gear =
   | 'claws' | 'bow' | 'shield' | 'staff' | 'bomb' | 'sword' | 'horn'
   | 'ledger' | 'hammer' | 'ladle' | 'letter' | 'scope' | 'needle'
   | 'sash' | 'marshal' | 'none'
-  | 'pan' | 'banner' | 'wand' | 'purse' | 'cannonball' | 'drum' | 'book' | 'coins';
+  | 'pan' | 'banner' | 'wand' | 'purse' | 'cannonball' | 'drum' | 'book' | 'coins'
+  | 'spear' | 'captain' | 'clock' | 'basket' | 'plan';
 type Hair = 'short' | 'pony' | 'bob' | 'long' | 'twins';
 
 export interface Look {
@@ -71,11 +72,14 @@ export const UNIT_LOOKS: Record<UnitKey, Look> = {
   partacka: { hair: '#4a3f5e', eye: '#c9433f', outfit: '#d9643a', trim: '#ffe08a', gear: 'banner', style: 'pony' },
   carodejka: { hair: '#b794e8', eye: '#4f9d45', outfit: '#4c2f86', trim: '#ffd24d', gear: 'wand', style: 'long' },
   zoldnerka: { hair: '#2f3a4f', eye: '#e0a92b', outfit: '#7a4b2a', trim: '#ffc94d', gear: 'purse', style: 'short' },
+  kopinice: { hair: '#f5dcc0', eye: '#3f74c4', outfit: '#2f7f86', trim: '#ffd27a', gear: 'spear', style: 'long' },
+  kapitanka: { hair: '#5a3b3b', eye: '#4f9d45', outfit: '#2f4f8f', trim: '#ffffff', gear: 'captain', style: 'pony' },
 };
 
 export const LEADER_LOOKS: Record<LeaderKey, Look> = {
   micka: { hair: '#e9a25c', eye: '#3f8f63', outfit: '#6d4aa0', trim: '#ffc94d', gear: 'sash', style: 'bob' },
   liza: { hair: '#6b4a3a', eye: '#4f9d45', outfit: '#a8343f', trim: '#ffc94d', gear: 'marshal', style: 'long' },
+  roza: { hair: '#e58fa5', eye: '#3f74c4', outfit: '#3f7f5f', trim: '#ffe08a', gear: 'plan', style: 'twins' },
 };
 
 export const ADVISOR_LOOKS: Record<AdvisorKey, Look> = {
@@ -89,6 +93,8 @@ export const ADVISOR_LOOKS: Record<AdvisorKey, Look> = {
   naborarka: { hair: '#e9b27a', eye: '#3f74c4', outfit: '#b8412f', trim: '#fff0dc', gear: 'drum', style: 'twins' },
   knihovnice: { hair: '#8a5a3c', eye: '#8550c9', outfit: '#5b4a86', trim: '#f3ead7', gear: 'book', style: 'long' },
   bankerka: { hair: '#f5dcc0', eye: '#3f8f63', outfit: '#2f6f5b', trim: '#ffd24d', gear: 'coins', style: 'bob' },
+  hodinarka: { hair: '#8d8793', eye: '#d98f1f', outfit: '#7a4b2a', trim: '#ffc94d', gear: 'clock', style: 'twins' },
+  hledacka: { hair: '#d9733a', eye: '#4f9d45', outfit: '#6f7f3a', trim: '#e9d8a6', gear: 'basket', style: 'short' },
 };
 
 export interface Pose {
@@ -216,6 +222,18 @@ export function drawCat(c: Ctx, look: Look, pose: Pose): void {
     paw(c, 1, -81, 4, look.trim);
   }
 
+  if (look.gear === 'captain') {
+    shape(c, look.outfit, () => { c.moveTo(-17, -71); c.bezierCurveTo(-26, -88, 10, -96, 21, -82); c.quadraticCurveTo(22, -74, 18, -71); c.closePath(); });
+    stroke(c, look.trim, 3.4, () => { c.moveTo(-16, -72); c.lineTo(18, -72); });
+    shape(c, '#e0567a', () => heart(c, 13, -80, 5), 1.4);
+  }
+
+  if (look.gear === 'plan') {
+    shape(c, '#ffc94d', () => { c.moveTo(-17, -70); c.bezierCurveTo(-16, -92, 18, -92, 19, -70); c.closePath(); });
+    shape(c, '#ffc94d', () => c.roundRect(-20, -73, 43, 6, 3), 2);
+    stroke(c, '#d98a2b', 3, () => { c.moveTo(1, -86); c.lineTo(1, -75); });
+  }
+
   if (look.gear === 'wand') {
     shape(c, look.outfit, () => { c.moveTo(-13, -70); c.quadraticCurveTo(-7, -82, -10, -93); c.quadraticCurveTo(8, -88, 15, -70); c.closePath(); });
     shape(c, look.outfit, ellipse(c, 1, -69, 23, 4.6));
@@ -283,6 +301,42 @@ function drawGear(c: Ctx, look: Look, swing: number, t: number): void {
       shape(c, '#58d3c0', () => heart(c, hx + 3, hy - 33, 8));
       break;
     }
+    case 'spear': {
+      const out = swing * 22;
+      stroke(c, INK, 6, () => { c.moveTo(hx - 16 + out, hy + 12); c.lineTo(hx + 30 + out, hy - 14); });
+      stroke(c, '#c99a5b', 3, () => { c.moveTo(hx - 16 + out, hy + 12); c.lineTo(hx + 30 + out, hy - 14); });
+      shape(c, '#eef3ff', poly(c, hx + 26 + out, hy - 19, hx + 46 + out, hy - 23, hx + 33 + out, hy - 8), 2);
+      shape(c, '#c9433f', () => { c.moveTo(hx + 25 + out, hy - 11); c.lineTo(hx + 20 + out, hy + 3); c.lineTo(hx + 16 + out, hy - 4); c.closePath(); }, 1.5);
+      break;
+    }
+    case 'captain': {
+      const a = 0.35 + swing * 1.2;
+      const tip = (r: number, bend = 0): [number, number] => [hx + Math.sin(a) * r + bend, hy - Math.cos(a) * r];
+      const blade = () => { c.moveTo(hx, hy + 3); c.quadraticCurveTo(...tip(18, 8), ...tip(36)); };
+      stroke(c, INK, 6.5, blade);
+      stroke(c, '#eef3ff', 3.2, blade);
+      stroke(c, INK, 5, () => c.arc(hx, hy - 1, 6, -0.6, 2));
+      stroke(c, '#ffc94d', 2.4, () => c.arc(hx, hy - 1, 6, -0.6, 2));
+      break;
+    }
+    case 'clock':
+      shape(c, '#ffc94d', ellipse(c, hx + 6, hy - 4, 13), 2.4);
+      shape(c, '#fffaf0', ellipse(c, hx + 6, hy - 4, 9), 1.6);
+      stroke(c, INK, 2, () => { c.moveTo(hx + 6, hy - 10); c.lineTo(hx + 6, hy - 4); c.lineTo(hx + 10, hy - 2); });
+      shape(c, '#ffc94d', () => c.roundRect(hx + 3, hy - 22, 6, 6, 2), 1.8);
+      break;
+    case 'basket':
+      stroke(c, INK, 4, () => c.arc(hx + 6, hy + 1, 12, Math.PI, 0));
+      for (const [x, y, col] of [[1, -3, '#ffd24d'], [11, -4, '#e0567a'], [6, -8, '#58d3c0']] as const) shape(c, col, () => c.roundRect(hx + x - 4, hy + y - 7, 9, 13, 2), 1.5);
+      shape(c, '#c99a5b', () => { c.moveTo(hx - 9, hy); c.lineTo(hx + 21, hy); c.lineTo(hx + 17, hy + 14); c.lineTo(hx - 5, hy + 14); c.closePath(); }, 2.2);
+      stroke(c, WOOD_DARK, 1.6, () => { c.moveTo(hx - 7, hy + 7); c.lineTo(hx + 19, hy + 7); });
+      break;
+    case 'plan':
+      stroke(c, INK, 13, () => { c.moveTo(hx - 3, hy + 9); c.lineTo(hx + 12, hy - 18); });
+      stroke(c, '#8fc2ee', 8.6, () => { c.moveTo(hx - 3, hy + 9); c.lineTo(hx + 12, hy - 18); });
+      stroke(c, '#fff', 1.6, () => { c.moveTo(hx - 3, hy + 5); c.lineTo(hx + 10, hy - 17); });
+      stroke(c, '#c9433f', 3, () => { c.moveTo(hx, hy - 8); c.lineTo(hx + 9, hy - 2); });
+      break;
     case 'bomb':
       if (swing < 0.5) yarn(c, hx + 4, hy - 5, 9, '#e0567a');
       break;
@@ -623,7 +677,8 @@ function earRoof(c: Ctx, w: number, y: number, h: number, color: string): void {
   c.globalAlpha = 1;
 }
 
-export function drawHall(c: Ctx, t: number, health: number): void {
+/** Radnice. Zlaté tlapky z postupu jsou na praporu, od druhé i s počtem. */
+export function drawHall(c: Ctx, t: number, health: number, paws = 0): void {
   c.save();
   c.lineJoin = c.lineCap = 'round';
   shape(c, PLASTER, () => c.roundRect(-58, -84, 116, 84, 4), 2.8);
@@ -649,6 +704,21 @@ export function drawHall(c: Ctx, t: number, health: number): void {
     c.lineTo(30, -174 + f);
     c.quadraticCurveTo(14, -178 + f, 0, -174);
   }, 2);
+  if (paws) {
+    shape(c, '#b8412f', () => {
+      c.moveTo(0, -196);
+      c.quadraticCurveTo(22, -202 + f, 46, -194 + f);
+      c.lineTo(37, -182 + f * 0.6);
+      c.lineTo(46, -168 + f);
+      c.quadraticCurveTo(22, -176 + f, 0, -168);
+    }, 2.2);
+    paw(c, paws > 1 ? 11 : 17, -183 + f * 0.5, 6.5, '#ffd24d');
+    if (paws > 1) {
+      c.fillStyle = '#ffd24d';
+      c.font = '800 16px "Baloo 2 Variable", sans-serif';
+      c.fillText(String(paws), 21, -177 + f * 0.6);
+    }
+  }
   if (health < 0.67) stroke(c, INK, 2.2, () => { c.moveTo(-50, -70); c.lineTo(-40, -60); c.lineTo(-46, -52); c.lineTo(-34, -24); });
   if (health < 0.34) stroke(c, INK, 2.2, () => { c.moveTo(50, -74); c.lineTo(42, -58); c.lineTo(50, -48); c.lineTo(22, -18); });
   c.restore();
@@ -726,6 +796,24 @@ export function drawBuilding(c: Ctx, key: CardKey, t: number, up = false): void 
       stroke(c, INK, 1.8, () => { c.moveTo(-5, -28); c.quadraticCurveTo(-2.5, -25, 0, -28); c.quadraticCurveTo(2.5, -25, 5, -28); });
       fish(c, 1, -16, 8, '#ffd24d');
       break;
+    case 'katapult': {
+      const arm = -0.75 + Math.sin(t * 1.5) * 0.04;
+      for (const x of [-21, 19]) {
+        shape(c, WOOD_DARK, ellipse(c, x, -9, 9.5), 2.4);
+        shape(c, '#e2c193', ellipse(c, x, -9, 3), 1.4);
+      }
+      shape(c, WOOD, () => c.roundRect(-31, -21, 62, 9, 2));
+      shape(c, '#c68a4d', poly(c, -3, -20, 9, -54, 15, -54, 21, -20));
+      c.save();
+      c.translate(11, -46);
+      c.rotate(arm);
+      shape(c, WOOD, () => c.roundRect(-44, -4, 58, 8, 3));
+      shape(c, '#b9aec2', ellipse(c, -42, -10, 10), 2.4);
+      shape(c, WOOD_DARK, () => { c.arc(-42, -5, 12, 0, Math.PI); c.closePath(); }, 2.2);
+      c.restore();
+      shape(c, '#c9433f', ellipse(c, 11, -46, 4), 1.8);
+      break;
+    }
     default:
       break;
   }
@@ -739,6 +827,72 @@ export function drawBuilding(c: Ctx, key: CardKey, t: number, up = false): void 
   }
   c.restore();
 }
+
+/** Výzdoba města z postupu. Záhony patří před domy, ostatní za ně. */
+export const DECOR_ART: Record<DecorKey, (c: Ctx, t: number) => void> = {
+  lampiony(c, t) {
+    for (const s of [-1, 1]) {
+      const at = (p: number): [number, number] => [s * (48 + p * 194), -100 - p * 8 + Math.sin(p * Math.PI) * 34];
+      stroke(c, INK, 2.2, () => { c.moveTo(...at(0)); for (let p = 0.1; p <= 1.01; p += 0.1) c.lineTo(...at(p)); });
+      ['#ffd24d', '#e0567a', '#58d3c0', '#f2a25c', '#b794e8'].forEach((col, i) => {
+        const [x, y] = at(0.12 + i * 0.19);
+        c.globalAlpha = 0.28 + Math.sin(t * 2 + i) * 0.06;
+        shape(c, '#ffe9a0', ellipse(c, x, y + 12, 17), 0);
+        c.globalAlpha = 1;
+        shape(c, col, ellipse(c, x, y + 12, 8, 9.5), 2);
+        stroke(c, INK, 2.4, () => { c.moveTo(x - 4, y + 2.5); c.lineTo(x + 4, y + 2.5); });
+      });
+    }
+  },
+  zahony(c) {
+    for (const s of [-1, 1]) {
+      for (const [from, n] of [[78, 4], [156, 4], [226, 2]] as const) {
+        shape(c, '#5f9a4a', () => c.ellipse(s * (from + n * 6 - 5), 9, n * 7 + 5, 6, 0, 0, 7), 2);
+        for (let i = 0; i < n; i++) {
+          const x = s * (from + i * 12);
+          const y = 2 - (i % 2) * 5;
+          shape(c, ['#e0567a', '#ffd24d', '#ffffff', '#b794e8'][(i + n) % 4], ellipse(c, x, y, 5.4), 1.8);
+          shape(c, i % 2 ? '#ffc94d' : '#fff3dc', ellipse(c, x, y, 1.9), 0);
+        }
+      }
+    }
+  },
+  kasna(c, t) {
+    c.translate(159, 0);
+    shape(c, '#b9aec2', () => c.roundRect(-32, -18, 64, 18, 5), 2.4);
+    shape(c, '#b9aec2', () => c.rect(-5, -70, 10, 54), 2.2);
+    shape(c, '#cfc6d6', () => { c.moveTo(-22, -66); c.lineTo(22, -66); c.quadraticCurveTo(16, -52, 0, -52); c.quadraticCurveTo(-16, -52, -22, -66); c.closePath(); }, 2.2);
+    for (const s of [-1, 1]) {
+      for (let i = 0; i < 5; i++) {
+        const p = (t * 0.9 + i / 5) % 1;
+        c.globalAlpha = 0.9 * (1 - p * 0.6);
+        shape(c, '#a9def5', ellipse(c, s * p * 26, -86 - Math.sin(p * Math.PI) * 14 + p * p * 64, 3.6), 0);
+      }
+    }
+    c.globalAlpha = 1;
+    fish(c, 0, -82, 13, '#ffd24d');
+  },
+  socha(c) {
+    c.translate(-159, 0);
+    shape(c, '#b9aec2', () => c.roundRect(-25, -10, 50, 10, 2), 2.2);
+    shape(c, '#cfc6d6', () => c.rect(-19, -54, 38, 44), 2.2);
+    paw(c, 0, -32, 7, '#e0a92b');
+    c.translate(0, -54);
+    c.scale(0.86, 0.86);
+    const gold = { hair: '#ffd24d', eye: '#b5791f', outfit: '#f0b63a', trim: '#ffe9a0', gear: 'sword', style: 'bob' } as const;
+    drawCat(c, gold, { t: 0.4 });
+  },
+  balon(c, t) {
+    c.translate(-470 + Math.sin(t * 0.12) * 60, -330 + Math.sin(t * 0.7) * 8);
+    stroke(c, INK, 2, () => { for (const s of [-1, 1]) { c.moveTo(s * 22, 28); c.lineTo(s * 9, 62); } });
+    shape(c, WOOD, () => c.roundRect(-12, 60, 24, 17, 4), 2.4);
+    for (const s of [-1, 1]) shape(c, '#f2a25c', poly(c, s * 12, -34, s * 36, -56, s * 40, -18), 2.6);
+    shape(c, '#f2a25c', () => { c.moveTo(-18, 34); c.bezierCurveTo(-58, 2, -46, -46, 0, -46); c.bezierCurveTo(46, -46, 58, 2, 18, 34); c.closePath(); }, 2.8);
+    shape(c, '#fff3dc', () => { c.moveTo(-8, 34); c.bezierCurveTo(-24, 2, -20, -40, 0, -46); c.bezierCurveTo(20, -40, 24, 2, 8, 34); c.closePath(); }, 2);
+    for (const s of [-1, 1]) stroke(c, INK, 3, () => { c.moveTo(s * 11 - 5, -8); c.quadraticCurveTo(s * 11, -14, s * 11 + 5, -8); });
+    stroke(c, INK, 2.2, () => { c.moveTo(-6, 2); c.quadraticCurveTo(-3, 6, 0, 2); c.quadraticCurveTo(3, 6, 6, 2); });
+  },
+};
 
 /** Hradba; health 0 = trosky. */
 export function drawWall(c: Ctx, health: number, outer: boolean): void {
@@ -951,6 +1105,30 @@ const ICON: Partial<Record<CardKey, (c: Ctx) => void>> = {
     shape(c, '#c99a5b', poly(c, -6, -15, -10, -25, 0, -21, 10, -25, 6, -15), 2.2);
     stroke(c, '#b8412f', 4, () => { c.moveTo(-7, -15); c.lineTo(7, -15); });
     fish(c, 1, 4, 10, '#ffd24d');
+  },
+  obchod(c) {
+    for (const [x, n] of [[-28, 2], [20, 5]] as const) {
+      for (let i = 0; i < n; i++) {
+        shape(c, '#e0a92b', ellipse(c, x, -7 - i * 10, 19, 7), 2);
+        shape(c, '#ffd24d', ellipse(c, x, -10 - i * 10, 19, 7), 2);
+      }
+    }
+    fish(c, -28, -21, 10, '#e09a1a');
+    fish(c, 20, -51, 10, '#e09a1a');
+    stroke(c, INK, 8, () => { c.moveTo(-32, -44); c.lineTo(-12, -70); c.moveTo(-26, -71); c.lineTo(-11, -71); c.lineTo(-12, -56); });
+    stroke(c, '#78c95c', 4.4, () => { c.moveTo(-32, -44); c.lineTo(-12, -70); c.moveTo(-26, -71); c.lineTo(-11, -71); c.lineTo(-12, -56); });
+  },
+  ozvena(c) {
+    for (let i = 2; i >= 0; i--) {
+      c.globalAlpha = 1 - i * 0.28;
+      c.save();
+      c.translate(-18 + i * 19, -4 - i * 5);
+      c.rotate(-0.16 + i * 0.15);
+      shape(c, '#b794e8', () => c.roundRect(-20, -62, 40, 58, 6), 2.6);
+      shape(c, '#ffd24d', () => star(c, 0, -33, 12), 2);
+      c.restore();
+    }
+    c.globalAlpha = 1;
   },
   rozkaz(c) {
     shape(c, '#fff3d6', () => c.roundRect(-28, -72, 56, 64, 3));

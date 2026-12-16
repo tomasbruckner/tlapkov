@@ -1,6 +1,6 @@
 // Postup mezi hrami. Jen čisté funkce, ukládání řeší UI.
-import { LEADERS, LEVELS, RULES, UNLOCKS } from './data.ts';
-import type { LeaderKey, Unlock, UnlockKey } from './data.ts';
+import { DECORS, LEADERS, LEVELS, PAW_STARS, RULES, UNLOCKS } from './data.ts';
+import type { DecorKey, LeaderKey, Unlock, UnlockKey } from './data.ts';
 
 export interface Progress {
   stars: number;
@@ -48,6 +48,26 @@ export const unlocksAt = (stars: number): Unlock[] => UNLOCKS.filter((u) => u.st
 export const unlockedKeys = (p: Progress): UnlockKey[] => unlocksAt(p.stars).map((u) => u.key);
 export const nextUnlock = (stars: number): Unlock | undefined => UNLOCKS.find((u) => u.stars > stars);
 
+/** Jak je město vyzdobené. */
+export interface Town { decors: DecorKey[]; paws: number }
+
+export const townAt = (stars: number): Town => ({
+  decors: DECORS.filter((d) => d.stars <= stars).map((d) => d.key),
+  paws: Math.max(0, Math.floor((stars - DECORS.at(-1)!.stars) / PAW_STARS)),
+});
+
+/** Na co hráč právě sbírá: odemčení, výzdobu, nebo další zlatou tlapku. Vždycky nějaký cíl je. */
+export function nextGoal(stars: number): { from: number; to: number; unlock?: Unlock; decor?: string } {
+  const steps = [...UNLOCKS, ...DECORS].map((s) => s.stars);
+  const from = steps.filter((s) => s <= stars).at(-1) ?? 0;
+  const unlock = nextUnlock(stars);
+  if (unlock) return { from, to: unlock.stars, unlock };
+  const decor = DECORS.find((d) => d.stars > stars);
+  if (decor) return { from, to: decor.stars, decor: decor.name };
+  const paw = from + townAt(stars).paws * PAW_STARS;
+  return { from: paw, to: paw + PAW_STARS };
+}
+
 /** Kolik stupňů obtížnosti si hráč může zvolit. */
 export const openLevels = (p: Progress): number => Math.min(LEVELS.length, p.beaten + 1);
 
@@ -57,13 +77,16 @@ export const hasLeader = (p: Progress, key: LeaderKey): boolean =>
 /** Hvězdička za každou odraženou vlnu. Připisuje se hned, aby o ni hráč zavřením okna nepřišel. */
 export const addWaves = (p: Progress, n: number): Progress => ({ ...p, stars: p.stars + n });
 
+/** Za výhru 5 hvězdiček a 1 navíc za každý stupeň nad první. */
+export const winStars = (level: number): number => RULES.winStars + level - 1;
+
 export interface Result { won: boolean; level: number; cleared: number; time: number }
 
 /** Uzavře hru: hvězdičky za výhru, rekordy a další stupeň. Hvězdičky za vlny už jsou připsané. */
 export function finishGame(p: Progress, r: Result): Progress {
   return {
     ...p,
-    stars: p.stars + (r.won ? RULES.winStars : 0),
+    stars: p.stars + (r.won ? winStars(r.level) : 0),
     games: p.games + 1,
     wins: p.wins + (r.won ? 1 : 0),
     bestWave: Math.max(p.bestWave, r.cleared),

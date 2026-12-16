@@ -235,7 +235,7 @@ test('Povolávací rozkaz dobírá jen obránkyně', () => {
 });
 
 test('každá karta má text pro základní i vylepšenou verzi a ty se liší', () => {
-  assert.equal(CARD_KEYS.length, 35);
+  assert.equal(CARD_KEYS.length, 40);
   for (const k of CARD_KEYS) {
     assert.notEqual(cardText(k, false), cardText(k, true), k);
     assert.doesNotMatch(cardText(k, true), /undefined|NaN/);

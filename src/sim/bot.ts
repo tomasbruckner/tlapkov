@@ -27,9 +27,9 @@ export const BOTS: BotStyle[] = [
 ];
 
 const TASTE: CardKey[] = [
-  'bomberka', 'lucistnice', 'sermirka', 'rybarna', 'domek', 'ulicnice', 'stitonoska', 'vez', 'trubacka', 'partacka',
-  'zoldnerka', 'dvorek', 'trh', 'carodejka', 'prehlidka', 'sul', 'lecitelka', 'drapalka', 'palisada', 'dane',
-  'ohnostroj', 'smetana', 'santa', 'kasicka', 'cajovna', 'najem', 'mesec', 'salva', 'oprava',
+  'bomberka', 'lucistnice', 'sermirka', 'rybarna', 'domek', 'ulicnice', 'stitonoska', 'kopinice', 'vez', 'katapult', 'trubacka', 'partacka',
+  'zoldnerka', 'dvorek', 'trh', 'carodejka', 'prehlidka', 'sul', 'lecitelka', 'kapitanka', 'drapalka', 'palisada', 'dane',
+  'ohnostroj', 'smetana', 'santa', 'obchod', 'ozvena', 'kasicka', 'cajovna', 'najem', 'mesec', 'salva', 'oprava',
   'mnau', 'svacinka', 'klubicko', 'rozkaz',
   'slofik', 'brigada',
 ];
@@ -82,6 +82,7 @@ export class Bot {
   private leaderPays(): boolean {
     const g = this.game;
     if (g.setup.leader === 'micka') return g.hand.length >= 3;
+    if (g.setup.leader === 'roza') return g.buildings.length >= 2 || g.walls.flat().some((w) => w.up && w.hp <= 70);
     return g.units.length >= 3 && g.enemies.filter((e) => e.d < 440).length >= 3;
   }
 
@@ -95,7 +96,7 @@ export class Bot {
     const g = this.game;
     const need = (s: Side) => {
       const power = g.units.filter((u) => u.wall.side === s).length
-        + g.buildings.filter((b) => b.key === 'vez' && b.side === s).length;
+        + g.buildings.filter((b) => (b.key === 'vez' || b.key === 'katapult') && b.side === s).length;
       return g.frontWall(s) ? (this.threat(s) + 1) / (power + 1) : -1;
     };
     return need(0) > need(1) ? 0 : 1;
@@ -130,6 +131,8 @@ export class Bot {
       case 'rybarna': return t(weak, g.wave < 8 ? 7 : 0);
       case 'prehlidka': return t(weak, g.units.length >= 4 ? 9 : 0);
       case 'kasicka': return t(weak, g.wave < 7 ? 6.5 : 0);
+      case 'obchod': return t(weak, g.now(card)!.n >= 8 ? 9.2 : 0);
+      case 'ozvena': return t(weak, near >= crowd ? zap - 0.2 : 0);
       case 'najem': return t(weak, g.buildings.length >= 2 ? 9 : 0);
       case 'cajovna': return t(weak, g.wave < 8 && g.allCards().filter((c) => CARDS[c.key].type === 'trik').length >= 2 ? 6.5 : 0);
       case 'salva': return t(weak, g.enemies.filter((e) => e.d < 440).length >= 2 ? 6.3 : 0);
@@ -143,6 +146,7 @@ export class Bot {
         return t(hot, hurt >= 35 ? 6.5 : 0);
       }
       case 'dvorek':
+      case 'katapult':
       case 'vez': return t(weak, 7);
       case 'palisada': return t(weak, g.enemies.length ? 0 : 4);
       case 'santa': return t(weak, 9.5);

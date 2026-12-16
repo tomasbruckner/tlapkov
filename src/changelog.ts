@@ -5,6 +5,14 @@ export interface Release { version: string; date: string; items: string[] }
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.7.0', date: '2026-12-16',
+    items: [
+      tr('Delší postup: po Generálce Líze odemkneš ještě 5 karet, 2 rádkyně a Architektku Rózu.'),
+      tr('Když máš odemčené všechno, zdobí další hvězdičky město.'),
+      tr('Na vyšších stupních obtížnosti je za výhru víc hvězdiček.'),
+    ],
+  },
+  {
     version: '0.6.0', date: '2026-12-16',
     items: [
       tr('V poslední vlně čeká jeden ze tří bossů. Který to bude, vidíš od začátku hry.'),

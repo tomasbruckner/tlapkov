@@ -31,6 +31,10 @@ export const RULES = {
   zoldnerkaPer: 10,
   fireworkBase: 6,
   bankGold: 30,
+  buildHeal: 20,
+  buildGold: 6,
+  katapultPeriod: 3,
+  katapultTargets: 4,
   winStars: 5,
 } as const;
 
@@ -53,7 +57,8 @@ export const GEO = {
 export type UnitKey =
   | 'drapalka' | 'lucistnice' | 'stitonoska' | 'lecitelka' | 'bomberka'
   | 'sermirka' | 'trubacka'
-  | 'ulicnice' | 'partacka' | 'carodejka' | 'zoldnerka';
+  | 'ulicnice' | 'partacka' | 'carodejka' | 'zoldnerka'
+  | 'kopinice' | 'kapitanka';
 
 export interface UnitDef {
   hp: number;
@@ -73,6 +78,8 @@ export interface UnitDef {
   spell?: number;
   /** Nejvyšší útok navíc z ušetřených rybek. */
   greed?: number;
+  /** O jakou část sníží zranění všem obránkyním u své hradby. Nesčítá se. */
+  guard?: number;
 }
 
 export const UNITS: Record<UnitKey, UnitDef> = {
@@ -87,6 +94,8 @@ export const UNITS: Record<UnitKey, UnitDef> = {
   partacka: { hp: 25, atk: 2, period: 1, range: 75, front: true, targets: 1, heal: 0, pack: 1 },
   carodejka: { hp: 20, atk: 3, period: 1, range: 185, front: false, targets: 1, heal: 0, spell: 6 },
   zoldnerka: { hp: 45, atk: 3, period: 1, range: 75, front: true, targets: 1, heal: 0, greed: 8 },
+  kopinice: { hp: 28, atk: 6, period: 1, range: 135, front: true, targets: 1, heal: 0 },
+  kapitanka: { hp: 45, atk: 4, period: 1, range: 75, front: true, targets: 1, heal: 0, guard: 0.25 },
 };
 
 // ---------- Slizy ----------
@@ -155,7 +164,8 @@ export type CardKey =
   | UnitKey
   | 'santa' | 'klubicko' | 'mnau' | 'oprava' | 'rozkaz' | 'sul'
   | 'prehlidka' | 'kasicka' | 'svacinka' | 'smetana'
-  | 'najem' | 'salva' | 'cajovna' | 'ohnostroj' | 'mesec';
+  | 'najem' | 'salva' | 'cajovna' | 'ohnostroj' | 'mesec'
+  | 'obchod' | 'katapult' | 'ozvena';
 
 /** Styly balíčku. Karty stejného stylu se navzájem posilují. */
 export type StyleKey = 'pevnost' | 'smecka' | 'kouzla' | 'poklad';
@@ -347,6 +357,26 @@ export const CARDS: Record<CardKey, CardDef> = {
     name: tr('Smetana'), type: 'trik', cost: 5, target: 'side', value: [8, 12], weight: 1, style: 'kouzla',
     text: (v) => tr('Slizy na straně jsou {0} s dvakrát pomalejší', v),
   },
+  kopinice: {
+    name: tr('Kopinice'), type: 'obrana', cost: 18, target: 'wall', value: [1, 1.5], weight: 1,
+    text: unitText('kopinice', tr('Přední řada, dosáhne daleko.')),
+  },
+  obchod: {
+    name: tr('Výhodný obchod'), type: 'eko', cost: 4, target: 'none', value: [15, 22], weight: 1, style: 'poklad',
+    text: (v) => tr('Zdvojnásobí zbylé rybky, nejvýš +{0}', v),
+  },
+  katapult: {
+    name: tr('Katapult'), type: 'stavba', cost: 23, target: 'side', value: [5, 8], weight: 1, style: 'pevnost',
+    text: (v) => tr('Na zvolené straně zraní každé {0} s až {1} slizy za {2}', RULES.katapultPeriod, RULES.katapultTargets, v),
+  },
+  ozvena: {
+    name: tr('Ozvěna'), type: 'trik', cost: 2, target: 'none', value: [1, 2], weight: 1, style: 'kouzla',
+    text: (v) => (v === 1 ? tr('Vrátí do ruky poslední odložený trik') : tr('Vrátí do ruky {0} poslední odložené triky', v)),
+  },
+  kapitanka: {
+    name: tr('Kapitánka'), type: 'obrana', cost: 20, target: 'wall', value: [1, 1.5], weight: 1, style: 'smecka',
+    text: (mul) => unitText('kapitanka', tr('Všechny u hradby ztrácejí o {0} % méně životů', Math.round(UNITS.kapitanka.guard! * 100)))(mul),
+  },
 };
 
 export const CARD_KEYS = Object.keys(CARDS) as CardKey[];
@@ -360,7 +390,8 @@ export const cardText = (key: CardKey, up: boolean): string =>
 
 export type AdvisorKey =
   | 'ucetni' | 'stavitelka' | 'kucharka' | 'postovni' | 'zvedka' | 'svadlena'
-  | 'delostrelkyne' | 'naborarka' | 'knihovnice' | 'bankerka';
+  | 'delostrelkyne' | 'naborarka' | 'knihovnice' | 'bankerka'
+  | 'hodinarka' | 'hledacka';
 
 export const ADVISORS: Record<AdvisorKey, { name: string; text: string; value: number; style?: StyleKey }> = {
   ucetni: { name: tr('Účetní'), text: tr('Brigáda dává o 2 rybky víc'), value: 2 },
@@ -369,6 +400,8 @@ export const ADVISORS: Record<AdvisorKey, { name: string; text: string; value: n
   postovni: { name: tr('Poštovní'), text: tr('Časovač dobírání je o 4 s kratší'), value: 4 },
   zvedka: { name: tr('Zvědka'), text: tr('Za dřív zavolanou vlnu je dvakrát víc rybek'), value: 2 },
   svadlena: { name: tr('Švadlena'), text: tr('Nová ruka má o 1 kartu víc'), value: 1 },
+  hodinarka: { name: tr('Hodinářka'), text: tr('Schopnost vůdkyně je připravená o 20 s dřív'), value: 20 },
+  hledacka: { name: tr('Hledačka'), text: tr('Po každé vlně vybíráš ze 4 karet'), value: 1 },
   // Mění pravidla, každá podporuje jeden styl.
   delostrelkyne: {
     name: tr('Dělostřelkyně'), text: tr('I ostatní budovy střílí jako věž, za 2 každou sekundu'), value: 2, style: 'pevnost',
@@ -387,7 +420,7 @@ export const ADVISOR_KEYS = Object.keys(ADVISORS) as AdvisorKey[];
 
 // ---------- Vůdkyně ----------
 
-export type LeaderKey = 'micka' | 'liza';
+export type LeaderKey = 'micka' | 'liza' | 'roza';
 
 export interface LeaderDef {
   name: string;
@@ -407,6 +440,11 @@ export const LEADERS: Record<LeaderKey, LeaderDef> = {
     name: tr('Generálka Líza'), skill: tr('Poplach'),
     text: tr('Všechny obránkyně útočí {0} s dvakrát rychleji a vyléčí se o {1} životů', RULES.alarmSeconds, RULES.alarmHeal),
     deck: ['brigada', 'brigada', 'brigada', 'drapalka', 'drapalka', 'stitonoska', 'rozkaz', 'domek'],
+  },
+  roza: {
+    name: tr('Architektka Róza'), skill: tr('Stavební den'),
+    text: tr('Opraví všechny hradby o {0} životů a za každou budovu dá {1} rybek', RULES.buildHeal, RULES.buildGold),
+    deck: ['brigada', 'brigada', 'brigada', 'drapalka', 'drapalka', 'lucistnice', 'oprava', 'domek'],
   },
 };
 
@@ -432,7 +470,28 @@ export const UNLOCKS: Unlock[] = [
   { stars: 69, kind: 'card', key: 'salva' },
   { stars: 83, kind: 'advisor', key: 'svadlena' },
   { stars: 100, kind: 'leader', key: 'liza' },
+  { stars: 118, kind: 'card', key: 'kopinice' },
+  { stars: 136, kind: 'advisor', key: 'hodinarka' },
+  { stars: 155, kind: 'card', key: 'obchod' },
+  { stars: 175, kind: 'card', key: 'katapult' },
+  { stars: 196, kind: 'advisor', key: 'hledacka' },
+  { stars: 217, kind: 'card', key: 'ozvena' },
+  { stars: 238, kind: 'card', key: 'kapitanka' },
+  { stars: 260, kind: 'leader', key: 'roza' },
 ];
+
+export type DecorKey = 'lampiony' | 'zahony' | 'kasna' | 'socha' | 'balon';
+
+/** Výzdoba města za další hvězdičky. Jen pro radost, na hru nemá vliv. */
+export const DECORS: { stars: number; key: DecorKey; name: string }[] = [
+  { stars: 300, key: 'lampiony', name: tr('Lampiony') },
+  { stars: 340, key: 'zahony', name: tr('Květinové záhony') },
+  { stars: 380, key: 'kasna', name: tr('Kašna') },
+  { stars: 420, key: 'socha', name: tr('Zlatá socha') },
+  { stars: 465, key: 'balon', name: tr('Horkovzdušný balon') },
+];
+/** Když má město všechno, přibude zlatá tlapka na prapor radnice za každých tolik hvězdiček. */
+export const PAW_STARS = 50;
 
 export interface Mods {
   enemyHp: number;

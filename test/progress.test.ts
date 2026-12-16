@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { LEVELS, UNLOCKS } from '../src/sim/data.ts';
+import { DECORS, LEVELS, PAW_STARS, UNLOCKS } from '../src/sim/data.ts';
 import {
-  NEW_PROGRESS, addWaves, finishGame, hasLeader, nextUnlock, openLevels, parseProgress, unlockedKeys,
+  NEW_PROGRESS, addWaves, finishGame, hasLeader, nextGoal, nextUnlock, openLevels, parseProgress, townAt, unlockedKeys,
 } from '../src/sim/progress.ts';
 
 test('hvězdičky: jedna za vlnu a pět za výhru', () => {
@@ -47,4 +47,39 @@ test('uložený postup se načte beze změny a poškozený hru nerozbije', () =>
   // Nedá se zvolit nic, co ještě není odemčené.
   const cheat = parseProgress('{"stars":3,"level":5,"leader":"liza"}');
   assert.deepEqual([cheat.level, cheat.leader], [1, 'micka']);
+});
+
+test('dosavadní odemčení zůstala na svých hranicích, nikdo o nic nepřijde', () => {
+  const old = [[6, 'sermirka'], [14, 'svacinka'], [23, 'zvedka'], [33, 'prehlidka'], [44, 'trubacka'], [56, 'smetana'], [69, 'salva'], [83, 'svadlena'], [100, 'liza']];
+  for (const [stars, key] of old) assert.ok(UNLOCKS.some((u) => u.key === key && u.stars <= Number(stars)), String(key));
+});
+
+test('vždycky je na co sbírat a postup k cíli nikdy neklesne pod nulu', () => {
+  const kinds = new Set<string>();
+  let last = 0;
+  for (let stars = 0; stars < 1000; stars++) {
+    const g = nextGoal(stars);
+    assert.ok(g.from <= stars && stars < g.to, `${stars}: ${g.from}–${g.to}`);
+    assert.ok(g.to >= last);
+    last = g.to;
+    kinds.add(g.unlock ? 'unlock' : g.decor ? 'decor' : 'paw');
+  }
+  assert.deepEqual([...kinds], ['unlock', 'decor', 'paw']);
+});
+
+test('výzdoba přibývá po jedné a pak zlaté tlapky bez konce', () => {
+  const end = DECORS.at(-1)!.stars;
+  assert.ok(DECORS[0].stars > UNLOCKS.at(-1)!.stars);
+  assert.deepEqual(townAt(DECORS[0].stars - 1), { decors: [], paws: 0 });
+  assert.deepEqual(townAt(end), { decors: DECORS.map((d) => d.key), paws: 0 });
+  assert.equal(townAt(end + PAW_STARS - 1).paws, 0);
+  assert.equal(townAt(end + PAW_STARS * 7).paws, 7);
+});
+
+test('na vyšším stupni je za výhru víc hvězdiček, za prohru ne', () => {
+  for (let level = 1; level <= LEVELS.length; level++) {
+    const r = { level, cleared: 10, time: 600 };
+    assert.equal(finishGame(NEW_PROGRESS, { ...r, won: true }).stars, 4 + level);
+    assert.equal(finishGame(NEW_PROGRESS, { ...r, won: false }).stars, 0);
+  }
 });

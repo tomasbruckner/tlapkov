@@ -4,8 +4,9 @@ import { ENEMIES, GEO, UNITS } from '../sim/data.ts';
 import type { EnemyKey, Side, UnitKey } from '../sim/data.ts';
 import { wallX } from '../sim/game.ts';
 import type { Game, GameEvent, Target, Unit, Wall } from '../sim/game.ts';
+import type { Town } from '../sim/progress.ts';
 import {
-  INK, UNIT_LOOKS, drawBuilding, drawCat, drawHall, drawSlime, drawWall, fish, shadow, slimeColor, yarn,
+  DECOR_ART, INK, UNIT_LOOKS, drawBuilding, drawCat, drawHall, drawSlime, drawWall, fish, shadow, slimeColor, yarn,
 } from './art.ts';
 
 const VIEW = 1500; // kolik světových jednotek se vejde na šířku; slizy přicházejí zpoza okraje
@@ -39,6 +40,8 @@ export class Scene {
   private t = 0;
   private shake = 0;
   private flash = 0;
+  /** Výzdoba města podle nasbíraných hvězdiček. */
+  town: Town = { decors: [], paws: 0 };
   private calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   private blobs: Blob[] = [];
@@ -122,8 +125,8 @@ export class Scene {
       switch (e.k) {
         case 'shot':
           this.shots.push({
-            x0: e.from, x1: e.to, y0: e.who === 'vez' ? -105 : e.who === 'budova' ? -62 : e.who === 'kralovna' ? -60 : -38, y1: e.who === 'kralovna' ? -45 : -20, age: 0, who: e.who,
-            dur: e.who === 'bomberka' || e.who === 'kralovna' ? 0.4 : 0.2,
+            x0: e.from, x1: e.to, y0: e.who === 'vez' ? -105 : e.who === 'budova' ? -62 : e.who === 'katapult' ? -70 : e.who === 'kralovna' ? -60 : -38, y1: e.who === 'kralovna' ? -45 : -20, age: 0, who: e.who,
+            dur: e.who === 'katapult' ? 0.55 : e.who === 'bomberka' || e.who === 'kralovna' ? 0.4 : 0.2,
           });
           break;
         case 'hit':
@@ -273,6 +276,10 @@ export class Scene {
   }
 
   private drawTown(c: CanvasRenderingContext2D, game: Game): void {
+    const decor = (front: boolean) => {
+      for (const key of this.town.decors) if ((key === 'zahony') === front) this.at(0, 0, 1, () => DECOR_ART[key](c, this.t));
+    };
+    decor(false);
     const used = new Map(game.buildings.map((b) => [b.x, b]));
     for (const x of game.slots) {
       const b = used.get(x);
@@ -291,15 +298,16 @@ export class Scene {
         const k = pop < 1 ? 0.6 + 0.4 * pop + Math.sin(pop * Math.PI) * 0.2 : 1;
         shadow(c, 36);
         c.scale(k, k);
-        if (b.key === 'vez' && b.side === 0) c.scale(-1, 1);
+        if ((b.key === 'vez' || b.key === 'katapult') && b.side === 0) c.scale(-1, 1);
         drawBuilding(c, b.key, this.t, b.up);
       });
     }
     this.at(0, 2, 1, () => {
       shadow(c, 72);
-      drawHall(c, this.t, game.hall / 100);
+      drawHall(c, this.t, game.hall / 100, this.town.paws);
       if (game.hall < 100) this.bar(c, -212, 96, game.hall / 100, '#ff9a86', `${Math.ceil(game.hall)}`);
     });
+    decor(true);
   }
 
   private drawUnits(c: CanvasRenderingContext2D, game: Game, alpha: number, aim: Aim, front: boolean): void {
@@ -445,19 +453,20 @@ export class Scene {
     for (const s of this.shots) {
       const p = s.age / s.dur;
       const x = s.x0 + (s.x1 - s.x0) * p;
-      const arc = s.who === 'bomberka' || s.who === 'kralovna' ? 70 : 12;
+      const arc = s.who === 'katapult' ? 130 : s.who === 'bomberka' || s.who === 'kralovna' ? 70 : 12;
       const y = s.y0 + (s.y1 - s.y0) * p - Math.sin(p * Math.PI) * arc;
       if (s.who === 'bomberka') {
         yarn(c, x, y, 9, '#e0567a', this.t * 14);
         continue;
       }
-      if (s.who === 'carodejka' || s.who === 'kralovna') {
+      if (s.who === 'carodejka' || s.who === 'kralovna' || s.who === 'katapult') {
         const acid = s.who === 'kralovna';
-        c.fillStyle = acid ? '#d9ee5e' : '#ffe9a0';
-        c.strokeStyle = acid ? '#56700f' : '#8550c9';
+        const stone = s.who === 'katapult';
+        c.fillStyle = stone ? '#b9aec2' : acid ? '#d9ee5e' : '#ffe9a0';
+        c.strokeStyle = stone ? INK : acid ? '#56700f' : '#8550c9';
         c.lineWidth = 3;
         c.beginPath();
-        c.arc(x, y, acid ? 10 : 7, 0, 7);
+        c.arc(x, y, acid || stone ? 10 : 7, 0, 7);
         c.fill();
         c.stroke();
         continue;

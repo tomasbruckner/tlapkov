@@ -1,6 +1,6 @@
 # Tlapkov – návrh hry
 
-*Stav k verzi hry 0.6.0, 16. 12. 2026. Čísla odpovídají hotovému prototypu. Co přibylo kdy, je ve hře pod „Co je nového“.*
+*Stav k verzi hry 0.7.0, 16. 12. 2026. Čísla odpovídají hotovému prototypu. Co přibylo kdy, je ve hře pod „Co je nového“.*
 
 Karetní obrana města v reálném čase. Kočko-holky staví městečko Tlapkov a brání ho z obou stran před vlnami slizových příšerek. Předlohou je Ratropolis. První verze se drží jeho základu a vlastní nápady přijdou, až bude základ bavit.
 
@@ -52,7 +52,7 @@ Pořád řešíš tři otázky: **vydělávat, nebo se bránit? Vlevo, nebo vpra
 
 ## 3. Karty (29 základních)
 
-Dalších 6 se odemyká hvězdičkami, viz [Postup mezi hrami](#6-postup-mezi-hrami).
+Dalších 11 se odemyká hvězdičkami, viz [Postup mezi hrami](#6-postup-mezi-hrami).
 
 **Startovní balíček Starostky (8):** 3× Brigáda, 3× Drápalka, 1× Lučištnice, 1× Domek.
 
@@ -62,10 +62,10 @@ Karty stejného stylu se navzájem posilují, proto mají barevný štítek. Ke 
 
 | Styl | O co jde | Karty | Rádkyně |
 |---|---|---|---|
-| **Pevnost** | Věže a budovy | Strážní věž, Palisáda, Nájemné, *Salva* | Dělostřelkyně |
-| **Smečka** | Hodně obránkyň pohromadě | Tréninkový dvorek, Uličnice, Parťačka, *Přehlídka*, *Trubačka* | Náborářka |
-| **Kouzla** | Hodně zahraných triků | Klubíčko, Sůl, Čarodějka, Čajovna, Ohňostroj, *Smetana* | Knihovnice |
-| **Poklad** | Ušetřené rybky | Výběr daní, Kasička, Žoldnéřka, Rána měšcem | Bankéřka |
+| **Pevnost** | Věže a budovy | Strážní věž, Palisáda, Nájemné, *Salva*, *Katapult* | Dělostřelkyně |
+| **Smečka** | Hodně obránkyň pohromadě | Tréninkový dvorek, Uličnice, Parťačka, *Přehlídka*, *Trubačka*, *Kapitánka* | Náborářka |
+| **Kouzla** | Hodně zahraných triků | Klubíčko, Sůl, Čarodějka, Čajovna, Ohňostroj, *Smetana*, *Ozvěna* | Knihovnice |
+| **Poklad** | Ušetřené rybky | Výběr daní, Kasička, Žoldnéřka, Rána měšcem, *Výhodný obchod* | Bankéřka |
 
 Kurzívou jsou karty, které se teprve odemykají. Aby šel styl opravdu složit, je jedna ze tří nabízených karet vždy ze stylu, kterého máš v balíčku nejvíc. Začne to platit, jakmile máš první kartu se štítkem.
 
@@ -212,9 +212,11 @@ Obyvatelky jsou nejcennější odměna, protože každá znamená další obrán
 
 Hra odemyká **nové možnosti, ne trvalé bonusy**. Kdo vyhraje, zlepšil se, hra mu sama od sebe nezlehkla.
 
+Odemknout všechno trvá **kolem 25 her**. Potom hvězdičky zdobí město, takže mají smysl pořád.
+
 ### Hvězdičky
 
-- 1 za každou odraženou vlnu, 5 navíc za výhru. Posune tě tedy i prohra.
+- 1 za každou odraženou vlnu, 5 navíc za výhru a za každý stupeň obtížnosti nad první ještě 1. Posune tě tedy i prohra.
 - Za vlnu se připíše hned, takže o ni nepřijdeš ani zavřením okna.
 - Neutrácejí se. Jakmile jich máš dost, věc se odemkne a od příští hry se objevuje v odměnách a u obchodnice.
 
@@ -229,8 +231,22 @@ Hra odemyká **nové možnosti, ne trvalé bonusy**. Kdo vyhraje, zlepšil se, h
 | 69 | Salva (trik) | 4 | Každá věž hned 5× vystřelí |
 | 83 | Švadlena (rádkyně) | – | Nová ruka má o 1 kartu víc |
 | 100 | **Generálka Líza** (vůdkyně) | – | Viz níže |
+| 118 | Kopinice (obránkyně) | 18 | Přední řada s dlouhým dosahem, 28 životů, útok 6 za 1 s |
+| 136 | Hodinářka (rádkyně) | – | Schopnost vůdkyně je připravená o 20 s dřív |
+| 155 | Výhodný obchod (ekonomika) | 4 | Zdvojnásobí zbylé rybky, nejvýš +15 |
+| 175 | Katapult (budova) | 23 | Na zvolené straně zraní každé 3 s až 4 slizy za 5 |
+| 196 | Hledačka (rádkyně) | – | Po každé vlně vybíráš ze 4 karet |
+| 217 | Ozvěna (trik) | 2 | Vrátí do ruky poslední odložený trik, kromě jiné Ozvěny |
+| 238 | Kapitánka (obránkyně) | 20 | Přední řada, 45 životů, útok 4 za 1 s. Všechny u hradby ztrácejí o 25 % méně životů, víc Kapitánek se nesčítá |
+| 260 | **Architektka Róza** (vůdkyně) | – | Viz níže |
 
 **Generálka Líza** začíná s 3× Brigádou, 2× Drápalkou, Štítonoškou, Povolávacím rozkazem a Domkem. Její *Poplach* jednou za 60 s zdvojnásobí na 8 s rychlost všech obránkyň a vyléčí je o 10 životů.
+
+**Architektka Róza** začíná s 3× Brigádou, 2× Drápalkou, Lučištnicí, Opravou hradby a Domkem. Její *Stavební den* jednou za 60 s opraví všechny hradby o 20 životů a za každou budovu dá 6 rybek.
+
+### Výzdoba města
+
+Nemá vliv na hru, jen je v ní vidět: **lampiony** (300 hvězdiček), **květinové záhony** (340), **kašna** (380), **zlatá socha** (420) a **horkovzdušný balon** (465). Pak za každých dalších 50 hvězdiček přibude **zlatá tlapka** na praporu radnice, a to bez konce.
 
 ### Stupně obtížnosti
 
@@ -247,7 +263,7 @@ Výhra na nejvyšším otevřeném stupni odemkne další. Ztížení se sčíta
 ### Menu a ukládání
 
 - **Pokračovat:** rozehraná hra se ukládá průběžně. Když zavřeš prohlížeč, příště navážeš přesně tam, kde jsi skončil, a hra na tebe počká pozastavená. Po výhře, prohře nebo začátku nové hry se uložená hra smaže.
-- **Nová hra:** hvězdičky, co se odemkne příště, rekordy a volba stupně a vůdkyně.
+- **Nová hra:** hvězdičky, 6 nejbližších odměn, rekordy a volba stupně a vůdkyně.
 - **Odehrané hry:** výsledek, vlna, styl a délka posledních 50 her.
 - **Kdo je kdo:** obránkyně, slizy, karty, vůdkyně a rádkyně i s čísly, včetně těch zamčených.
 - **Nastavení:** čeština nebo angličtina, hlasitost, rychlost, chování při přepnutí jinam, hlášení chyby a smazání postupu.
@@ -257,7 +273,7 @@ Všechno se ukládá v prohlížeči, takže je v každém prohlížeči a na ka
 
 ## 7. Rozsah prototypu
 
-**Je v něm:** jedna hra na 10 vln (zhruba 10–15 minut), 35 karet ve 4 stylech, 6 druhů slizů, 10 rádkyň, 2 vůdkyně, volba cesty, 9 událostí, postup mezi hrami, uložení rozehrané hry, čeština a angličtina a jednoduchá kreslená grafika z tvarů.
+**Je v něm:** jedna hra na 10 vln (zhruba 10–15 minut), 40 karet ve 4 stylech, 6 druhů slizů, 12 rádkyň, 3 vůdkyně, volba cesty, 9 událostí, postup mezi hrami, uložení rozehrané hry, čeština a angličtina a jednoduchá kreslená grafika z tvarů.
 
 **Není v něm:** 30 vln, hudba ani finální ilustrace.
 
@@ -298,23 +314,24 @@ Obtížnost měří automatický hráč přímo na pravidlech hry, 400 her pro k
 
 Volba cesty má vliv. Tentýž hráč vyhraje 57 % her, když volí vždy klidnější cestu, 65 % s vždy těžší a 64 %, když se rozhoduje podle síly obrany. Riskovat se tedy vyplácí, ale i s klidnějšími cestami se dá vyhrát.
 
-Žádný styl výrazně nevyčnívá. Takhle často vyhraje hráč, který dává jednomu stylu přednost:
+Se vším odemčeným je trochu napřed Pevnost, ostatní styly jsou vyrovnané. Takhle často vyhraje hráč, který dává jednomu stylu přednost:
 
 | Styl | Bez odemčených věcí | Se všemi |
 |---|---|---|
-| Pevnost | 64 % | 64 % |
-| Smečka | 66 % | 65 % |
-| Kouzla | 65 % | 63 % |
-| Poklad | 62 % | 59 % |
+| Pevnost | 64 % | 71 % |
+| Smečka | 66 % | 61 % |
+| Kouzla | 65 % | 62 % |
+| Poklad | 62 % | 65 % |
 
-Tabulka platí pro 1. stupeň bez odemčených věcí. Hráč, který využívá všechno, dopadne na vyšších stupních takhle (bez odemčených věcí / se všemi):
+Hráč, který využívá všechno, dopadne na vyšších stupních takhle (bez odemčených věcí / se všemi):
 
 | Vůdkyně | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|
-| Starostka Micka | 64 / 63 % | 60 / 60 % | 52 / 53 % | 51 / 47 % | 41 / 39 % |
-| Generálka Líza | 66 / 62 % | 65 / 62 % | 61 / 49 % | 56 / 45 % | 47 / 40 % |
+| Starostka Micka | 66 / 65 % | 65 / 65 % | 54 / 53 % | 52 / 47 % | 44 / 37 % |
+| Generálka Líza | 67 / 58 % | 64 / 61 % | 60 / 51 % | 51 / 46 % | 43 / 35 % |
+| Architektka Róza | 68 / 59 % | 70 / 64 % | 60 / 55 % | 56 / 48 % | 45 / 37 % |
 
-S odemčenými věcmi vyhrává bot většinou o něco méně, protože se mu v nabídce ředí karty, se kterými umí nejlíp. Za hru nasbírá v průměru skoro 12 hvězdiček, se samotným startovním balíčkem 5.
+S odemčenými věcmi vyhrává bot většinou o něco méně, protože se mu v nabídce ředí karty, se kterými umí nejlíp. Za hru nasbírá v průměru necelých 11 hvězdiček, se samotným startovním balíčkem 5. Všechno odemkne za 25 her, pomalejší hráč za 28 a hráč, který jen bere nové karty, za 40.
 
 Bot nepřesouvá obránkyně, nevolá vlny dřív a neodstraňuje karty. Nepozná ani, jestli je hra zábavná, to ukáže až hraní.
 
@@ -326,7 +343,7 @@ Bot nepřesouvá obránkyně, nevolá vlny dřív a neodstraňuje karty. Nepozn�
 
 - **Slizové loužičky:** poražený sliz nechá na zemi louži, která zpomaluje, nebo se dá sebrat jako surovina.
 - **Devět životů:** každá kočko-holka má jméno a po boji se vrací zkušenější.
-- **Další vůdkyně:** alchymistka (pracuje se slizem), stavitelka (budovy).
+- **Další vůdkyně:** alchymistka (pracuje se slizem).
 
 ## 11. Co je z Ratropolis a co je moje
 

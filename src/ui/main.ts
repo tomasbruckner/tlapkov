@@ -3,7 +3,7 @@ import './style.css';
 import { LANGS, LANG_KEY, lang, num, plural, tr } from '../i18n.ts';
 import { STEP } from '../sim/bot.ts';
 import {
-  ADVISORS, BOSSES, CARDS, ENEMIES, LEADERS, LEADER_KEYS, LEVELS, RULES, STYLE_KEYS, UNLOCKS, cardText,
+  ADVISORS, BOSSES, CARDS, DECORS, ENEMIES, LEADERS, LEADER_KEYS, LEVELS, RULES, STYLE_KEYS, UNLOCKS, cardText,
 } from '../sim/data.ts';
 import type { Side, Unlock } from '../sim/data.ts';
 import { EVENTS, REWARDS, WAVE_COUNT } from '../sim/encounters.ts';
@@ -11,7 +11,7 @@ import type { Group } from '../sim/encounters.ts';
 import { Game } from '../sim/game.ts';
 import type { Card, Choice, GameEvent, Path, Setup, Target } from '../sim/game.ts';
 import {
-  NEW_PROGRESS, addWaves, finishGame, hasLeader, nextUnlock, openLevels, parseProgress, unlockedKeys, unlocksAt,
+  NEW_PROGRESS, addWaves, finishGame, hasLeader, nextGoal, openLevels, parseProgress, townAt, unlockedKeys, winStars,
 } from '../sim/progress.ts';
 import type { Progress } from '../sim/progress.ts';
 import { gamesTable, hasNews, newsList, newsRead, reportBox, versionText } from './about.ts';
@@ -42,6 +42,7 @@ const audio = new Audio();
 const SAVE = 'tlapkov.progress';
 const GAME = 'tlapkov.game';
 let progress = parseProgress(read(SAVE));
+scene.town = townAt(progress.stars);
 let starsBefore = progress.stars; // stav na začátku hry, podle něj se pozná, co přibylo
 let credited = 0; // za kolik odražených vln už jsou hvězdičky připsané
 let log: string[] = []; // deník rozehrané hry
@@ -67,6 +68,7 @@ function newGame(seed = Math.floor(Math.random() * 1e6) + 1, setup?: Setup): Gam
 
 function save(p: Progress): void {
   progress = p;
+  scene.town = townAt(p.stars);
   store(SAVE, JSON.stringify(p));
 }
 
@@ -404,7 +406,7 @@ function syncHud(): void {
   const lead = $('leader');
   const haul = game.hand.length * RULES.leaderGoldPerCard;
   lead.classList.toggle('ready', game.leaderTimer <= 0);
-  lead.style.setProperty('--p', String(1 - game.leaderTimer / RULES.leaderPeriod));
+  lead.style.setProperty('--p', String(1 - game.leaderTimer / game.leaderPeriod));
   put(lead.querySelector('small')!, game.leaderTimer > 0
     ? tr('za {0} s', Math.ceil(game.leaderTimer))
     : game.setup.leader === 'micka' ? `+${haul} ${plural(haul, 'rybka', 'rybky', 'rybek')}` : tr('připravený'));
@@ -825,7 +827,7 @@ function showIntro(first = false): void {
     [tr('Vybírej cestu.'), tr('Po vlně často rozhodneš, která přijde příště. Těžší cesta má odměnu navíc.')],
     [tr('Drž se stylu.'), tr('Karty se stejným štítkem se navzájem posilují. Nabídka ti vždy jednu takovou přidá.')],
     [tr('Řiď si čas.'), tr('Mezerník hru zastaví, když si chceš přečíst karty. Klávesa F ji zrychlí.')],
-    [tr('Sbírej hvězdičky.'), tr('Za každou odraženou vlnu je jedna, i když nakonec prohraješ. Odemykají nové karty.')],
+    [tr('Sbírej hvězdičky.'), tr('Za každou odraženou vlnu je jedna, i když nakonec prohraješ. Odemykají nové karty a zdobí město.')],
   ]) {
     const li = el('li');
     li.append(el('b', '', b), ` ${t}`);
@@ -849,26 +851,25 @@ function unlockInfo(u: Unlock): { kind: string; name: string; text: string } {
   return { kind: tr('Vůdkyně'), name: l.name, text: `${tr('Jiný startovní balíček.')} ${l.skill}: ${l.text}` };
 }
 
-/** Kolik hvězdiček hráč má a kolik chybí k dalšímu odemčení. */
+/** Kolik hvězdiček hráč má a kolik chybí k další odměně. */
 function starBar(): HTMLElement {
-  const next = nextUnlock(progress.stars);
-  const from = unlocksAt(progress.stars).at(-1)?.stars ?? 0;
+  const { from, to, unlock, decor } = nextGoal(progress.stars);
+  const left = starsText(to - progress.stars);
   const box = el('div', 'starbar');
   const track = el('div', 'track');
-  track.style.setProperty('--p', String(next ? (progress.stars - from) / (next.stars - from) : 1));
+  track.style.setProperty('--p', String((progress.stars - from) / (to - from)));
   const count = el('b', '', String(progress.stars));
   count.prepend(el('i', 'star'));
   count.title = starsText(progress.stars);
-  box.append(count, track, el('span', '', next
-    ? tr('Ještě {0} a odemkneš: {1}', starsText(next.stars - progress.stars), unlockInfo(next).name)
-    : tr('Všechno je odemčené')));
+  box.append(count, track, el('span', '', unlock ? tr('Ještě {0} a odemkneš: {1}', left, unlockInfo(unlock).name)
+    : decor ? tr('Ještě {0} a město ozdobí: {1}', left, decor)
+      : tr('Ještě {0} a na praporu radnice bude {1}. zlatá tlapka', left, townAt(to).paws)));
   return box;
 }
 
 function unlockChip(u: Unlock, show: (text: string) => void): HTMLElement {
-  const open = u.stars <= progress.stars;
   const info = unlockInfo(u);
-  const b = button('', `unlock${open ? ' open' : ''}`, () => tell());
+  const b = button('', 'unlock', () => tell());
   const tell = () => show(`${info.kind} ${info.name}. ${info.text}`);
   b.onmouseenter = b.onfocus = tell;
   if (u.kind === 'card') {
@@ -879,9 +880,9 @@ function unlockChip(u: Unlock, show: (text: string) => void): HTMLElement {
     const look = u.kind === 'advisor' ? ADVISOR_LOOKS[u.key] : LEADER_LOOKS[u.key];
     b.append(portrait(look, 56, 0.6, 54));
   }
-  const price = el('small', '', open ? tr('Odemčeno') : String(u.stars));
-  if (!open) price.prepend(el('i', 'star'));
-  b.append(el('span', '', info.name.split(' ').at(-1)), price);
+  const price = el('small', '', String(u.stars));
+  price.prepend(el('i', 'star'));
+  b.append(el('span', '', u.kind === 'leader' ? info.name.split(' ').at(-1) : info.name), price);
   return b;
 }
 
@@ -903,7 +904,9 @@ function showSetup(focus = '.main'): void {
 
   const detail = el('p', 'detail', tr('Najeď na obrázek a uvidíš, co umí.'));
   const unlocks = el('div', 'unlocks');
-  unlocks.append(...UNLOCKS.map((u) => unlockChip(u, (text) => put(detail, text))));
+  // Jen nejbližší odměny, ať se okno vejde na obrazovku. Všechny jsou v Kdo je kdo.
+  const soon = UNLOCKS.filter((u) => u.stars > progress.stars).slice(0, 6);
+  unlocks.append(...soon.map((u) => unlockChip(u, (text) => put(detail, text))));
 
   const levels = el('div', 'levels');
   LEVELS.forEach((_, i) => {
@@ -916,6 +919,7 @@ function showSetup(focus = '.main'): void {
   });
   const rules = el('ul', 'mods');
   for (const l of LEVELS.slice(progress.level > 1 ? 1 : 0, progress.level)) rules.append(el('li', '', l.text));
+  rules.append(el('li', '', tr('Za výhru navíc {0}', starsText(winStars(progress.level)))));
   const open = openLevels(progress);
   if (open < LEVELS.length) rules.append(el('li', 'locked', tr('Stupeň {0} odemkneš výhrou na stupni {1}', open + 1, open)));
 
@@ -942,7 +946,7 @@ function showSetup(focus = '.main'): void {
   const choices = el('div', 'choices');
   choices.append(col(tr('Obtížnost'), levels, rules), col(tr('Vůdkyně'), leaders));
   const panel = showPanel(
-    el('h2', '', tr('Nová hra')), records, starBar(), unlocks, detail, choices,
+    el('h2', '', tr('Nová hra')), records, starBar(), ...(soon.length ? [unlocks, detail] : []), choices,
     ...(started ? [el('p', 'news', tr('Rozehraná hra se začátkem nové zahodí.'))] : []),
     button(tr('Začít hru'), 'btn main', () => { audio.click(); start(); }), back('btn'),
   );
@@ -968,6 +972,8 @@ function showEnd(): void {
   save(finishGame(progress, last));
   const newLevel = openLevels(progress) > opened ? openLevels(progress) : 0;
   const fresh = UNLOCKS.filter((u) => u.stars > starsBefore && u.stars <= progress.stars);
+  const decors = DECORS.filter((d) => d.stars > starsBefore && d.stars <= progress.stars).map((d) => d.name);
+  const { paws } = townAt(progress.stars);
   const sums = el('div', 'sums');
   for (const [n, label] of [
     [String(game.cleared), plural(game.cleared, 'odražená vlna', 'odražené vlny', 'odražených vln')],
@@ -998,6 +1004,8 @@ function showEnd(): void {
         return face;
       })),
     ] : []),
+    ...(decors.length ? [el('p', 'news', tr('Město má novou výzdobu: {0}', decors.join(', ')))] : []),
+    ...(paws > townAt(starsBefore).paws ? [el('p', 'news', tr('Na praporu radnice přibyla zlatá tlapka.'))] : []),
     ...(newLevel ? [el('p', 'news', tr('Odemkl se stupeň obtížnosti {0}: {1}.', newLevel, LEVELS[newLevel - 1].text))] : []),
     newLevel
       ? button(tr('Zkusit stupeň {0}', newLevel), 'btn main', () => { save({ ...progress, level: newLevel }); restart(); })

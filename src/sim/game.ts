@@ -92,7 +92,7 @@ export type Choice =
   | { kind: 'shop'; wave: number; options: { key: CardKey; sold: boolean }[] };
 
 export type GameEvent =
-  | { k: 'shot'; from: number; to: number; who: 'lucistnice' | 'bomberka' | 'carodejka' | 'vez' | 'budova' | 'kralovna' }
+  | { k: 'shot'; from: number; to: number; who: 'lucistnice' | 'bomberka' | 'carodejka' | 'vez' | 'katapult' | 'budova' | 'kralovna' }
   | { k: 'hit'; x: number; n: number; r: number }
   | { k: 'splat'; x: number; key: EnemyKey }
   | { k: 'flee'; x: number; key: UnitKey }
@@ -286,6 +286,7 @@ export class Game {
       case 'trh': return gold(v * this.free);
       case 'dane': return gold(v * this.taxAt(this.gold - this.cost(card)));
       case 'prehlidka': return gold(v * this.units.length);
+      case 'obchod': return gold(this.purse(v, this.gold - this.cost(card)));
       case 'najem': return gold(v * this.buildings.length);
       case 'ohnostroj': return { n: RULES.fireworkBase + v * this.waveTricks, gold: false };
       case 'mesec': return { n: this.purse(v, this.gold - this.cost(card)), gold: false };
@@ -369,7 +370,7 @@ export class Game {
     }
     if (card.key === 'prehlidka' && !this.units.length) return 'Nemáš žádnou obránkyni';
     if (card.key === 'najem' && !this.buildings.length) return 'Nemáš žádnou budovu';
-    if (card.key === 'mesec' && !this.now(card)!.n) return 'Nemáš ušetřené rybky';
+    if ((card.key === 'mesec' || card.key === 'obchod') && !this.now(card)!.n) return 'Nemáš ušetřené rybky';
     if (card.key === 'salva') {
       const guns = this.guns();
       if (!guns.length) return 'Nemáš žádnou věž';
@@ -378,6 +379,7 @@ export class Game {
     if (card.key === 'rozkaz' && ![...this.deck, ...this.discard].some((c) => isUnit(c.key))) {
       return 'V balíčku není žádná obránkyně';
     }
+    if (card.key === 'ozvena' && !this.echoes().length) return 'Žádný trik není odložený';
     if (def.target === 'none' || !target) return null;
 
     if (card.key === 'palisada') {
@@ -446,6 +448,7 @@ export class Game {
       case 'dane': this.earn(v * this.tax, 'card'); break;
       case 'prehlidka': this.earn(v * this.units.length, 'card'); break;
       case 'najem': this.earn(v * this.buildings.length, 'card'); break;
+      case 'obchod': this.earn(this.purse(v, this.gold), 'card'); break;
       case 'slofik':
         this.drawTimer = 0;
         if (v) this.drawCards(v);
@@ -455,6 +458,7 @@ export class Game {
       case 'kasicka':
       case 'cajovna':
       case 'dvorek':
+      case 'katapult':
       case 'vez': this.build(card, t); break;
       case 'palisada': {
         const max = v + (this.has('stavitelka') ? ADVISORS.stavitelka.value : 0);
@@ -506,6 +510,13 @@ export class Game {
         break;
       }
       case 'rozkaz': this.drawUnits(v); break;
+      case 'ozvena':
+        for (const c of this.echoes().slice(-v)) {
+          if (this.hand.length >= RULES.handMax) break;
+          this.discard.splice(this.discard.indexOf(c), 1);
+          this.hand.push(c);
+        }
+        break;
       case 'svacinka': {
         const w = this.resolveWall(t)!;
         this.healUnits(this.units.filter((u) => u.wall === w), v);
@@ -519,6 +530,11 @@ export class Game {
     }
   }
 
+  /** Odložené triky, které může vrátit Ozvěna. Sama sebe ne, jinak by se točila dokola. */
+  private echoes(): Card[] { return this.discard.filter((c) => CARDS[c.key].type === 'trik' && c.key !== 'ozvena'); }
+
+  get leaderPeriod(): number { return RULES.leaderPeriod - (this.has('hodinarka') ? ADVISORS.hodinarka.value : 0); }
+
   /** Nová ruka: zdarma po uplynutí časovače, jinak za rybku za sekundu. */
   redraw(): string | null {
     if (this.phase !== 'play') return 'Teď dobírat nejde';
@@ -528,7 +544,7 @@ export class Game {
     return null;
   }
 
-  /** Schopnost vůdkyně: Výprodej Starostky Micky, nebo Poplach Generálky Lízy. */
+  /** Schopnost vůdkyně: Výprodej Starostky Micky, Poplach Generálky Lízy, nebo Stavební den Architektky Rózy. */
   useLeader(): string | null {
     if (this.phase !== 'play') return 'Teď to nejde';
     if (this.leaderTimer > 0) return 'Vůdkyně ještě odpočívá';
@@ -540,12 +556,23 @@ export class Game {
         w.meow = Math.max(w.meow, RULES.alarmSeconds);
         this.emit({ k: 'meow', x: wallX(w) });
       }
-      this.leaderTimer = RULES.leaderPeriod;
+      this.leaderTimer = this.leaderPeriod;
+      return null;
+    }
+    if (this.setup.leader === 'roza') {
+      const hurt = this.walls.flat().filter((w) => w.up && w.hp < w.max);
+      if (!hurt.length && !this.buildings.length) return 'Není co opravit a nemáš žádnou budovu';
+      for (const w of hurt) {
+        w.hp = Math.min(w.max, w.hp + RULES.buildHeal);
+        this.emit({ k: 'repair', x: wallX(w) });
+      }
+      this.earn(this.buildings.length * RULES.buildGold, 'leader');
+      this.leaderTimer = this.leaderPeriod;
       return null;
     }
     if (!this.hand.length) return 'Nemáš co vyprodat';
     this.earn(this.hand.length * RULES.leaderGoldPerCard, 'leader');
-    this.leaderTimer = RULES.leaderPeriod;
+    this.leaderTimer = this.leaderPeriod;
     this.newHand();
     return null;
   }
@@ -591,6 +618,7 @@ export class Game {
         u.hp += ADVISORS.kucharka.value;
       }
     }
+    if (a === 'hodinarka') this.leaderTimer = Math.max(0, this.leaderTimer - ADVISORS.hodinarka.value);
     if (a === 'postovni') this.drawTimer = Math.min(this.drawTimer, this.drawPeriod);
     this.nextChoice();
   }
@@ -710,7 +738,7 @@ export class Game {
     this.phase = 'choice';
     const wave = p.wave;
     if (p.kind === 'card') {
-      this.choice = { kind: 'card', wave, options: this.offer(3), up: this.route[wave - 1].reward === 'upcard' };
+      this.choice = { kind: 'card', wave, options: this.offer(3 + (this.has('hledacka') ? ADVISORS.hledacka.value : 0)), up: this.route[wave - 1].reward === 'upcard' };
     } else if (p.kind === 'path') this.choice = { kind: 'path', wave, options: this.forks.get(wave)! };
     else if (p.kind === 'event') this.choice = { kind: 'event', wave, key: this.omens.pop()!, result: null };
     else if (p.kind === 'improve') this.choice = { kind: 'improve', wave };
@@ -839,13 +867,15 @@ export class Game {
     return def.atk * mul + Math.max(0, pack) + greed + this.atkBonus;
   }
 
-  /** Budovy, které střílí: věže a s Dělostřelkyní i všechny ostatní. */
-  private guns(): { b: Building; side: Side; dmg: number }[] {
+  /** Budovy, které střílí: věže, katapulty a s Dělostřelkyní i všechny ostatní. */
+  private guns(): { b: Building; side: Side; dmg: number; period: number; targets: number }[] {
     const extra = this.has('delostrelkyne') ? ADVISORS.delostrelkyne.value : 0;
     return this.buildings
-      .map((b) => (b.key === 'vez'
-        ? { b, side: b.side, dmg: this.value(b) }
-        : { b, side: (b.x < 0 ? 0 : 1) as Side, dmg: extra }))
+      .map((b) => {
+        if (b.key === 'vez') return { b, side: b.side, dmg: this.value(b), period: 1, targets: 1 };
+        if (b.key === 'katapult') return { b, side: b.side, dmg: this.value(b), period: RULES.katapultPeriod, targets: RULES.katapultTargets };
+        return { b, side: (b.x < 0 ? 0 : 1) as Side, dmg: extra, period: 1, targets: 1 };
+      })
       .filter((g) => g.dmg > 0);
   }
 
@@ -856,19 +886,19 @@ export class Game {
   }
 
   private shoot(b: Building, e: Enemy, n: number): void {
-    this.emit({ k: 'shot', from: b.x, to: enemyX(e), who: b.key === 'vez' ? 'vez' : 'budova' });
+    this.emit({ k: 'shot', from: b.x, to: enemyX(e), who: b.key === 'vez' || b.key === 'katapult' ? b.key : 'budova' });
     this.hurtEnemy(e, n);
     b.atkAt = this.time;
   }
 
   private stepTowers(dt: number): void {
-    for (const { b, side, dmg } of this.guns()) {
+    for (const { b, side, dmg, period, targets } of this.guns()) {
       b.cd -= dt;
       if (b.cd > 0) continue;
-      const e = this.inReach(side)[0];
-      if (!e) continue;
-      this.shoot(b, e, dmg);
-      b.cd = 1;
+      const foes = this.inReach(side).slice(0, targets);
+      if (!foes.length) continue;
+      for (const e of foes) this.shoot(b, e, dmg);
+      b.cd = period;
     }
   }
 
@@ -927,7 +957,7 @@ export class Game {
       if (spits) this.emit({ k: 'shot', from: enemyX(e), to: wallX(wall), who: 'kralovna' });
       const prey = def.spits ? undefined : def.jumps ? nearest(backs) ?? nearest(fronts) : nearest(fronts);
       if (prey) {
-        prey.hp -= e.atk;
+        prey.hp -= e.atk * (1 - Math.max(0, ...here.map((u) => UNITS[u.key].guard ?? 0)));
         prey.hurtAt = this.time;
         if (prey.hp <= 0) {
           this.units.splice(this.units.indexOf(prey), 1);
@@ -1086,7 +1116,7 @@ export class Game {
     const used = new Set(this.buildings.map((b) => b.x));
     const open = this.slots.filter((x) => !used.has(x));
     const mine = open.filter((x) => Math.sign(x) === sign(t.side));
-    const x = card.key === 'vez' ? mine[0] ?? open[0] : open[0];
+    const x = card.key === 'vez' || card.key === 'katapult' ? mine[0] ?? open[0] : open[0];
     this.buildings.push({
       key: card.key, up: card.up, x, side: t.side, cd: 0, atkAt: -9, builtAt: this.time,
     });
