@@ -1,5 +1,5 @@
 // Ukazatele kolem bojiště: rybky, vlna, předpověď, vůdkyně a nová ruka.
-import { plural, tr } from '../i18n.ts';
+import { num, plural, tr } from '../i18n.ts';
 import { ADVISORS, BOSSES, ENEMIES, LEADERS, LEVELS, RULES } from '../sim/data.ts';
 import type { EnemyKey } from '../sim/data.ts';
 import { STAGES, WAVE_COUNT, variants } from '../sim/encounters.ts';
@@ -74,7 +74,7 @@ export function syncHud(): void {
 
   put($('deck'), tr('Balíček {0}', app.game.allCards().length));
   put($('pause'), app.paused ? tr('Pokračovat') : tr('Pauza'));
-  put($('speed'), `${settings.speed}×`);
+  put($('speed'), `${num(settings.speed)}×`);
   $('speed').classList.toggle('fast', settings.speed > 1);
 
   for (const s of [0, 1]) $(`fore-${s}`).classList.toggle('soon', more && app.game.waveTimer < 12);

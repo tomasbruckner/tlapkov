@@ -50,7 +50,7 @@ Pořád řešíš tři otázky: **vydělávat, nebo se bránit? Vlevo, nebo vpra
 
 - Během výběru odměny a nákupu čas stojí.
 - Mezerník hru zastaví kdykoli: karty si můžeš číst, ale ne hrát.
-- Klávesa F nebo tlačítko nahoře přepíná rychlost 1×, 2× a 3×. Pravidla se tím nemění, jen všechno běží rychleji.
+- Klávesa F nebo tlačítko nahoře přepíná rychlost 0,5×, 1×, 2× a 3×. Pravidla se tím nemění, jen všechno běží pomaleji nebo rychleji.
 - Když přepneš na jinou záložku nebo okno, hra běží dál. Jakmile čeká na tvoje rozhodnutí, poznáš to podle tečky v názvu záložky. Kdo chce, zapne si v nastavení, aby se hra zastavila.
 
 ## 3. Karty (29 základních)
@@ -387,7 +387,7 @@ Bot nepřesouvá obránkyně, nevolá vlny dřív a neodstraňuje karty. Nepozn�
 
 - **Náhlá prohra:** pád hradby už neznamená jistý konec, po něm se povedla asi polovina výher. Počítá se i pád předsunuté hradby. Kdyby přesto působil nefér, pomůže poslední záchrana, třeba zvon, který jednou za hru slizy odhodí.
 - **Prohry jsou rozprostřené:** kromě finále bot nejčastěji prohrává v 8. a 9. vlně.
-- **Stres z reálného času:** některým hráčům vadí i v Ratropolis. Kdyby pauza nestačila, přidáme k rychlostem i poloviční.
+- **Stres z reálného času:** některým hráčům vadí i v Ratropolis. Pomáhá pauza a poloviční rychlost. Samo se při míření kartou nic nezpomaluje, aby čas běžel pořád stejně a dalo se podle něj plánovat.
 
 ## 10. Nápady na později
 

@@ -1,6 +1,9 @@
 // Nastavení hráče a bezpečný zápis do prohlížeče.
 
-export const SPEEDS = [1, 2, 3] as const;
+export const SPEEDS = [0.5, 1, 2, 3] as const;
+
+/** Další rychlost v pořadí, po nejvyšší přijde nejnižší. */
+export const nextSpeed = (speed: number) => SPEEDS[(SPEEDS.findIndex((s) => s === speed) + 1) % SPEEDS.length];
 
 export interface Settings {
   speed: (typeof SPEEDS)[number];

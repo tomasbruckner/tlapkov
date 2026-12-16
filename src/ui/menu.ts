@@ -1,5 +1,5 @@
 // Hlavní menu a okna, do kterých se z něj chodí.
-import { LANGS, LANG_KEY, lang, tr } from '../i18n.ts';
+import { LANGS, LANG_KEY, lang, num, tr } from '../i18n.ts';
 import { LEADERS } from '../sim/data.ts';
 import { WAVE_COUNT } from '../sim/encounters.ts';
 import { NEW_PROGRESS } from '../sim/progress.ts';
@@ -134,7 +134,7 @@ function showSettings(): void {
       location.reload();
     })),
     line(tr('Hlasitost'), volume, tr('Zvuk vypne i klávesa M.')),
-    line(tr('Rychlost hry'), choice(SPEEDS.map((s) => [s, `${s}×`]), settings.speed, (speed) => change({ speed })),
+    line(tr('Rychlost hry'), choice(SPEEDS.map((s) => [s, `${num(s)}×`]), settings.speed, (speed) => change({ speed })),
       tr('Během hry ji změníš klávesou F.')),
     line(tr('Když přepneš jinam'), choice([[false, tr('Hra běží dál')], [true, tr('Hra se zastaví')]], settings.autoPause,
       (autoPause) => change({ autoPause }))),
@@ -156,7 +156,7 @@ function showIntro(first = false): void {
     [tr('Hlídej obě strany.'), tr('Nahoře vidíš, odkud přijde další vlna. Obránkyně můžeš kdykoli přesunout.')],
     [tr('Vybírej cestu.'), tr('Po vlně často rozhodneš, která přijde příště. Těžší cesta má odměnu navíc.')],
     [tr('Drž se stylu.'), tr('Karty se stejným štítkem se navzájem posilují. Nabídka ti vždy jednu takovou přidá.')],
-    [tr('Řiď si čas.'), tr('Mezerník hru zastaví, když si chceš přečíst karty. Klávesa F ji zrychlí.')],
+    [tr('Řiď si čas.'), tr('Mezerník hru zastaví, když si chceš přečíst karty. Klávesa F ji zrychlí nebo zpomalí.')],
     [tr('Sbírej hvězdičky.'), tr('Za každou odraženou vlnu je jedna, i když nakonec prohraješ. Odemykají nové karty a zdobí město.')],
   ]) {
     const li = el('li');

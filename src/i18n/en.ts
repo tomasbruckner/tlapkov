@@ -562,7 +562,7 @@ export const EN: Dict = {
     'Drž se stylu.': 'Stick to a style.',
     'Karty se stejným štítkem se navzájem posilují. Nabídka ti vždy jednu takovou přidá.': 'Cards with the same tag strengthen each other. Every offer includes one that fits.',
     'Řiď si čas.': 'Control the time.',
-    'Mezerník hru zastaví, když si chceš přečíst karty. Klávesa F ji zrychlí.': 'Space pauses the game when you want to read the cards. The F key speeds it up.',
+    'Mezerník hru zastaví, když si chceš přečíst karty. Klávesa F ji zrychlí nebo zpomalí.': 'Space pauses the game when you want to read the cards. The F key speeds it up or slows it down.',
     'Sbírej hvězdičky.': 'Collect stars.',
     'Za každou odraženou vlnu je jedna, i když nakonec prohraješ. Odemykají nové karty a zdobí město.': 'You get one for every wave repelled, even if you lose in the end. They unlock new cards and decorate the town.',
     'Začít hru': 'Start game',

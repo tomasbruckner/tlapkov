@@ -32,7 +32,7 @@ V prohlížeči se ukládá postup (`tlapkov.progress`), rozehraná hra (`tlapko
 | Vybrat všechny stejné u hradby | dvojklik | |
 | Přesunout celou hradbu | šipka nad hradbou | |
 | Pauza | tlačítko | mezerník |
-| Rychlost 1×, 2×, 3× | tlačítko | F |
+| Rychlost 0,5×, 1×, 2×, 3× | tlačítko | F |
 | Zrušit výběr | pravé tlačítko | Esc |
 | Menu | tlačítko | Esc, když nic není vybrané |
 | Vypnout zvuk | Menu → Nastavení | M |
