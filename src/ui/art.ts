@@ -471,7 +471,11 @@ const SLIME: Record<EnemyKey, [string, string, string]> = {
   delivy: ['#ffb3d4', '#e2619f', '#9c2f6c'],
   maly: ['#ffc8de', '#ec83b2', '#a84478'],
   kysely: ['#f7f39a', '#d2c828', '#8c7f12'],
+  hltoun: ['#ffc0a8', '#e0654f', '#8a2a36'],
+  chuva: ['#c9e6ff', '#6f9fe0', '#34569c'],
+  samanka: ['#b5f2dc', '#3fae93', '#1c6257'],
   velky: ['#7fd08a', '#2f8f5b', '#17593b'],
+  hrnec: ['#f2c193', '#c07a45', '#6f3d22'],
   kral: ['#c9a2f5', '#8550c9', '#4c2686'],
   kralovna: ['#e6f58a', '#a3c22b', '#56700f'],
   dvojce: ['#ffc09a', '#ee7048', '#97302a'],
@@ -485,6 +489,10 @@ export interface SlimePose {
   swing?: number;
   hurt?: boolean;
   rage?: boolean;
+  /** Koho má Hltoun v břiše. */
+  prey?: Look;
+  /** Kolik malých slizů Chůva ještě nese. */
+  riders?: number;
 }
 
 /** Dívá se doleva (k městu na pravé straně); pro levou stranu se zrcadlí. */
@@ -496,12 +504,25 @@ export function drawSlime(c: Ctx, key: EnemyKey, pose: SlimePose): void {
   const swing = 1 - Math.min(1, pose.swing ?? 1);
   const hop = pose.moving ? Math.max(0, wave) * (key === 'skokan' ? 26 : r > 40 ? 4 : 8) : 0;
   const sq = pose.moving ? 1 + (wave > 0 ? -0.1 : 0.12) * Math.abs(wave) : 1 + Math.sin(pose.t * 3) * 0.035;
-  const w = r * 1.12 * sq * (1 + swing * 0.12);
-  const h = r * 1.62 / sq;
+  const full = pose.prey ? 1.22 : 1; // s plným břichem se nafoukne
+  const w = r * 1.12 * sq * (1 + swing * 0.12) * full;
+  const h = (r * 1.62 / sq) * full;
 
   c.save();
   c.lineJoin = c.lineCap = 'round';
   c.translate(-swing * 9, -hop);
+
+  if (key === 'chuva') {
+    // Malé slizy se drží na hřbetě, zadní jsou schované za přední.
+    const spots = [[0.5, 1.02], [-0.42, 1.08], [0.82, 0.62], [0.06, 1.2]];
+    spots.slice(0, pose.riders ?? ENEMIES.chuva.riders).forEach(([x, y], i) => {
+      c.save();
+      c.translate(w * x, -h * y + r * 0.3 - Math.abs(Math.sin(pose.t * 5 + i * 1.3)) * r * 0.1);
+      c.scale(r * 0.026, r * 0.026);
+      drawSlime(c, 'maly', { t: pose.t * 1.3 + i, moving: false });
+      c.restore();
+    });
+  }
 
   const g = c.createRadialGradient(-w * 0.25, -h * 0.72, r * 0.1, 0, -h * 0.4, r * 1.5);
   g.addColorStop(0, light);
@@ -549,6 +570,18 @@ export function drawSlime(c: Ctx, key: EnemyKey, pose: SlimePose): void {
     c.globalAlpha = 1;
   }
 
+  if (pose.prey) {
+    c.save();
+    c.translate(w * 0.44, -h * 0.08);
+    c.scale(r * 0.019, r * 0.019);
+    c.globalAlpha = 0.9;
+    drawCat(c, pose.prey, { t: pose.t });
+    c.restore();
+    c.globalAlpha = 0.25;
+    shape(c, mid, ellipse(c, w * 0.44, -h * 0.46, r * 0.58, r * 0.8), 0);
+    c.globalAlpha = 1;
+  }
+
   // lesk
   c.globalAlpha = 0.75;
   shape(c, '#fff', () => c.ellipse(-w * 0.45, -h * 0.76, r * 0.2, r * 0.1, -0.6, 0, 7), 0);
@@ -574,14 +607,26 @@ export function drawSlime(c: Ctx, key: EnemyKey, pose: SlimePose): void {
         for (const k of [0, 1, 2]) { c.moveTo(x + es * (0.5 + k * 0.2), ey - es * (1 - k * 0.5)); c.lineTo(x + es * (1.3 + k * 0.3), ey - es * (1.7 - k * 0.65)); }
       });
     }
-  } else if (r > 25) {
+  } else if (r > 25 && key !== 'chuva' && key !== 'samanka') {
     for (const s of [-1, 1]) {
       const x = s < 0 ? -w * 0.46 : w * 0.06;
       stroke(c, INK, 2.6, () => { c.moveTo(x - s * es * 1.2, ey - es * 1.6); c.lineTo(x + s * es * 1.2, ey - es * 2.4); });
     }
   }
   const mx = -w * 0.2;
-  shape(c, '#7a2346', () => {
+  if (key === 'hltoun' && !pose.prey) {
+    // Pusa přes celé břicho.
+    const o = r * (0.34 + Math.max(0, Math.sin(pose.t * 4)) * 0.1 + swing * 0.24);
+    const my = ey + r * 0.3;
+    shape(c, '#7a2346', () => {
+      c.moveTo(-w * 0.86, my);
+      c.quadraticCurveTo(mx, my + r * 0.1, w * 0.5, my);
+      c.quadraticCurveTo(mx, my + o * 2.5, -w * 0.86, my);
+      c.closePath();
+    }, 2.6);
+    shape(c, '#ff8fa3', ellipse(c, mx, my + o * 0.95, r * 0.26, r * 0.13), 0);
+    for (const x of [-0.6, 0.18]) shape(c, '#fff', poly(c, w * x, my + r * 0.03, w * x + r * 0.2, my + r * 0.05, w * x + r * 0.1, my + r * 0.26), 1.6);
+  } else shape(c, '#7a2346', () => {
     const o = r * (0.09 + swing * 0.2);
     c.moveTo(mx - r * 0.2, ey + r * 0.28);
     c.quadraticCurveTo(mx, ey + r * 0.3 + o * 2.4, mx + r * 0.2, ey + r * 0.28);
@@ -592,6 +637,65 @@ export function drawSlime(c: Ctx, key: EnemyKey, pose: SlimePose): void {
     stroke(c, INK, 5, () => { c.moveTo(0, -h); c.quadraticCurveTo(3, -h - 9, 9, -h - 11); });
     stroke(c, '#59a94a', 2.6, () => { c.moveTo(0, -h); c.quadraticCurveTo(3, -h - 9, 9, -h - 11); });
     shape(c, '#78c95c', () => c.ellipse(13, -h - 12, 7, 4, -0.3, 0, 7), 1.8);
+  }
+  if (key === 'chuva') {
+    // Čepec, pod bradou mašle.
+    shape(c, '#fff6e6', () => {
+      c.moveTo(-w * 0.86, -h * 0.62);
+      c.quadraticCurveTo(-w * 0.62, -h * 1.12, w * 0.1, -h * 1.02);
+      c.quadraticCurveTo(w * 0.02, -h * 0.82, -w * 0.02, -h * 0.74);
+      c.quadraticCurveTo(-w * 0.5, -h * 0.82, -w * 0.86, -h * 0.62);
+      c.closePath();
+    }, 2.2);
+    shape(c, '#e0567a', ellipse(c, -w * 0.02, -h * 0.84, r * 0.11), 1.6);
+  }
+  if (key === 'samanka') {
+    // Parůžky z větví s lístky a hůl se srdcem, které při léčení zasvítí.
+    for (const s of [-1, 1]) {
+      const twig = () => {
+        c.moveTo(s * w * 0.3, -h * 0.9);
+        c.quadraticCurveTo(s * w * 0.36, -h * 1.3, s * w * 0.72, -h * 1.5);
+        c.moveTo(s * w * 0.42, -h * 1.22);
+        c.lineTo(s * w * 0.2, -h * 1.46);
+      };
+      stroke(c, INK, 7, twig);
+      stroke(c, '#b5793f', 3.4, twig);
+      shape(c, '#ffd24d', () => c.ellipse(s * w * 0.78, -h * 1.5, r * 0.2, r * 0.11, s * -0.6, 0, 7), 1.6);
+      shape(c, '#ffd24d', () => c.ellipse(s * w * 0.16, -h * 1.5, r * 0.18, r * 0.1, s * 0.9, 0, 7), 1.6);
+    }
+    const sx = w * 1.12;
+    stroke(c, INK, 7, () => { c.moveTo(sx, 0); c.lineTo(sx, -h * 1.34); });
+    stroke(c, '#b5793f', 3.4, () => { c.moveTo(sx, 0); c.lineTo(sx, -h * 1.34); });
+    if (swing > 0) {
+      c.globalAlpha = swing * 0.6;
+      shape(c, '#b6ffdf', ellipse(c, sx, -h * 1.46, r * (0.4 + (1 - swing) * 0.9)), 0);
+      c.globalAlpha = 1;
+    }
+    shape(c, '#8ff0c0', () => heart(c, sx, -h * 1.46, r * 0.3), 2.2);
+  }
+  if (key === 'hrnec') {
+    // Hrnec vzhůru dnem, ucha trčí do stran.
+    c.save();
+    c.translate(0, -h * 0.7);
+    c.rotate(-0.06 + Math.sin(pose.t * 3.2) * 0.02);
+    for (const s of [-1, 1]) {
+      const ear = () => c.ellipse(s * w * 0.98, -r * 0.22, r * 0.2, r * 0.15, 0, 0, 7);
+      stroke(c, INK, 10, ear);
+      stroke(c, '#8f9db8', 4.6, ear);
+    }
+    shape(c, '#a9b6cf', () => {
+      c.moveTo(-w * 0.96, 0);
+      c.lineTo(-w * 0.8, -r * 0.94);
+      c.quadraticCurveTo(0, -r * 1.14, w * 0.8, -r * 0.94);
+      c.lineTo(w * 0.96, 0);
+      c.quadraticCurveTo(0, -r * 0.16, -w * 0.96, 0);
+      c.closePath();
+    }, 3.4);
+    shape(c, '#c9d4e8', () => c.roundRect(-w * 1.02, -r * 0.14, w * 2.04, r * 0.2, r * 0.1), 3);
+    c.globalAlpha = 0.6;
+    stroke(c, '#fff', 4, () => { c.moveTo(-w * 0.62, -r * 0.78); c.lineTo(-w * 0.7, -r * 0.3); });
+    c.globalAlpha = 1;
+    c.restore();
   }
   if (key === 'kralovna') {
     c.save();
