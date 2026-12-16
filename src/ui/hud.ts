@@ -99,7 +99,7 @@ export function syncHud(): void {
 
 /** Velký sliz nebo boss, kterého vlna přinese, jinak nic. */
 function bossOf(wave: number): EnemyKey | null {
-  if (wave >= WAVE_COUNT) return app.game.bossAt(wave);
+  if (wave >= WAVE_COUNT) return app.game.bossesAt(wave)[0] ?? null;
   const i = wave - 1;
   // Na rozcestí se neví, kterou cestu hráč zvolí.
   if ('easy' in STAGES[i]) return null;

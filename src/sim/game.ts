@@ -1,5 +1,5 @@
 import {
-  ADVISORS, ADVISOR_KEYS, AFTER_WAVE, BOSSES, CARDS, CARD_KEYS, ENEMIES, GEO, HEAL_PERIOD, HIDE_HASTE, HIDE_KEEP, KING_SPAWN_PERIOD,
+  ADVISORS, ADVISOR_KEYS, AFTER_WAVE, BOSS_KEYS, CARDS, CARD_KEYS, ENEMIES, GEO, HEAL_PERIOD, HIDE_HASTE, HIDE_KEEP, KING_SPAWN_PERIOD,
   LEADERS, LOANS, RULES, SPIT_CREEP, STYLE_KEYS, TWIN_RAGE, UNITS, UNLOCKS, isUnit, modsFor,
 } from './data.ts';
 import type { AdvisorKey, BossKey, CardKey, EnemyKey, LeaderKey, Mods, Side, StyleKey, UnitKey, UnlockKey } from './data.ts';
@@ -402,16 +402,23 @@ export class Game {
     return this.endless ? WAVE_COUNT + BOSS_EVERY * Math.ceil((this.cleared + 1 - WAVE_COUNT) / BOSS_EVERY) : WAVE_COUNT;
   }
 
-  /** Který boss v té vlně přijde, nebo null. */
-  bossAt(wave: number): BossKey | null {
-    if (wave > WAVE_COUNT) return endlessBoss(this.seed, wave);
-    if (wave < WAVE_COUNT) return null;
+  /** Kteří bossové v té vlně přijdou. Většinou žádný. */
+  bossesAt(wave: number): BossKey[] {
+    if (wave < WAVE_COUNT) return [];
+    if (wave > WAVE_COUNT) {
+      const boss = endlessBoss(this.seed, wave);
+      return boss ? [boss] : [];
+    }
     const { left, right } = this.route[WAVE_COUNT - 1].wave;
-    return [...left, ...right].map(([k]) => k).find((k): k is BossKey => k in BOSSES) ?? 'kral';
+    const found = BOSS_KEYS.filter((b) => [...left, ...right].some(([k]) => k === b));
+    return found.length ? found : ['kral'];
   }
 
-  /** Nejbližší boss. */
-  get boss(): BossKey { return this.bossAt(this.bossWave)!; }
+  /** Bossové nejbližší bossové vlny. */
+  get bosses(): BossKey[] { return this.bossesAt(this.bossWave); }
+
+  /** Nejbližší boss, a když přijdou dva, první z nich. */
+  get boss(): BossKey { return this.bosses[0]; }
 
   /** Dvojče, které zůstalo samo. */
   enraged(e: Enemy): boolean {

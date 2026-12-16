@@ -78,7 +78,7 @@ test('odměny a bossové se po 10. vlně střídají pravidelně a nic nedojde',
     assert.equal(g.wave, w - 1);
     assert.equal(g.bossWave, WAVE_COUNT + 3 * Math.ceil((w - WAVE_COUNT) / 3));
     assert.ok(g.boss in BOSSES);
-    const boss = g.bossAt(w);
+    const boss = g.bossesAt(w)[0] ?? null;
     const list = [...g.nextWave!.left, ...g.nextWave!.right].map(([k]) => k);
     assert.equal(list.find((k) => k in BOSSES) ?? null, boss, `${w}. vlna`);
     assert.equal(!!boss, w === g.bossWave);

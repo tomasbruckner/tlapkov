@@ -53,7 +53,7 @@ function handle(events: GameEvent[]): void {
     }
     if (e.k === 'wave') {
       note(`wave ${e.n}`);
-      const boss = app.game.bossAt(e.n);
+      const [boss] = app.game.bossesAt(e.n);
       banner(boss ? BOSSES[boss].coming : tr('Vlna {0}', e.n));
     }
   }
