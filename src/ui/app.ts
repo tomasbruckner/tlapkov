@@ -1,0 +1,99 @@
+// Stav, o který se dělí všechny části obrazovky: hra, postup hráče a co je zrovna otevřené.
+import { parseProgress, townAt, unlockedKeys } from '../sim/progress.ts';
+import type { Progress } from '../sim/progress.ts';
+import { Game } from '../sim/game.ts';
+import type { Choice, Setup } from '../sim/game.ts';
+import { Audio } from './audio.ts';
+import { $ } from './dom.ts';
+import { entry } from './journal.ts';
+import { Scene } from './scene.ts';
+import { read, store } from './settings.ts';
+
+const SAVE = 'tlapkov.progress';
+const GAME = 'tlapkov.game';
+
+export const scene = new Scene($<HTMLCanvasElement>('stage'));
+export const audio = new Audio();
+
+const progress = parseProgress(read(SAVE));
+scene.town = townAt(progress.stars);
+const urlSeed = Number(new URLSearchParams(location.search).get('seed')) || undefined;
+
+export const app = {
+  progress,
+  /** Hvězdičky na začátku hry, podle nich se pozná, co přibylo. */
+  starsBefore: progress.stars,
+  /** Za kolik odražených vln už jsou hvězdičky připsané. */
+  credited: 0,
+  /** Deník rozehrané hry. */
+  log: [] as string[],
+  /** Chyba v průběhu hry, už se nic neposouvá ani neukládá. */
+  crashed: false,
+
+  /** Číslo z adresy platí jen pro první hru, „Nová hra“ má být opravdu nová. */
+  urlSeed,
+  game: newGame(progress, urlSeed),
+  /** Je rozehraná hra, ke které se dá z menu vrátit. */
+  started: false,
+  /** Rozehraná hra je z minula, hráč se v ní musí nejdřív rozkoukat. */
+  restored: false,
+  /** Hra běží (menu je zavřené). */
+  running: false,
+  paused: false,
+  /** Prohlíží si balíček nebo bosse. */
+  browsing: false,
+  ended: false,
+  /** Výběr, jehož okno je otevřené. */
+  shownChoice: null as Choice | null,
+
+  /** Vybraná karta. */
+  chosen: null as number | null,
+  /** Vybrané obránkyně. */
+  picked: new Set<number>(),
+  /** Kde je myš nad bojištěm. */
+  hover: null as number | null,
+};
+
+export function newGame(p: Progress, seed = Math.floor(Math.random() * 1e6) + 1, setup?: Setup): Game {
+  return new Game(seed, setup ?? { level: p.level, leader: p.leader, unlocked: unlockedKeys(p) });
+}
+
+export function save(p: Progress): void {
+  app.progress = p;
+  scene.town = townAt(p.stars);
+  store(SAVE, JSON.stringify(p));
+}
+
+/** Uloží rozehranou hru, aby se k ní šlo vrátit i po zavření prohlížeče. */
+export function saveGame(): void {
+  if (app.started) store(GAME, JSON.stringify({ starsBefore: app.starsBefore, credited: app.credited, log: app.log, state: app.game.save() }));
+}
+
+/** Načte rozehranou hru z minula. Vrátí false, když žádná není nebo nejde načíst. */
+export function loadGame(): boolean {
+  try {
+    const raw = JSON.parse(read(GAME) ?? 'null');
+    const old = raw && Game.load(raw.state);
+    if (!old) return false;
+    app.game = old;
+    app.credited = Number.isInteger(raw.credited) ? raw.credited : old.cleared;
+    app.starsBefore = Number.isInteger(raw.starsBefore) ? raw.starsBefore : app.progress.stars;
+    app.log = Array.isArray(raw.log) ? raw.log.map(String) : [];
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export const dropGame = (): void => store(GAME, null);
+export const hasSavedGame = (): boolean => read(GAME) !== null;
+
+/** Zapíše do deníku, co se stalo nebo co si hráč vybral. Klíče místo jmen, aby nezáležel jazyk. */
+export const note = (text: string) => { app.log.push(entry(app.game, text)); };
+
+export const live = () => app.running && !app.paused && !app.browsing && app.game.phase === 'play';
+
+export function cancel(): void {
+  app.chosen = null;
+  app.picked.clear();
+}
