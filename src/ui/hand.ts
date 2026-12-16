@@ -4,6 +4,7 @@ import { CARDS } from '../sim/data.ts';
 import type { TargetKind } from '../sim/data.ts';
 import type { Card, Target } from '../sim/game.ts';
 import { app, live, scene } from './app.ts';
+import { castCard, dealCards, slideCards, tossCard } from './card-fx.ts';
 import { $, el, put } from './dom.ts';
 import { cardFace } from './faces.ts';
 import { refuse, report, toast } from './feedback.ts';
@@ -16,28 +17,33 @@ function nowText(card: Card): string {
 }
 
 const handEls = new Map<number, HTMLButtonElement>();
+/** Naposledy zahraná karta a kam letí. Ostatní, které z ruky zmizí, se odkládají. */
+let cast: { id: number; to: { x: number; y: number } | null } | null = null;
 
 export function syncHand(): void {
   const box = $('hand');
   const ids = app.game.hand.map((c) => c.id);
-  for (const [id, e] of handEls) {
-    if (ids.includes(id)) continue;
-    e.remove();
+  const old = [...handEls].filter(([id]) => !ids.includes(id));
+  const fresh: HTMLElement[] = [];
+  // Měřit polohy stojí čas, proto jen když se ruka mění.
+  const places = new Map(old.length || ids.length > handEls.size ? [...handEls.values()].map((e) => [e, e.offsetLeft]) : []);
+  old.forEach(([id, e], i) => {
+    if (cast?.id === id) castCard(e, cast.to);
+    else tossCard(e, i);
     handEls.delete(id);
     if (app.chosen === id) app.chosen = null;
-  }
+  });
   app.game.hand.forEach((card, i) => {
     let e = handEls.get(card.id);
     if (!e) {
       e = cardFace(card.key, card.up, String(i + 1));
-      e.classList.add('new');
       if (card.loan) e.classList.add('loan');
       if (app.game.now(card)) e.append(el('span', 'now'));
-      e.style.animationDelay = `${i * 35}ms`;
       e.addEventListener('pointerdown', (ev) => startDrag(ev, card));
       // Klávesnice: Enter na kartě. Myš řeší startDrag.
       e.addEventListener('click', (ev) => { if (ev.detail === 0) useCard(card); });
       handEls.set(card.id, e);
+      fresh.push(e);
     }
     // Karta se mohla při dobrání hned vrátit, pořadí proto hlídáme u každé.
     if (box.children[i] !== e) box.insertBefore(e, box.children[i] ?? null);
@@ -51,6 +57,8 @@ export function syncHand(): void {
     e.classList.toggle('sel', app.chosen === card.id);
     e.title = no && app.game.phase === 'play' ? tr(no) : '';
   });
+  slideCards(places);
+  dealCards(fresh);
 }
 
 /** Zahraje kartu bez cíle, nebo ji vybere a čeká na cíl. */
@@ -66,6 +74,7 @@ export function useCard(card: Card): void {
   if (no) return refuse(no);
   if (CARDS[card.key].target === 'none') {
     app.chosen = null;
+    cast = { id: card.id, to: null };
     report(app.game.play(card.id));
   } else app.chosen = card.id;
 }
@@ -78,7 +87,9 @@ export function aimKind(): TargetKind | null {
 
 export function playAt(target: Target): void {
   if (app.chosen === null) return;
-  const no = app.game.play(app.chosen, target);
+  const id = app.chosen;
+  const no = app.game.play(id, target);
+  if (!no) cast = { id, to: scene.spot(target, app.game) };
   if (!no) app.chosen = null;
   report(no);
 }

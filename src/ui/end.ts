@@ -3,6 +3,7 @@ import { plural, tr } from '../i18n.ts';
 import { BOSSES, DECORS, LEVELS, UNLOCKS } from '../sim/data.ts';
 import { finishGame, openLevels, townAt } from '../sim/progress.ts';
 import { app, audio, dropGame, save } from './app.ts';
+import { celebrate } from './celebrate.ts';
 import { button, clock, el } from './dom.ts';
 import { advisorFace, cardFace, leaderFace } from './faces.ts';
 import { addGame, describe } from './journal.ts';
@@ -37,7 +38,7 @@ export function showEnd(): void {
     d.append(el('b', '', n), label);
     sums.append(d);
   }
-  showPanel(
+  const panel = showPanel(
     el('h1', '', won ? tr('Tlapkov je zachráněný!') : tr('Radnice padla')),
     el('p', '', won
       ? BOSSES[app.game.boss].beaten
@@ -65,4 +66,5 @@ export function showEnd(): void {
     button(tr('Stejná hra znovu'), 'btn', () => restart(app.game.seed, app.game.setup)),
     esc(button(tr('Do menu'), 'btn', () => { audio.click(); showMenu(); })),
   );
+  celebrate(panel, won);
 }

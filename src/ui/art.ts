@@ -495,7 +495,6 @@ export interface SlimePose {
   riders?: number;
 }
 
-/** Dívá se doleva (k městu na pravé straně); pro levou stranu se zrcadlí. */
 /** Loužička po rozpláclém slizu. Na konci se scvrkne, aby bylo vidět, že přestává platit. */
 export function drawPuddle(c: Ctx, key: EnemyKey, r: number, left: number, t: number): void {
   const [light, mid, dark] = SLIME[key];
@@ -533,6 +532,10 @@ export function drawStuck(c: Ctx, key: EnemyKey, r: number): void {
   c.restore();
 }
 
+/**
+ * Dívá se doleva (k městu na pravé straně); pro levou stranu se zrcadlí.
+ * Pohyby malých slizů se musí opakovat po stejné době jako vlnění, jinak by předkreslené snímky ve sprites.ts cukaly.
+ */
 export function drawSlime(c: Ctx, key: EnemyKey, pose: SlimePose): void {
   const r = ENEMIES[key].radius;
   const [light, mid, dark] = SLIME[key];
@@ -554,9 +557,9 @@ export function drawSlime(c: Ctx, key: EnemyKey, pose: SlimePose): void {
     const spots = [[0.5, 1.02], [-0.42, 1.08], [0.82, 0.62], [0.06, 1.2]];
     spots.slice(0, pose.riders ?? ENEMIES.chuva.riders).forEach(([x, y], i) => {
       c.save();
-      c.translate(w * x, -h * y + r * 0.3 - Math.abs(Math.sin(pose.t * 5 + i * 1.3)) * r * 0.1);
+      c.translate(w * x, -h * y + r * 0.3 - Math.abs(Math.sin(pose.t * 6 + i * 1.3)) * r * 0.1);
       c.scale(r * 0.026, r * 0.026);
-      drawSlime(c, 'maly', { t: pose.t * 1.3 + i, moving: false });
+      drawSlime(c, 'maly', { t: pose.t + i, moving: false });
       c.restore();
     });
   }
@@ -587,7 +590,7 @@ export function drawSlime(c: Ctx, key: EnemyKey, pose: SlimePose): void {
   }
   if (key === 'kysely' || key === 'kralovna') {
     for (let i = 0; i < 4; i++) {
-      const p = (pose.t * 0.6 + i * 0.27) % 1;
+      const p = (pose.t * (key === 'kysely' ? 3 / Math.PI : 0.6) + i * 0.27) % 1;
       c.globalAlpha = 1 - p;
       shape(c, '#fdfcc8', ellipse(c, Math.sin(i * 2.4) * w * 0.6, -h * (0.5 + p * 0.85), r * 0.1 + i * 0.5), 1);
     }
@@ -653,7 +656,7 @@ export function drawSlime(c: Ctx, key: EnemyKey, pose: SlimePose): void {
   const mx = -w * 0.2;
   if (key === 'hltoun' && !pose.prey) {
     // Pusa přes celé břicho.
-    const o = r * (0.34 + Math.max(0, Math.sin(pose.t * 4)) * 0.1 + swing * 0.24);
+    const o = r * (0.34 + Math.max(0, Math.sin(pose.t * 6)) * 0.1 + swing * 0.24);
     const my = ey + r * 0.3;
     shape(c, '#7a2346', () => {
       c.moveTo(-w * 0.86, my);
@@ -1159,7 +1162,7 @@ export function drawWall(c: Ctx, health: number, outer: boolean): void {
 
 // ---------- Drobnosti ----------
 
-function star(c: Ctx, x: number, y: number, r: number): void {
+export function star(c: Ctx, x: number, y: number, r: number): void {
   c.beginPath();
   for (let i = 0; i < 10; i++) {
     const a = -Math.PI / 2 + (i * Math.PI) / 5;
@@ -1169,7 +1172,7 @@ function star(c: Ctx, x: number, y: number, r: number): void {
   c.closePath();
 }
 
-function heart(c: Ctx, x: number, y: number, r: number): void {
+export function heart(c: Ctx, x: number, y: number, r: number): void {
   c.moveTo(x, y + r);
   c.bezierCurveTo(x - r * 1.7, y - r * 0.2, x - r * 0.7, y - r * 1.4, x, y - r * 0.4);
   c.bezierCurveTo(x + r * 0.7, y - r * 1.4, x + r * 1.7, y - r * 0.2, x, y + r);

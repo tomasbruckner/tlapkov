@@ -6,6 +6,7 @@ import { EVENTS, REWARDS } from '../sim/encounters.ts';
 import type { Card, Choice, Path } from '../sim/game.ts';
 import { app, audio, cancel, note, saveGame } from './app.ts';
 import { drawEvent } from './art.ts';
+import { dropCard, keepCard, upgradeCard } from './card-fx.ts';
 import { button, canvas, el } from './dom.ts';
 import { advisorFace, cardFace, styleTag } from './faces.ts';
 import { report } from './feedback.ts';
@@ -22,7 +23,10 @@ export function showChoice(c: Choice): void {
         ? tr('Za těžší cestu jsou karty v nabídce rovnou vylepšené.')
         : tr('Vyber si kartu do balíčku. Menší balíček točí nejlepší karty častěji.')),
       ...styleNote(),
-      row(...c.options.map((k, i) => pickable(cardFace(k, c.up, String(i + 1)), done(() => { note(`card ${k} < ${c.options}`); app.game.pickCard(i); })))),
+      row(...c.options.map((k, i) => {
+        const face = cardFace(k, c.up, String(i + 1));
+        return pickable(face, done(() => { note(`card ${k} < ${c.options}`); app.game.pickCard(i); keepCard(face); }));
+      })),
       esc(button(tr('Nechci žádnou'), 'btn', done(() => { note(`card - < ${c.options}`); app.game.pickCard(null); }))),
     );
   } else if (c.kind === 'path') {
@@ -71,7 +75,9 @@ export function showChoice(c: Choice): void {
       row(...c.options.map((o, i) => {
         const b = pickable(cardFace(o.key, false, String(i + 1)), () => {
           note(`buy ${o.key} < ${c.options.map((x) => x.key)}`);
-          report(app.game.buy(i));
+          const no = app.game.buy(i);
+          if (!no) keepCard(b);
+          report(no);
           saveGame();
           showChoice(c);
         });
@@ -122,12 +128,14 @@ function guard(side: Side): string {
 
 function showImprove(wave: number): void {
   let sel: Card | null = null;
+  let face: HTMLElement | null = null;
   const info = el('p', '', tr('Vyber kartu.'));
-  const up = button(tr('Vylepšit'), 'btn main', () => { if (sel) { audio.click(); note(`up ${sel.key}`); app.game.improve(sel.id, 'up'); } });
-  const rm = button(tr('Odstranit'), 'btn', () => { if (sel) { audio.click(); note(`remove ${sel.key}`); app.game.improve(sel.id, 'remove'); } });
+  const up = button(tr('Vylepšit'), 'btn main', () => { if (sel) { audio.click(); note(`up ${sel.key}`); app.game.improve(sel.id, 'up'); upgradeCard(face!, cardFace(sel.key, true)); } });
+  const rm = button(tr('Odstranit'), 'btn', () => { if (sel) { audio.click(); note(`remove ${sel.key}`); app.game.improve(sel.id, 'remove'); dropCard(face!); } });
   up.disabled = rm.disabled = true;
   const grid = cardGrid((card, e) => {
     sel = card;
+    face = e;
     grid.querySelector('.sel')?.classList.remove('sel');
     e.classList.add('sel');
     up.disabled = card.up;

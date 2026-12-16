@@ -202,8 +202,6 @@ b { font-weight: 800; }
 #hand .card.sel .face { border-color: #fff; box-shadow: 0 0 0 3px var(--gold); }
 #hand .card.off .face { filter: grayscale(.75) brightness(.78); }
 #hand .card.off .cost { background: #cfc0c6; }
-#hand .card.new { animation: deal .28s ease-out backwards; }
-@keyframes deal { from { transform: translateY(150px) rotate(6deg); } }
 
 #toast {
   position: fixed; left: 50%; bottom: calc(var(--card-h) + 46px); transform: translateX(-50%);
@@ -507,6 +505,5 @@ b { font-weight: 800; }
   .tools button { font-size: 14px; padding: 0 9px; height: 42px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .card, #hand .card.new, #banner.show { animation-duration: .01s; transition: none; }
-  #banner.show { animation-duration: 1.9s; }
+  .card, .pick, .person, .path, .option { transition: none; }
 }
