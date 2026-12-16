@@ -1,18 +1,19 @@
 // Obrázky karet a postav, společné pro hru i přehledy v menu.
 import { tr } from '../i18n.ts';
-import { ADVISORS, CARDS, LEADERS, STYLES, cardText } from '../sim/data.ts';
-import type { AdvisorKey, CardKey, LeaderKey, StyleKey } from '../sim/data.ts';
-import { ADVISOR_LOOKS, LEADER_LOOKS, drawCardArt, drawCat } from './art.ts';
+import { TRAININGS, formName, formText } from '../sim/branches.ts';
+import { ADVISORS, CARDS, LEADERS, STYLES } from '../sim/data.ts';
+import type { AdvisorKey, CardKey, LeaderKey, StyleKey, TrainingKey } from '../sim/data.ts';
+import { ADVISOR_LOOKS, LEADER_LOOKS, drawCardArt, drawCat, unitLook } from './art.ts';
 import type { Look } from './art.ts';
 import { button, canvas, el } from './dom.ts';
 
-export function cardFace(key: CardKey, up: boolean, hint = ''): HTMLButtonElement {
+export function cardFace(key: CardKey, up: boolean, hint = '', alt = false): HTMLButtonElement {
   const def = CARDS[key];
-  const b = button('', `card ${def.type}${up ? ' up' : ''}`, () => undefined);
+  const b = button('', `card ${def.type}${up ? ' up' : ''}${alt ? ' alt' : ''}`, () => undefined);
   const face = el('span', 'face');
   const [art, c] = canvas(131, 80);
-  drawCardArt(c, key, 131, 80, up);
-  face.append(art, el('span', 'name', def.name + (up ? ' +' : '')), el('span', 'text', cardText(key, up)));
+  drawCardArt(c, key, 131, 80, up, alt);
+  face.append(art, el('span', 'name', formName(key, up, alt)), el('span', 'text', formText(key, up, alt)));
   b.append(face, el('span', 'cost', String(def.cost)));
   if (def.style) b.append(styleTag(def.style));
   if (hint) b.append(el('span', 'key', hint));
@@ -48,3 +49,10 @@ export function advisorFace(a: AdvisorKey): HTMLButtonElement {
 
 export const leaderFace = (l: LeaderKey): HTMLButtonElement =>
   personFace(LEADER_LOOKS[l], LEADERS[l].name, `${LEADERS[l].skill}: ${LEADERS[l].text}`);
+
+/** Komu výcvik přidá druhou větev. */
+export const trainingText = (t: TrainingKey): string =>
+  tr('Druhá větev vylepšení: {0}', TRAININGS[t].units.map((u) => CARDS[u].name).join(', '));
+
+export const trainingFace = (t: TrainingKey): HTMLButtonElement =>
+  personFace(unitLook(TRAININGS[t].units[0], true), TRAININGS[t].name, trainingText(t));

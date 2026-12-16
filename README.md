@@ -47,6 +47,7 @@ V prohlížeči se ukládá postup (`tlapkov.progress`), rozehraná hra (`tlapko
 | Kde | Co |
 |---|---|
 | `src/sim/data.ts` | Čísla: pravidla, karty, styly, rádkyně, slizy, odemykání a stupně obtížnosti |
+| `src/sim/branches.ts` | Druhá větev vylepšení obránkyň a výcviky, které ji odemykají |
 | `src/sim/encounters.ts` | Vlny, cesty na výběr, jejich odměny a události |
 | `src/sim/game.ts` | Pravidla hry, bez obrazu. Umí se uložit a načíst |
 | `src/sim/progress.ts` | Postup mezi hrami: hvězdičky, rekordy, načtení uloženého stavu |
