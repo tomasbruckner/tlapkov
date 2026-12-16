@@ -1,6 +1,6 @@
 # Tlapkov – návrh hry
 
-*Verze 5, 16. 12. 2026: přibyly styly balíčku, hlavní menu, uložení rozehrané hry, zrychlení času a angličtina. Čísla odpovídají hotovému prototypu.*
+*Stav k verzi hry 0.5.0, 16. 12. 2026. Čísla odpovídají hotovému prototypu. Co přibylo kdy, je ve hře pod „Co je nového“.*
 
 Karetní obrana města v reálném čase. Kočko-holky staví městečko Tlapkov a brání ho z obou stran před vlnami slizových příšerek. Předlohou je Ratropolis. První verze se drží jeho základu a vlastní nápady přijdou, až bude základ bavit.
 
@@ -234,8 +234,10 @@ Výhra na nejvyšším otevřeném stupni odemkne další. Ztížení se sčíta
 
 - **Pokračovat:** rozehraná hra se ukládá průběžně. Když zavřeš prohlížeč, příště navážeš přesně tam, kde jsi skončil, a hra na tebe počká pozastavená. Po výhře, prohře nebo začátku nové hry se uložená hra smaže.
 - **Nová hra:** hvězdičky, co se odemkne příště, rekordy a volba stupně a vůdkyně.
+- **Odehrané hry:** výsledek, vlna, styl a délka posledních 50 her.
 - **Kdo je kdo:** obránkyně, slizy, karty, vůdkyně a rádkyně i s čísly, včetně těch zamčených.
-- **Nastavení:** čeština nebo angličtina, hlasitost, rychlost, chování při přepnutí jinam a smazání postupu.
+- **Nastavení:** čeština nebo angličtina, hlasitost, rychlost, chování při přepnutí jinam, hlášení chyby a smazání postupu.
+- **Co je nového:** číslo verze a seznam změn. Po aktualizaci se odkaz zvýrazní.
 
 Všechno se ukládá v prohlížeči, takže je v každém prohlížeči a na každé adrese zvlášť a smazáním dat webu zmizí. Safari maže data webů, které jsi týden neotevřel.
 
@@ -254,6 +256,7 @@ Všechno se ukládá v prohlížeči, takže je v každém prohlížeči a na ka
 - Náhoda vychází z čísla hry, takže každou hru lze se stejným nastavením přesně zopakovat při hledání chyby.
 - Cesty a události mají vlastní náhodu. Stejné číslo hry má stejné cesty, ať hráč dobírá karty jakkoli.
 - Čas hry nezávisí na kreslení. Hra proto běží stejně rychle, i když prohlížeč schovanou záložku přestane kreslit.
+- Když hra narazí na chybu, zastaví se, řekne to a nabídne hlášení ke zkopírování. Nic neodesílá sama.
 - Texty jsou v kódu česky a překládají se přes slovník. Že v něm nic nechybí, hlídá test.
 - Karty, slizy, vlny a události jsou v datových souborech. Vyvážení se mění bez zásahu do kódu.
 

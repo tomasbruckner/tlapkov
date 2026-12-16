@@ -1,0 +1,29 @@
+// Co je nového, od nejnovější verze. První záznam musí odpovídat verzi v package.json, hlídá to test.
+import { tr } from './i18n.ts';
+
+export interface Release { version: string; date: string; items: string[] }
+
+export const CHANGELOG: Release[] = [
+  {
+    version: '0.5.0', date: '2026-12-16',
+    items: [
+      tr('V menu je číslo verze a seznam novinek.'),
+      tr('Odehrané hry: výsledek, vlna, styl a délka posledních 50 her.'),
+      tr('Když se něco pokazí, hra to řekne a nabídne hlášení, které můžeš zkopírovat a poslat.'),
+    ],
+  },
+  {
+    version: '0.4.0', date: '2026-12-16',
+    items: [
+      tr('Čtyři styly balíčku, 9 nových karet a 4 nové rádkyně.'),
+      tr('Hlavní menu, nastavení a přehled Kdo je kdo.'),
+      tr('Rozehraná hra se ukládá a jde v ní pokračovat.'),
+      tr('Zrychlení času na 2× a 3×.'),
+      tr('Hra běží dál, i když přepneš na jiné okno.'),
+      tr('Angličtina.'),
+    ],
+  },
+  { version: '0.3.0', date: '2026-12-16', items: [tr('Volba cesty mezi vlnami a 9 událostí.')] },
+  { version: '0.2.0', date: '2026-12-16', items: [tr('Hvězdičky, odemykání karet, 5 stupňů obtížnosti a Generálka Líza.')] },
+  { version: '0.1.0', date: '2026-12-16', items: [tr('První hratelná verze.')] },
+];

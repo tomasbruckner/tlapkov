@@ -15,7 +15,7 @@ npm run dev
 
 Hra pak běží na http://localhost:5273. Konkrétní hru spustíš přes `?seed=7` v adrese.
 
-V prohlížeči se ukládá postup (`tlapkov.progress`), rozehraná hra (`tlapkov.game`), nastavení (`tlapkov.settings`) a jazyk (`tlapkov.lang`). Každá adresa má vlastní úložiště, postup z localhostu tedy na webu neuvidíš.
+V prohlížeči se ukládá postup (`tlapkov.progress`), rozehraná hra (`tlapkov.game`), nastavení (`tlapkov.settings`), jazyk (`tlapkov.lang`), odehrané hry (`tlapkov.history`), chyby (`tlapkov.errors`) a naposledy přečtené novinky (`tlapkov.seen`). Každá adresa má vlastní úložiště, postup z localhostu tedy na webu neuvidíš.
 
 ## Ovládání
 
@@ -53,7 +53,29 @@ V prohlížeči se ukládá postup (`tlapkov.progress`), rozehraná hra (`tlapko
 | `src/ui/main.ts` | Ovládání, ukazatele, menu a okna |
 | `src/ui/glossary.ts` | Přehled „Kdo je kdo“ |
 | `src/ui/settings.ts` | Nastavení hráče |
+| `src/ui/journal.ts`, `src/ui/about.ts` | Deník her a chyb, okna s novinkami, hrami a hlášením |
+| `src/changelog.ts` | Novinky ukázané ve hře |
 | `src/i18n.ts`, `src/i18n/` | Jazyky a slovníky |
+
+### Vydání nové verze
+
+1. Zvyš číslo: `npm version minor --no-git-tag-version` pro nový obsah, `patch` pro opravy.
+2. Přidej záznam na začátek `src/changelog.ts` a jeho překlad. Že sedí s `package.json`, hlídá test.
+3. Commitni a označ: `git tag v0.5.0`. Nahrání do `main` novou verzi samo nasadí na web.
+
+Vedle čísla verze je v hlášení i zkratka commitu, takže jde poznat přesné sestavení.
+
+### Hlášení a deník hry
+
+*Nastavení → Nahlásit chybu* připraví text s verzí, prohlížečem, posledními chybami, 5 posledními hrami a stavem rozehrané hry. Nikam se neodesílá, hráč ho zkopíruje sám.
+
+Každá hra má `log`, kde jsou časy vln a všechny volby i s tím, z čeho se vybíralo. Hodí se i pro vyvážení:
+
+```text
+2:16 cleared 2 hall 100 gold 47 units 8
+2:16 card svacinka < svacinka,kasicka,vez
+2:16 path easy Zelené kleště
+```
 
 ### Texty a překlady
 
