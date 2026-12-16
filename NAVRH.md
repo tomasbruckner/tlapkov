@@ -244,6 +244,10 @@ Odemknout všechno trvá **kolem 25 her**. Potom hvězdičky zdobí město, tak�
 
 **Architektka Róza** začíná s 3× Brigádou, 2× Drápalkou, Lučištnicí, Opravou hradby a Domkem. Její *Stavební den* jednou za 60 s opraví všechny hradby o 20 životů a za každou budovu dá 6 rybek.
 
+### Karty v nabídkách
+
+Čím víc je odemčených karet, tím vzácněji chodí každá z nich. Odemčenou kartu proto jde před novou hrou vypnout a znovu zapnout. Základní karty vypnout nejde. S vypnutými všemi odemčenými kartami je nabídka karet stejná jako na začátku, takže odemykání nemůže hru ztížit.
+
 ### Výzdoba města
 
 Nemá vliv na hru, jen je v ní vidět: **lampiony** (300 hvězdiček), **květinové záhony** (340), **kašna** (380), **zlatá socha** (420) a **horkovzdušný balon** (465). Pak za každých dalších 50 hvězdiček přibude **zlatá tlapka** na praporu radnice, a to bez konce.
