@@ -1,6 +1,6 @@
 # Tlapkov – návrh hry
 
-*Stav k verzi hry 0.7.0, 16. 12. 2026. Čísla odpovídají hotovému prototypu. Co přibylo kdy, je ve hře pod „Co je nového“.*
+*Stav k verzi hry 0.8.0, 16. 12. 2026. Čísla odpovídají hotovému prototypu. Co přibylo kdy, je ve hře pod „Co je nového“.*
 
 Karetní obrana města v reálném čase. Kočko-holky staví městečko Tlapkov a brání ho z obou stran před vlnami slizových příšerek. Předlohou je Ratropolis. První verze se drží jeho základu a vlastní nápady přijdou, až bude základ bavit.
 
@@ -232,7 +232,7 @@ Obyvatelky jsou nejcennější odměna, protože každá znamená další obrán
 
 Hra odemyká **nové možnosti, ne trvalé bonusy**. Kdo vyhraje, zlepšil se, hra mu sama od sebe nezlehkla.
 
-Odemknout všechno trvá **kolem 25 her**. Potom hvězdičky zdobí město, takže mají smysl pořád.
+Odemknout všechno trvá **20 až 25 her**. Potom hvězdičky zdobí město, takže mají smysl pořád.
 
 ### Hvězdičky
 
@@ -328,41 +328,45 @@ Všech pět kroků je v prototypu hotových. Jak ho spustit, je v [README.md](RE
 
 ## 9. Vyvážení a rizika
 
-Obtížnost měří automatický hráč přímo na pravidlech hry, 400 her pro každý typ (`npm run balance`):
+Obtížnost měří automatický hráč přímo na pravidlech hry. Čísla jsou z 1000 her pro každý řádek, menší měření spustí `npm run balance`:
 
 | Hráč | Výhry |
 |---|---|
 | Nic nedělá | 0 % (prohraje v 1. vlně) |
 | Hraje jen startovní balíček | 0 % (většinou skončí v 8. vlně) |
-| Bere a kupuje nové karty, volí klidnější cesty | 32 % |
-| K tomu Starostka, vylepšování a cesty podle síly obrany | 64 % |
-| Totéž, ale pomaleji (karta za 4 s) | 56 % |
+| Bere a kupuje nové karty, volí klidnější cesty | 51 % |
+| K tomu Starostka, vylepšování a cesty podle síly obrany | 81 % |
+| Totéž, ale pomaleji (karta za 4 s) | 72 % |
 
-Volba cesty má vliv. Tentýž hráč vyhraje 57 % her, když volí vždy klidnější cestu, 65 % s vždy těžší a 64 %, když se rozhoduje podle síly obrany. Riskovat se tedy vyplácí, ale i s klidnějšími cestami se dá vyhrát.
+Proti verzi 0.7.0 jsou čísla vyšší hlavně proto, že bot od té doby líp vybírá karty. Nové slizy s ním obtížnost skoro nezměnily: na 1. stupni vyhrává 81 % místo 80 %, na 5. stupni 60 % místo 58 %.
 
-Se vším odemčeným je trochu napřed Pevnost, ostatní styly jsou vyrovnané. Takhle často vyhraje hráč, který dává jednomu stylu přednost:
+Volba cesty má vliv. Tentýž hráč vyhraje 75 % her, když volí vždy klidnější cestu, 72 % s vždy těžší a 81 %, když se rozhoduje podle síly obrany. Vyplácí se tedy riskovat jen tehdy, když na to obrana stačí.
 
-| Styl | Bez odemčených věcí | Se všemi |
-|---|---|---|
-| Pevnost | 64 % | 71 % |
-| Smečka | 66 % | 61 % |
-| Kouzla | 65 % | 62 % |
-| Poklad | 62 % | 65 % |
+Styly jsou vyrovnané, trochu napřed jsou Kouzla. Takhle často vyhraje hráč, který dává jednomu stylu přednost:
 
-Hráč, který využívá všechno, dopadne na vyšších stupních takhle (bez odemčených věcí / se všemi):
+| Styl | Bez odemčených věcí | Se 4 kartami | Se všemi |
+|---|---|---|---|
+| Pevnost | 79 % | 79 % | 75 % |
+| Smečka | 79 % | 79 % | 74 % |
+| Kouzla | 83 % | 82 % | 78 % |
+| Poklad | 79 % | 80 % | 76 % |
+
+„Se 4 kartami“ znamená, že si hráč v „Kartách v nabídkách“ nechal zapnuté 4 nejužitečnější odemčené karty a ostatní vypnul. Rádkyně má odemčené všechny.
+
+Hráč, který využívá všechno, dopadne na vyšších stupních takhle (bez odemčených věcí / se 4 kartami / se všemi):
 
 | Vůdkyně | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|
-| Starostka Micka | 66 / 65 % | 65 / 65 % | 54 / 53 % | 52 / 47 % | 44 / 37 % |
-| Generálka Líza | 67 / 58 % | 64 / 61 % | 60 / 51 % | 51 / 46 % | 43 / 35 % |
-| Architektka Róza | 68 / 59 % | 70 / 64 % | 60 / 55 % | 56 / 48 % | 45 / 37 % |
+| Starostka Micka | 81 / 81 / 75 % | 79 / 80 / 75 % | 73 / 70 / 69 % | 67 / 65 / 63 % | 60 / 59 / 53 % |
+| Generálka Líza | 76 / 77 / 74 % | 77 / 77 / 73 % | 69 / 69 / 66 % | 63 / 63 / 61 % | 56 / 56 / 54 % |
+| Architektka Róza | 80 / 80 / 76 % | 81 / 79 / 76 % | 73 / 72 / 68 % | 71 / 68 / 64 % | 64 / 62 / 56 % |
 
-S odemčenými věcmi vyhrává bot většinou o něco méně, protože se mu v nabídce ředí karty, se kterými umí nejlíp. Za hru nasbírá v průměru necelých 11 hvězdiček, se samotným startovním balíčkem 5. Všechno odemkne za 25 her, pomalejší hráč za 28 a hráč, který jen bere nové karty, za 40.
+Se vším odemčeným vyhrává bot o něco méně, protože se mu v nabídce ředí karty, se kterými umí nejlíp. Když si jich nechá jen pár, rozdíl skoro zmizí. Za hru nasbírá v průměru 13 hvězdiček, se samotným startovním balíčkem 5. Všechno odemkne asi za 20 her, pomalejší hráč za 22 a hráč, který jen bere nové karty, za 24.
 
 Bot nepřesouvá obránkyně, nevolá vlny dřív a neodstraňuje karty. Nepozná ani, jestli je hra zábavná, to ukáže až hraní.
 
-- **Náhlá prohra:** pád hradby už neznamená jistý konec, po něm se povedla asi pětina výher, se stylem Pevnost dokonce víc než polovina. Kdyby přesto působil nefér, pomůže poslední záchrana, třeba zvon, který jednou za hru slizy odhodí.
-- **Prohry jsou rozprostřené:** kromě finále bot nejčastěji prohrává v 8. a 5. vlně.
+- **Náhlá prohra:** pád hradby už neznamená jistý konec, po něm se povedla asi polovina výher. Počítá se i pád předsunuté hradby. Kdyby přesto působil nefér, pomůže poslední záchrana, třeba zvon, který jednou za hru slizy odhodí.
+- **Prohry jsou rozprostřené:** kromě finále bot nejčastěji prohrává v 8. a 9. vlně.
 - **Stres z reálného času:** některým hráčům vadí i v Ratropolis. Kdyby pauza nestačila, přidáme k rychlostem i poloviční.
 
 ## 10. Nápady na později

@@ -52,6 +52,7 @@ V prohlížeči se ukládá postup (`tlapkov.progress`), rozehraná hra (`tlapko
 | `src/ui/scene.ts` | Bojiště a efekty |
 | `src/ui/main.ts` | Ovládání, ukazatele, menu a okna |
 | `src/ui/glossary.ts` | Přehled „Kdo je kdo“ |
+| `src/ui/pool.ts` | Vypínání odemčených karet před hrou |
 | `src/ui/settings.ts` | Nastavení hráče a zápis do prohlížeče |
 | `src/ui/backup.ts`, `src/ui/backup-ui.ts` | Záloha postupu: obsah a ověření, okna pro uložení a nahrání |
 | `src/ui/journal.ts`, `src/ui/about.ts` | Deník her a chyb, okna s novinkami, hrami a hlášením |

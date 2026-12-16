@@ -448,6 +448,10 @@ export const EN: Dict = {
     // ---------- Novinky, odehrané hry, hlášení ----------
     'Verze {0}': 'Version {0}',
     'Co je nového': 'What’s new',
+    'Od 5. vlny potkáš Hltouna, Slizí chůvu a Šamanku. Na každý sliz platí něco jiného, poradí ti to předpověď vlny.': 'From wave 5 you will meet the Gulper, the Slime Nanny and the Shaman. Each one needs a different answer, and the wave forecast tells you which.',
+    'Ve 4. a 7. vlně se střídá Velký sliz se Slizem v hrnci.': 'Waves 4 and 7 now bring either the Big Slime or the Slime in a Pot.',
+    'Odemčené karty, které nechceš potkávat, můžeš před hrou vypnout.': 'Before a game you can switch off unlocked cards you do not want to meet.',
+    'Postup si můžeš zálohovat a přenést na jiné zařízení. Najdeš to v nastavení.': 'You can back up your progress and move it to another device. Find it in settings.',
     'Delší postup: po Generálce Líze odemkneš ještě 5 karet, 2 rádkyně a Architektku Rózu.': 'Longer progress: after General Liza you can unlock 5 more cards, 2 advisors and Architect Rosa.',
     'Když máš odemčené všechno, zdobí další hvězdičky město.': 'Once everything is unlocked, further stars decorate the town.',
     'Na vyšších stupních obtížnosti je za výhru víc hvězdiček.': 'Winning on higher difficulty levels gives more stars.',
