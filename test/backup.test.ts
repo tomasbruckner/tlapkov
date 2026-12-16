@@ -54,6 +54,14 @@ test('zapíše se přesně to, co pak hra z prohlížeče přečte', () => {
   assert.deepEqual(JSON.parse(JSON.stringify(Game.load(state)!.save())), state);
 });
 
+test('postup projde zálohou celý, i pole, která přibudou později', () => {
+  const progress = { ...full.progress, off: ['domek'] };
+  const sent = JSON.parse(packBackup({ ...full, progress })).progress;
+  assert.deepEqual(sent, progress);
+  // Co z postupu platí, rozhoduje jen parseProgress.
+  assert.deepEqual(opened(changed({ progress: sent })).progress, parseProgress(JSON.stringify(progress)));
+});
+
 test('záloha bez rozehrané hry smaže i tu dosavadní', () => {
   for (const none of [null, undefined]) {
     const b = opened(changed({ game: none }));

@@ -7,8 +7,12 @@ import type { Progress } from '../sim/progress.ts';
 import { VERSION } from '../version.ts';
 import { GAMES, GAMES_MAX, parseGames } from './journal.ts';
 import type { Played } from './journal.ts';
-import { GAME, SAVE, SETTINGS, parseSettings } from './settings.ts';
+import { SETTINGS, parseSettings } from './settings.ts';
 import type { Settings } from './settings.ts';
+
+// Pod stejnými klíči ukládá main.ts.
+const SAVE = 'tlapkov.progress';
+const GAME = 'tlapkov.game';
 
 /** Zvýší se, když by starší hra novou zálohu přečetla špatně. */
 const FORMAT = 1;

@@ -11,9 +11,6 @@ export interface Settings {
   autoPause: boolean;
 }
 
-// Pod čím je co v prohlížeči uložené.
-export const SAVE = 'tlapkov.progress';
-export const GAME = 'tlapkov.game';
 export const SETTINGS = 'tlapkov.settings';
 
 /** Uloží text. V anonymním okně nebo s plným úložištěm se jen nic neuloží. */
