@@ -270,10 +270,12 @@ Výhra na nejvyšším otevřeném stupni odemkne další. Ztížení se sčíta
 - **Nová hra:** hvězdičky, 6 nejbližších odměn, rekordy a volba stupně a vůdkyně.
 - **Odehrané hry:** výsledek, vlna, styl a délka posledních 50 her.
 - **Kdo je kdo:** obránkyně, slizy, karty, vůdkyně a rádkyně i s čísly, včetně těch zamčených.
-- **Nastavení:** čeština nebo angličtina, hlasitost, rychlost, chování při přepnutí jinam, hlášení chyby a smazání postupu.
+- **Nastavení:** čeština nebo angličtina, hlasitost, rychlost, chování při přepnutí jinam, hlášení chyby, záloha a smazání postupu.
 - **Co je nového:** číslo verze a seznam změn. Po aktualizaci se odkaz zvýrazní.
 
-Všechno se ukládá v prohlížeči, takže je v každém prohlížeči a na každé adrese zvlášť a smazáním dat webu zmizí. Safari maže data webů, které jsi týden neotevřel.
+Všechno se ukládá v prohlížeči, takže je v každém prohlížeči a na každé adrese zvlášť a smazáním dat webu zmizí. Safari maže data webů, které jsi týden neotevřel. Hra proto po dohrané hře požádá prohlížeč, ať její data nechá být. Ne každý vyhoví.
+
+**Záloha postupu** je soubor nebo text ke zkopírování. Jsou v ní hvězdičky, rekordy, odehrané hry, nastavení, jazyk i rozehraná hra, hlášení chyb ne. Nahrává se v nastavení. Hra nejdřív zálohu celou ověří, ukáže, co je teď ve hře a co v záloze, a přepíše postup až po potvrzení. Poškozenou nebo cizí zálohu odmítne a nic nezmění. Když nejde načíst jen rozehraná hra, nahraje zbytek a řekne to.
 
 ## 7. Rozsah prototypu
 

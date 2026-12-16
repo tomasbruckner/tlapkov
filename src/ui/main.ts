@@ -17,13 +17,14 @@ import type { Progress } from '../sim/progress.ts';
 import { gamesTable, hasNews, newsList, newsRead, reportBox, versionText } from './about.ts';
 import { ADVISOR_LOOKS, LEADER_LOOKS, UNIT_LOOKS, drawCardArt, drawCat, drawEvent, drawSlime, fish } from './art.ts';
 import { Audio } from './audio.ts';
+import { backupButtons, restoredNote } from './backup-ui.ts';
 import { $, button, canvas, choice, clock, el, put } from './dom.ts';
 import { advisorFace, cardFace, leaderFace, portrait, styleTag } from './faces.ts';
 import { glossary } from './glossary.ts';
 import { cardPool } from './pool.ts';
 import { addFault, addGame, describe, entry, games, wipeJournal } from './journal.ts';
 import { Scene, slimeIcon } from './scene.ts';
-import { SPEEDS, change, read, settings, store } from './settings.ts';
+import { SPEEDS, change, keepStorage, read, settings, store } from './settings.ts';
 import { steadyTicker } from './ticker.ts';
 
 store(LANG_KEY, lang); // ať se jazyk nezmění, až přibude uložený postup
@@ -73,9 +74,11 @@ function save(p: Progress): void {
   store(SAVE, JSON.stringify(p));
 }
 
+const savedGame = () => ({ starsBefore, credited, log, state: game.save() });
+
 /** Uloží rozehranou hru, aby se k ní šlo vrátit i po zavření prohlížeče. */
 function saveGame(): void {
-  if (started) store(GAME, JSON.stringify({ starsBefore, credited, log, state: game.save() }));
+  if (started) store(GAME, JSON.stringify(savedGame()));
 }
 
 /** Načte rozehranou hru z minula. Vrátí false, když žádná není nebo nejde načíst. */
@@ -813,6 +816,9 @@ function showSettings(): void {
     line(tr('Když přepneš jinam'), choice([[false, tr('Hra běží dál')], [true, tr('Hra se zastaví')]], settings.autoPause,
       (autoPause) => change({ autoPause }))),
     line(tr('Něco nefunguje?'), button(tr('Nahlásit chybu'), 'btn', () => { audio.click(); showReport(); }), versionText()),
+    line(tr('Záloha postupu'), backupButtons({
+      progress, game: started ? savedGame() : null, audio, showPanel, showSettings, forget: () => { started = false; },
+    }), tr('Pro jistotu, nebo na jiné zařízení.')),
     line(tr('Hvězdičky a odehrané hry'), wipe, tr('Ukládají se v tomhle prohlížeči.')),
   );
   showPanel(el('h2', '', tr('Nastavení')), box, back());
@@ -982,6 +988,7 @@ function showEnd(): void {
   const opened = openLevels(progress);
   const last = { won, level, cleared: game.cleared, time: game.time };
   save(finishGame(progress, last));
+  void keepStorage(); // teď je o co přijít a hráč nikam nespěchá
   const newLevel = openLevels(progress) > opened ? openLevels(progress) : 0;
   const fresh = UNLOCKS.filter((u) => u.stars > starsBefore && u.stars <= progress.stars);
   const decors = DECORS.filter((d) => d.stars > starsBefore && d.stars <= progress.stars).map((d) => d.name);
@@ -1165,7 +1172,7 @@ await document.fonts.load('800 20px "Baloo 2 Variable"', 'Žluťoučký').catch(
 resize();
 started = restored = loadGame();
 if (started) dressLeader();
-showMenu(!started && read(GAME) ? tr('Rozehraná hra je ze starší verze a nejde načíst.') : '');
+showMenu(!started && read(GAME) ? tr('Rozehraná hra je ze starší verze a nejde načíst.') : restoredNote());
 if (!started) store(GAME, null);
 requestAnimationFrame(frame);
 

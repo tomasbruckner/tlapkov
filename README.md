@@ -2,7 +2,7 @@
 
 Karetní obrana města v reálném čase, prototyp. Pravidla a záměr popisuje [NAVRH.md](NAVRH.md).
 
-Hrát můžeš rovnou na https://tomasbruckner.github.io/tlapkov/. Postup se ukládá v prohlížeči, na jiném zařízení tedy začneš od začátku.
+Hrát můžeš rovnou na https://tomasbruckner.github.io/tlapkov/. Postup se ukládá v prohlížeči. Na jiné zařízení ho přeneseš zálohou: Menu → Nastavení → Záloha postupu.
 
 ## Spuštění
 
@@ -15,7 +15,7 @@ npm run dev
 
 Hra pak běží na http://localhost:5273. Konkrétní hru spustíš přes `?seed=7` v adrese.
 
-V prohlížeči se ukládá postup (`tlapkov.progress`), rozehraná hra (`tlapkov.game`), nastavení (`tlapkov.settings`), jazyk (`tlapkov.lang`), odehrané hry (`tlapkov.history`), chyby (`tlapkov.errors`) a naposledy přečtené novinky (`tlapkov.seen`). Každá adresa má vlastní úložiště, postup z localhostu tedy na webu neuvidíš.
+V prohlížeči se ukládá postup (`tlapkov.progress`), rozehraná hra (`tlapkov.game`), nastavení (`tlapkov.settings`), jazyk (`tlapkov.lang`), odehrané hry (`tlapkov.history`), chyby (`tlapkov.errors`) a naposledy přečtené novinky (`tlapkov.seen`). Každá adresa má vlastní úložiště, postup z localhostu tedy na webu neuvidíš, dokud ho nepřeneseš zálohou.
 
 ## Ovládání
 
@@ -52,7 +52,8 @@ V prohlížeči se ukládá postup (`tlapkov.progress`), rozehraná hra (`tlapko
 | `src/ui/scene.ts` | Bojiště a efekty |
 | `src/ui/main.ts` | Ovládání, ukazatele, menu a okna |
 | `src/ui/glossary.ts` | Přehled „Kdo je kdo“ |
-| `src/ui/settings.ts` | Nastavení hráče |
+| `src/ui/settings.ts` | Nastavení hráče a zápis do prohlížeče |
+| `src/ui/backup.ts`, `src/ui/backup-ui.ts` | Záloha postupu: obsah a ověření, okna pro uložení a nahrání |
 | `src/ui/journal.ts`, `src/ui/about.ts` | Deník her a chyb, okna s novinkami, hrami a hlášením |
 | `src/changelog.ts` | Novinky ukázané ve hře |
 | `src/i18n.ts`, `src/i18n/` | Jazyky a slovníky |
