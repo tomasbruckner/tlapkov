@@ -319,11 +319,28 @@ Stupně 2 až 5 jen zvedají čísla, od 6. se mění pravidla a s nimi i to, co
 
 Kdo porazil 5. stupeň v dřívější verzi, má 6. hned otevřený.
 
+### Souhrn po hře
+
+Hráč má po hře vědět, co fungovalo a proč prohrál. Po prohře to řekne rovnou první věta: *„7. vlna zleva prorazila v 7:59 k radnici a vzala jí 55 životů.“* Za viníka se bere vlna a strana, která radnici vzala nejvíc. Když poslední ránu dala jiná, věta ji dodá.
+
+Tlačítko *Souhrn hry* (a *Souhrn* v Odehraných hrách) ukáže:
+
+- kolik životů ztratily hradby a radnice v jednotlivých vlnách, zvlášť zleva a zprava, s vyznačenou nejhorší vlnou,
+- tři obránkyně, budovy a triky, které daly nejvíc zranění,
+- konečný balíček.
+
+Komu se co počítá:
+
+- **Ztráty** patří vlně, se kterou sliz přišel, i když už mezitím vyrazila další. Malé slizy patří k vlně toho, ze kterého vznikly.
+- **Zranění** patří tomu, kdo ho způsobil, i nepřímo: výstřely při Salvě Salvě, rána po triku Čarodějce, přidaná síla Tréninkovému dvorku a útoky navíc Trubačce, Bojovému zamňoukání nebo Poplachu. Síla, která slizu přebyla, se nepočítá.
+
+Hra rozehraná ve starší verzi počítá až od aktualizace a souhrn to napíše. U starších odehraných her je jen konečný balíček.
+
 ### Menu a ukládání
 
 - **Pokračovat:** rozehraná hra se ukládá průběžně. Když zavřeš prohlížeč, příště navážeš přesně tam, kde jsi skončil, a hra na tebe počká pozastavená. Po výhře, prohře nebo začátku nové hry se uložená hra smaže.
 - **Nová hra:** hvězdičky, 6 nejbližších odměn, rekordy a volba stupně a vůdkyně.
-- **Odehrané hry:** výsledek, vlna, styl a délka posledních 50 her.
+- **Odehrané hry:** výsledek, vlna, styl a délka posledních 50 her a u každé její souhrn.
 - **Kdo je kdo:** obránkyně, slizy, karty, vůdkyně a rádkyně i s čísly, včetně těch zamčených.
 - **Nastavení:** čeština nebo angličtina, hlasitost, rychlost, chování při přepnutí jinam, hlášení chyby, záloha a smazání postupu.
 - **Co je nového:** číslo verze a seznam změn. Po aktualizaci se odkaz zvýrazní.

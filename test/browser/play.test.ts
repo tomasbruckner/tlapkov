@@ -215,6 +215,10 @@ for (const [name, title, won] of [['nearWin', 'Tlapkov je zachráněný!', 1], [
       assert.deepEqual([progress.games, progress.wins], [4, 1 + won]);
       assert.equal((await stored(page, 'history'))[0].result, won ? 'won' : 'lost');
       assert.equal(await stored(page, 'game'), null, 'dohraná hra se už nenabízí');
+      await click(page, 'Souhrn hry');
+      await page.locator('#modal .summary .losses').waitFor();
+      await page.keyboard.press('Escape');
+      await page.locator('#modal h1', { hasText: title }).waitFor();
       await page.locator('#modal .btn.main').click();
       await playing(page);
       await hand(page, 5);

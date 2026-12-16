@@ -49,6 +49,7 @@ V prohlížeči se ukládá postup (`tlapkov.progress`), rozehraná hra (`tlapko
 | `src/sim/data.ts` | Čísla: pravidla, karty, styly, rádkyně, slizy, odemykání a stupně obtížnosti |
 | `src/sim/encounters.ts` | Vlny, cesty na výběr, jejich odměny a události |
 | `src/sim/game.ts` | Pravidla hry, bez obrazu. Umí se uložit a načíst |
+| `src/sim/ledger.ts` | Účet hry pro souhrn: kdo kolik zranil a co vzala městu která vlna |
 | `src/sim/progress.ts` | Postup mezi hrami: hvězdičky, rekordy, načtení uloženého stavu |
 | `src/sim/bot.ts` | Automatický hráč |
 | `src/ui/art.ts` | Kresba postav, slizů, budov a karet |
@@ -59,6 +60,7 @@ V prohlížeči se ukládá postup (`tlapkov.progress`), rozehraná hra (`tlapko
 | `src/ui/controls.ts`, `src/ui/hand.ts` | Myš a klávesy, karty v ruce |
 | `src/ui/hud.ts`, `src/ui/feedback.ts` | Ukazatele kolem bojiště, krátké zprávy |
 | `src/ui/windows.ts`, `src/ui/end.ts` | Okna během hry a po ní |
+| `src/ui/summary.ts` | Souhrn hry ze záznamu v deníku, po hře i v Odehraných hrách |
 | `src/ui/menu.ts`, `src/ui/setup.ts`, `src/ui/stars.ts` | Menu, okno před novou hrou, hvězdičky |
 | `src/ui/panel.ts`, `src/ui/crash.ts` | Základ všech oken, zachycení chyb |
 | `src/ui/glossary.ts` | Přehled „Kdo je kdo“ |
