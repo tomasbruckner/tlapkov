@@ -111,7 +111,8 @@ export type GameEvent =
   | { k: 'draw' };
 
 export type Phase = 'play' | 'choice' | 'won' | 'lost';
-export interface Target { side: Side; outer?: boolean }
+/** Strana, případně konkrétní hradba, nebo místo pro budovu (x ze seznamu slots). */
+export interface Target { side: Side; outer?: boolean; x?: number }
 
 /**
  * Verze uložené hry. Nový údaj ji nemění, starší hra dostane jeho výchozí hodnotu. Když se údaj přejmenuje,
@@ -402,16 +403,14 @@ export class Game {
     const def = CARDS[card.key];
     if (this.gold < this.cost(card)) return 'Málo rybek';
     if ((isUnit(card.key) ? this.needsHome(card.key) : card.key === 'trh') && this.free < 1) return 'Žádná volná obyvatelka';
-    if (def.type === 'stavba' && card.key !== 'palisada' && this.buildings.length >= this.slots.length) {
-      return 'Ve městě není místo';
-    }
+    if (def.target === 'slot' && !this.openSlots().length) return 'Ve městě není místo';
     if (card.key === 'prehlidka' && !this.units.length) return 'Nemáš žádnou obránkyni';
     if (card.key === 'najem' && !this.buildings.length) return 'Nemáš žádnou budovu';
     if ((card.key === 'mesec' || card.key === 'obchod') && !this.now(card)!.n) return 'Nemáš ušetřené rybky';
     if (card.key === 'salva') {
       const guns = this.guns();
       if (!guns.length) return 'Nemáš žádnou věž';
-      if (!guns.some((g) => this.inReach(g.side).length)) return 'Žádný sliz není na dostřel';
+      if (!guns.some((g) => this.inReach(g.b, g.side).length)) return 'Žádný sliz není na dostřel';
     }
     if (card.key === 'rozkaz' && ![...this.deck, ...this.discard].some((c) => isUnit(c.key))) {
       return 'V balíčku není žádná obránkyně';
@@ -419,6 +418,11 @@ export class Game {
     if (card.key === 'ozvena' && !this.echoes().length) return 'Žádný trik není odložený';
     if (def.target === 'none' || !target) return null;
 
+    if (def.target === 'slot') {
+      if (target.x === undefined) return this.openSlots(target.side).length ? null : 'Na této straně není místo';
+      if (!this.slots.includes(target.x)) return 'Tady stavět nejde';
+      return this.openSlots().includes(target.x) ? null : 'Tady už budova stojí';
+    }
     if (card.key === 'palisada') {
       return this.walls[target.side].length > 1 ? 'Na této straně už palisáda je' : null;
     }
@@ -441,14 +445,15 @@ export class Game {
     if (i < 0) return 'Karta není v ruce';
     const card = this.hand[i];
     const def = CARDS[card.key];
-    if (def.target !== 'none' && !target) return 'Vyber cíl';
+    // Budova bez zvoleného místa se postaví na první volné.
+    if (def.target !== 'none' && def.target !== 'slot' && !target) return 'Vyber cíl';
     const no = this.whyNot(card, target);
     if (no) return no;
 
     this.gold -= this.cost(card);
     this.hand.splice(i, 1);
     this.stats.played++;
-    this.applyCard(card, target ?? { side: 0 });
+    this.applyCard(card, target ?? { side: this.openSlots()[0] < 0 ? 0 : 1 });
     if (def.type === 'trik') this.afterTrick();
     // Až po účinku, aby si karta nemohla dobrat sama sebe.
     if (def.type !== 'stavba' && card.key !== 'santa' && !card.loan) this.discard.push(card);
@@ -916,11 +921,15 @@ export class Game {
       .filter((g) => g.dmg > 0);
   }
 
-  private inReach(side: Side): Enemy[] {
+  /** Slizy, na které budova dostřelí: čím blíž hradbě stojí, tím dál. */
+  inReach(b: Building, side: Side = b.side): Enemy[] {
+    const reach = this.reach(b);
     return this.enemies
-      .filter((e) => e.side === side && e.hp > 0 && e.d <= GEO.towerReach)
+      .filter((e) => e.side === side && e.hp > 0 && e.d <= reach)
       .sort((a, b) => a.d - b.d);
   }
+
+  reach(b: { x: number; key: CardKey }): number { return Math.abs(b.x) + GEO.towerRange; }
 
   private shoot(b: Building, e: Enemy, n: number): void {
     this.emit({ k: 'shot', from: b.x, to: enemyX(e), who: b.key === 'vez' || b.key === 'katapult' ? b.key : 'budova' });
@@ -932,7 +941,7 @@ export class Game {
     for (const { b, side, dmg, period, targets } of this.guns()) {
       b.cd -= dt;
       if (b.cd > 0) continue;
-      const foes = this.inReach(side).slice(0, targets);
+      const foes = this.inReach(b, side).slice(0, targets);
       if (!foes.length) continue;
       for (const e of foes) this.shoot(b, e, dmg);
       b.cd = period;
@@ -943,7 +952,7 @@ export class Game {
   private volley(n: number): void {
     for (const { b, side, dmg } of this.guns()) {
       let left = n;
-      for (const e of this.inReach(side)) {
+      for (const e of this.inReach(b, side)) {
         const shots = Math.min(left, Math.ceil(e.hp / dmg));
         this.shoot(b, e, shots * dmg);
         left -= shots;
@@ -1145,12 +1154,22 @@ export class Game {
     return sign(u.wall.side) * d;
   }
 
-  private build(card: Card, t: Target): void {
+  /** Volná místa pro budovy, případně jen na jedné straně. */
+  openSlots(side?: Side): number[] {
     const used = new Set(this.buildings.map((b) => b.x));
-    const open = this.slots.filter((x) => !used.has(x));
-    const mine = open.filter((x) => Math.sign(x) === sign(t.side));
-    const x = card.key === 'vez' || card.key === 'katapult' ? mine[0] ?? open[0] : open[0];
-    this.buildings.push({ ...FRESH.building, key: card.key, up: card.up, x, side: t.side, builtAt: this.time });
+    return this.slots.filter((x) => !used.has(x) && (side === undefined || Math.sign(x) === sign(side)));
+  }
+
+  /**
+   * Postaví budovu na zvolené místo. Bez něj na první volné na zvolené straně;
+   * věž a katapult co nejblíž hradbě, aby dostřelily co nejdál.
+   */
+  private build(card: Card, t: Target): void {
+    const mine = this.openSlots(t.side);
+    const far = [...mine].sort((a, b) => Math.abs(b) - Math.abs(a))[0];
+    const x = t.x ?? (card.key === 'vez' || card.key === 'katapult' ? far : mine[0]) ?? this.openSlots()[0];
+    const side: Side = x < 0 ? 0 : 1;
+    this.buildings.push({ ...FRESH.building, key: card.key, up: card.up, x, side, builtAt: this.time });
     this.emit({ k: 'build', x });
   }
 

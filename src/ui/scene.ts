@@ -1,7 +1,7 @@
 // Kreslení bojiště. Ze hry jen čte, nikdy ji nemění.
 import { num, tr } from '../i18n.ts';
 import { ENEMIES, GEO, UNITS } from '../sim/data.ts';
-import type { EnemyKey, Side, UnitKey } from '../sim/data.ts';
+import type { CardKey, EnemyKey, Side, TargetKind, UnitKey } from '../sim/data.ts';
 import { wallX } from '../sim/game.ts';
 import type { Game, GameEvent, Target, Unit, Wall } from '../sim/game.ts';
 import type { Town } from '../sim/progress.ts';
@@ -22,8 +22,10 @@ interface Sweep { k: 'yarn' | 'salt'; side: Side; age: number }
 interface Ring { x: number; color: string; age: number }
 
 export interface Aim {
-  /** Co míří: karta na stranu, karta na hradbu, nebo přesun vybraných. */
-  kind: 'side' | 'wall' | null;
+  /** Co míří: karta na stranu, na hradbu, budova na místo ve městě, nebo přesun vybraných. */
+  kind: 'side' | 'wall' | 'slot' | null;
+  /** Budova, kterou hráč staví: věž ukáže, kam dostřelí. */
+  card?: CardKey;
   hover: number | null;
   selected: Set<number>;
   valid: (t: Target) => boolean;
@@ -87,12 +89,21 @@ export class Scene {
   worldX(px: number): number { return (px - this.W / 2) / this.S; }
   screenX(x: number): number { return this.W / 2 + x * this.S; }
 
-  /** Strana (a případně hradba), na kterou hráč ukazuje. */
-  targetAt(px: number, game: Game): Target {
+  /** Strana (a případně hradba), na kterou hráč ukazuje. Při stavbě nejbližší volné místo. */
+  targetAt(px: number, game: Game, kind?: TargetKind | null): Target {
     const x = this.worldX(px);
+    if (kind === 'slot') return this.slotAt(x, game);
     const side: Side = x < 0 ? 0 : 1;
     const two = game.walls[side].filter((w) => w.up).length > 1;
     return two ? { side, outer: Math.abs(x) > (GEO.wall + GEO.outerWall) / 2 } : { side };
+  }
+
+  /** Nejbližší volné místo pro budovu, přednostně na straně, kam hráč ukazuje. */
+  private slotAt(x: number, game: Game): Target {
+    const side: Side = x < 0 ? 0 : 1;
+    const open = game.openSlots(side).length ? game.openSlots(side) : game.openSlots();
+    const best = open.sort((a, b) => Math.abs(a - x) - Math.abs(b - x))[0];
+    return best === undefined ? { side } : { side: best < 0 ? 0 : 1, x: best };
   }
 
   unitAt(px: number, py: number, game: Game): Unit | null {
@@ -361,6 +372,7 @@ export class Scene {
 
   private drawAim(c: CanvasRenderingContext2D, game: Game, aim: Aim): void {
     if (!aim.kind) return;
+    if (aim.kind === 'slot') return this.drawSlotAim(c, game, aim);
     const hover = aim.hover === null ? null : this.targetAt(aim.hover, game);
     for (const side of [0, 1] as const) {
       const s = side === 0 ? -1 : 1;
@@ -389,6 +401,46 @@ export class Scene {
           c.stroke();
         }
       }
+    }
+  }
+
+  /** Volná místa pro budovu. Nad tím, kam hráč ukazuje, šipka; věž a katapult ukážou dostřel. */
+  private drawSlotAim(c: CanvasRenderingContext2D, game: Game, aim: Aim): void {
+    const hover = aim.hover === null ? undefined : this.slotAt(this.worldX(aim.hover), game).x;
+    for (const x of game.openSlots()) {
+      const hot = x === hover;
+      const ok = aim.valid({ side: x < 0 ? 0 : 1, x });
+      const color = ok ? '255,226,130' : '214,90,80';
+      const g = c.createLinearGradient(0, -150, 0, 10);
+      g.addColorStop(0, `rgba(${color},0)`);
+      g.addColorStop(1, `rgba(${color},${hot ? 0.8 : 0.3})`);
+      c.fillStyle = g;
+      c.fillRect(x - 32, -150, 64, 160);
+      if (!hot || !ok) continue;
+      if (aim.card === 'vez' || aim.card === 'katapult') {
+        const reach = game.reach({ x, key: aim.card }) * Math.sign(x);
+        c.setLineDash([10, 8]);
+        c.lineWidth = 3;
+        c.strokeStyle = 'rgba(255,246,224,.8)';
+        c.beginPath();
+        c.moveTo(x, -24);
+        c.lineTo(reach, -24);
+        c.stroke();
+        c.setLineDash([]);
+        c.fillStyle = '#fff6e0';
+        c.beginPath();
+        c.arc(reach, -24, 6, 0, 7);
+        c.fill();
+      }
+      const y = -150 - Math.abs(Math.sin(this.t * 4)) * 10;
+      c.fillStyle = '#fff6e0';
+      c.strokeStyle = INK;
+      c.lineWidth = 3;
+      c.beginPath();
+      for (const [dx, dy] of [[-9, -24], [9, -24], [9, -4], [20, -4], [0, 18], [-20, -4], [-9, -4]]) c.lineTo(x + dx, y + dy);
+      c.closePath();
+      c.fill();
+      c.stroke();
     }
   }
 

@@ -139,6 +139,7 @@ function draw(now: number): void {
   const target = card ? CARDS[card.key].target : 'none';
   scene.draw(app.game, live() ? debt / STEP : 1, app.paused || app.browsing || (app.started && !app.running) ? 0 : dt * (app.running ? settings.speed : 1), {
     kind: target !== 'none' ? target : app.picked.size ? 'wall' : null,
+    card: card?.key,
     hover: app.hover,
     selected: app.picked,
     valid: (t) => (card ? app.game.whyNot(card, t) === null : !!app.game.frontWall(t.side)),
