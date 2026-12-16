@@ -1,58 +1,54 @@
 import '@fontsource-variable/baloo-2';
 import './style.css';
+import { LANGS, LANG_KEY, lang, num, plural, tr } from '../i18n.ts';
 import { STEP } from '../sim/bot.ts';
 import {
-  ADVISORS, CARDS, ENEMIES, LEADERS, LEADER_KEYS, LEVELS, RULES, UNLOCKS, cardText, plural,
+  ADVISORS, CARDS, ENEMIES, LEADERS, LEADER_KEYS, LEVELS, RULES, STYLE_KEYS, UNLOCKS, cardText,
 } from '../sim/data.ts';
-import type { AdvisorKey, CardKey, LeaderKey, Side, Unlock } from '../sim/data.ts';
+import type { Side, Unlock } from '../sim/data.ts';
 import { EVENTS, REWARDS, WAVE_COUNT } from '../sim/encounters.ts';
 import type { Group } from '../sim/encounters.ts';
 import { Game } from '../sim/game.ts';
 import type { Card, Choice, GameEvent, Path, Setup, Target } from '../sim/game.ts';
 import {
-  addWaves, finishGame, hasLeader, nextUnlock, openLevels, parseProgress, unlockedKeys, unlocksAt,
+  NEW_PROGRESS, addWaves, finishGame, hasLeader, nextUnlock, openLevels, parseProgress, unlockedKeys, unlocksAt,
 } from '../sim/progress.ts';
 import type { Progress } from '../sim/progress.ts';
 import { ADVISOR_LOOKS, LEADER_LOOKS, UNIT_LOOKS, drawCardArt, drawCat, drawEvent, drawSlime, fish } from './art.ts';
-import type { Look } from './art.ts';
 import { Audio } from './audio.ts';
+import { $, button, canvas, choice, clock, el, put } from './dom.ts';
+import { advisorFace, cardFace, leaderFace, portrait, styleTag } from './faces.ts';
+import { glossary } from './glossary.ts';
 import { Scene, slimeIcon } from './scene.ts';
+import { SPEEDS, change, read, settings, store } from './settings.ts';
+import { steadyTicker } from './ticker.ts';
 
-const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+store(LANG_KEY, lang); // ať se jazyk nezmění, až přibude uložený postup
 
-function el(tag: string, cls = '', text = ''): HTMLElement {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text) e.textContent = text;
-  return e;
+// Texty přímo v index.html jsou česky, přeloží se jednou při načtení.
+document.documentElement.lang = lang;
+for (const e of document.body.querySelectorAll('*')) {
+  for (const a of ['title', 'aria-label']) if (e.hasAttribute(a)) e.setAttribute(a, tr(e.getAttribute(a)!));
+  for (const n of e.childNodes) {
+    if (n.nodeType === Node.TEXT_NODE && n.nodeValue!.trim()) n.nodeValue = tr(n.nodeValue!.trim());
+  }
 }
-
-function button(label: string, cls: string, onClick: () => void): HTMLButtonElement {
-  const b = el('button', cls, label) as HTMLButtonElement;
-  b.type = 'button';
-  b.onclick = onClick;
-  return b;
-}
-
-/** Zapíše text jen při změně, ať se zbytečně nepřekresluje stránka. */
-function put(e: HTMLElement, text: string): void {
-  if (e.textContent !== text) e.textContent = text;
-}
-
-const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 const scene = new Scene($<HTMLCanvasElement>('stage'));
 const audio = new Audio();
 
 const SAVE = 'tlapkov.progress';
-let progress = parseProgress(localStorage.getItem(SAVE));
+const GAME = 'tlapkov.game';
+let progress = parseProgress(read(SAVE));
 let starsBefore = progress.stars; // stav na začátku hry, podle něj se pozná, co přibylo
 let credited = 0; // za kolik odražených vln už jsou hvězdičky připsané
 
 // Číslo z adresy platí jen pro první hru, „Nová hra“ má být opravdu nová.
 let urlSeed = Number(new URLSearchParams(location.search).get('seed')) || undefined;
 let game = newGame(urlSeed);
-let running = false; // hra běží (úvodní okno je zavřené)
+let started = false; // je rozehraná hra, ke které se dá z menu vrátit
+let restored = false; // rozehraná hra je z minula, hráč se v ní musí nejdřív rozkoukat
+let running = false; // hra běží (menu je zavřené)
 let paused = false;
 let browsing = false; // prohlíží balíček
 let chosen: number | null = null; // vybraná karta
@@ -67,38 +63,38 @@ function newGame(seed = Math.floor(Math.random() * 1e6) + 1, setup?: Setup): Gam
 
 function save(p: Progress): void {
   progress = p;
-  localStorage.setItem(SAVE, JSON.stringify(p));
+  store(SAVE, JSON.stringify(p));
+}
+
+/** Uloží rozehranou hru, aby se k ní šlo vrátit i po zavření prohlížeče. */
+function saveGame(): void {
+  if (started) store(GAME, JSON.stringify({ starsBefore, credited, state: game.save() }));
+}
+
+/** Načte rozehranou hru z minula. Vrátí false, když žádná není nebo nejde načíst. */
+function loadGame(): boolean {
+  try {
+    const raw = JSON.parse(read(GAME) ?? 'null');
+    const old = raw && Game.load(raw.state);
+    if (!old) return false;
+    game = old;
+    credited = Number.isInteger(raw.credited) ? raw.credited : old.cleared;
+    starsBefore = Number.isInteger(raw.starsBefore) ? raw.starsBefore : progress.stars;
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 const live = () => running && !paused && !browsing && game.phase === 'play';
 
 // ---------- Karty ----------
 
-function cardFace(key: CardKey, up: boolean, hint = ''): HTMLButtonElement {
-  const def = CARDS[key];
-  const b = el('button', `card ${def.type}${up ? ' up' : ''}`) as HTMLButtonElement;
-  b.type = 'button';
-  const face = el('span', 'face');
-  const art = document.createElement('canvas');
-  art.width = 262;
-  art.height = 172;
-  const c = art.getContext('2d')!;
-  c.scale(2, 2);
-  drawCardArt(c, key, 131, 86, up);
-  face.append(art, el('span', 'name', def.name + (up ? ' +' : '')), el('span', 'text', cardText(key, up)));
-  b.append(face, el('span', 'cost', String(def.cost)));
-  if (hint) b.append(el('span', 'key', hint));
-  return b;
-}
-
-function portrait(look: Look, size: number, k: number, y: number): HTMLCanvasElement {
-  const cv = document.createElement('canvas');
-  cv.width = cv.height = size * 2;
-  const c = cv.getContext('2d')!;
-  c.translate(size * 0.98, y * 2);
-  c.scale(k * 2, k * 2);
-  drawCat(c, look, { t: 0.4 });
-  return cv;
+/** Kolik karta s proměnlivým účinkem dá právě teď. */
+function nowText(card: Card): string {
+  const now = game.now(card);
+  if (!now) return '';
+  return tr('Teď {0}', (now.gold ? '+' : '') + num(now.n));
 }
 
 const handEls = new Map<number, HTMLButtonElement>();
@@ -117,6 +113,8 @@ function syncHand(): void {
     if (!e) {
       e = cardFace(card.key, card.up, String(i + 1));
       e.classList.add('new');
+      if (card.loan) e.classList.add('loan');
+      if (game.now(card)) e.append(el('span', 'now'));
       e.style.animationDelay = `${i * 35}ms`;
       e.addEventListener('pointerdown', (ev) => startDrag(ev, card));
       // Klávesnice: Enter na kartě. Myš řeší startDrag.
@@ -126,17 +124,21 @@ function syncHand(): void {
     // Karta se mohla při dobrání hned vrátit, pořadí proto hlídáme u každé.
     if (box.children[i] !== e) box.insertBefore(e, box.children[i] ?? null);
     put(e.querySelector('.key')!, String(i + 1));
+    put(e.querySelector('.cost')!, String(game.cost(card)));
+    e.classList.toggle('sale', !card.loan && game.cost(card) < CARDS[card.key].cost);
+    const now = e.querySelector<HTMLElement>('.now');
+    if (now) put(now, nowText(card));
     const no = game.whyNot(card);
     e.classList.toggle('off', no !== null && game.phase === 'play');
     e.classList.toggle('sel', chosen === card.id);
-    e.title = no && game.phase === 'play' ? no : '';
+    e.title = no && game.phase === 'play' ? tr(no) : '';
   });
 }
 
 /** Zahraje kartu bez cíle, nebo ji vybere a čeká na cíl. */
 function useCard(card: Card): void {
   picked.clear();
-  if (!live()) return paused ? toast('Hra stojí. Karty můžeš jen číst') : undefined;
+  if (!live()) return paused ? toast(tr('Hra stojí. Karty můžeš jen číst')) : undefined;
   if (chosen === card.id) {
     chosen = null;
     return;
@@ -163,7 +165,7 @@ function report(no: string | null): void {
 
 function refuse(text: string): void {
   audio.deny();
-  toast(text);
+  toast(tr(text));
 }
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
@@ -256,7 +258,11 @@ $('draw').onclick = () => { if (live()) report(game.redraw()); };
 $('leader').onclick = () => { if (live()) report(game.useLeader()); };
 $('call').onclick = () => { if (live()) report(game.callWave()); };
 $('pause').onclick = () => togglePause();
-$('mute').onclick = () => { audio.toggle(); };
+$('speed').onclick = () => {
+  audio.click();
+  change({ speed: SPEEDS[settings.speed % SPEEDS.length] });
+};
+$('menu').onclick = () => openMenu();
 $('deck').onclick = () => showDeck();
 
 function togglePause(to = !paused): void {
@@ -266,7 +272,27 @@ function togglePause(to = !paused): void {
   const b = $('banner');
   b.classList.remove('show');
   b.classList.toggle('stay', paused);
-  if (paused) b.textContent = 'Pauza';
+  if (paused) b.textContent = tr('Pauza');
+  saveGame();
+}
+
+/** Z rozehrané hry do menu. Hra se uloží a počká. */
+function openMenu(): void {
+  if (!running || browsing || ended || game.phase !== 'play') return;
+  audio.click();
+  cancel();
+  saveGame();
+  showMenu();
+}
+
+/** Z menu zpátky do rozehrané hry. Hra z minula začne pauzou. */
+function resume(): void {
+  close();
+  running = true;
+  shownChoice = null;
+  togglePause(restored);
+  if (restored && paused) toast(tr('Až se rozkoukáš, pokračuj mezerníkem'));
+  restored = false;
 }
 
 addEventListener('keydown', (ev) => {
@@ -285,8 +311,12 @@ addEventListener('keydown', (ev) => {
   }
   switch (ev.code) {
     case 'Space': ev.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); togglePause(); break;
-    case 'Escape': cancel(); break;
-    case 'KeyM': audio.toggle(); break;
+    case 'Escape': if (chosen !== null || picked.size) cancel(); else openMenu(); break;
+    case 'KeyF': $('speed').click(); break;
+    case 'KeyM':
+      change({ muted: !settings.muted });
+      toast(settings.muted ? tr('Zvuk je vypnutý') : tr('Zvuk je zapnutý'));
+      break;
     case 'KeyR': $('draw').click(); break;
     case 'KeyQ': $('leader').click(); break;
     case 'KeyN': $('call').click(); break;
@@ -304,14 +334,18 @@ function aimKey(side: Side): void {
   }
 }
 
-document.addEventListener('visibilitychange', () => { if (document.hidden && live()) togglePause(true); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) saveGame();
+});
+addEventListener('blur', () => { if (settings.autoPause && live()) togglePause(true); });
+addEventListener('pagehide', saveGame);
 addEventListener('pointerdown', () => audio.unlock(), { capture: true });
 addEventListener('keydown', () => audio.unlock(), { capture: true });
 
 // ---------- Ukazatele ----------
 
-$('draw').append(el('span', 'fill'), el('span', 'big'), el('b', '', 'Nová ruka'), el('small'));
-$('draw').title = 'Odhodí ruku a dobere novou (R). Dokud běží časovač, stojí rybku za každou zbývající sekundu';
+$('draw').append(el('span', 'fill'), el('span', 'big'), el('b', '', tr('Nová ruka')), el('small'));
+$('draw').title = tr('Odhodí ruku a dobere novou (R). Dokud běží časovač, stojí rybku za každou zbývající sekundu');
 
 function dressLeader(): void {
   const key = game.setup.leader;
@@ -324,7 +358,7 @@ function dressLeader(): void {
 }
 
 const levelText = (level: number) =>
-  `Stupeň ${level}: ${LEVELS.slice(level > 1 ? 1 : 0, level).map((l) => l.text).join('. ')}`;
+  `${tr('Stupeň {0}', level)}: ${LEVELS.slice(level > 1 ? 1 : 0, level).map((l) => l.text).join('. ')}`;
 
 dressLeader();
 fish($<HTMLCanvasElement>('fish-icon').getContext('2d')!, 31, 22, 21, '#ffc94d');
@@ -340,35 +374,36 @@ let shownWave = game.nextWave;
 
 function syncHud(): void {
   put($('gold'), String(Math.floor(game.gold)));
-  put($('tax'), `+${game.tax} za ${Math.ceil(game.taxTimer)} s`);
+  put($('tax'), tr('+{0} za {1} s', game.tax, Math.ceil(game.taxTimer)));
   put($('people'), `${game.free} / ${game.citizens}`);
 
   const more = game.wave < WAVE_COUNT;
-  put($('wave-title'), `Vlna ${Math.min(game.wave + (more ? 1 : 0), WAVE_COUNT)} z ${WAVE_COUNT}`);
-  put($('wave-time'), more ? `za ${clock(game.waveTimer)}` : 'poslední boj');
+  put($('wave-title'), tr('Vlna {0} z {1}', game.wave + (more ? 1 : 0), WAVE_COUNT));
+  put($('wave-time'), more ? tr('za {0}', clock(game.waveTimer)) : tr('poslední boj'));
   const call = $('call');
   call.hidden = !more;
-  put(call, `Zavolat hned (+${game.earlyBonus})`);
-  call.title = 'Zavolá vlnu dřív a dá rybky za ušetřený čas (N)';
+  put(call, tr('Zavolat hned (+{0})', game.earlyBonus));
+  call.title = tr('Zavolá vlnu dřív a dá rybky za ušetřený čas (N)');
 
   const draw = $('draw');
   const cost = game.redrawCost;
   draw.classList.toggle('ready', cost === 0);
   draw.style.setProperty('--p', String(1 - game.drawTimer / game.drawPeriod));
   put(draw.querySelector('.big')!, cost ? String(cost) : 'R');
-  put(draw.querySelector('small')!, cost ? `za ${cost} ${plural(cost, 'rybku', 'rybky', 'rybek')}` : 'zdarma');
+  put(draw.querySelector('small')!, cost ? `${cost} ${plural(cost, 'rybka', 'rybky', 'rybek')}` : tr('zdarma'));
 
   const lead = $('leader');
   const haul = game.hand.length * RULES.leaderGoldPerCard;
   lead.classList.toggle('ready', game.leaderTimer <= 0);
   lead.style.setProperty('--p', String(1 - game.leaderTimer / RULES.leaderPeriod));
   put(lead.querySelector('small')!, game.leaderTimer > 0
-    ? `za ${Math.ceil(game.leaderTimer)} s`
-    : game.setup.leader === 'micka' ? `+${haul} ${plural(haul, 'rybka', 'rybky', 'rybek')}` : 'připravený');
+    ? tr('za {0} s', Math.ceil(game.leaderTimer))
+    : game.setup.leader === 'micka' ? `+${haul} ${plural(haul, 'rybka', 'rybky', 'rybek')}` : tr('připravený'));
 
-  put($('deck'), `Balíček ${game.allCards().length}`);
-  put($('pause'), paused ? 'Pokračovat' : 'Pauza');
-  put($('mute'), audio.muted ? 'Zvuk vypnutý' : 'Zvuk');
+  put($('deck'), tr('Balíček {0}', game.allCards().length));
+  put($('pause'), paused ? tr('Pokračovat') : tr('Pauza'));
+  put($('speed'), `${settings.speed}×`);
+  $('speed').classList.toggle('fast', settings.speed > 1);
 
   for (const s of [0, 1]) $(`fore-${s}`).classList.toggle('soon', more && game.waveTimer < 12);
   const next = game.nextWave;
@@ -388,7 +423,7 @@ function syncHud(): void {
 
 function forecast(box: HTMLElement, groups: Group[]): void {
   box.replaceChildren();
-  if (groups.length) box.append('Další vlna', slimeList(groups));
+  if (groups.length) box.append(tr('Další vlna'), slimeList(groups));
 }
 
 function slimeList(groups: Group[]): HTMLElement {
@@ -439,37 +474,35 @@ function showChoice(c: Choice): void {
   const done = (f: () => void) => () => { audio.click(); f(); };
   if (c.kind === 'card') {
     showPanel(
-      el('h2', '', `Vlna ${c.wave} odražená`),
+      el('h2', '', tr('Vlna {0} odražená', c.wave)),
       el('p', '', c.up
-        ? 'Za těžší cestu jsou karty v nabídce rovnou vylepšené.'
-        : 'Vyber si kartu do balíčku. Menší balíček točí nejlepší karty častěji.'),
+        ? tr('Za těžší cestu jsou karty v nabídce rovnou vylepšené.')
+        : tr('Vyber si kartu do balíčku. Menší balíček točí nejlepší karty častěji.')),
+      ...styleNote(),
       row(...c.options.map((k, i) => pickable(cardFace(k, c.up, String(i + 1)), done(() => game.pickCard(i))))),
-      esc(button('Nechci žádnou', 'btn', done(() => game.pickCard(null)))),
+      esc(button(tr('Nechci žádnou'), 'btn', done(() => game.pickCard(null)))),
     );
   } else if (c.kind === 'path') {
     showPanel(
-      el('h2', '', `Kudy přijde ${c.wave}. vlna?`),
-      el('p', '', 'Průzkumnice našly dvě cesty a jednu stihnete zatarasit. Vyber tu, kterou slizy přijdou.'),
+      el('h2', '', tr('Kudy přijde {0}. vlna?', c.wave)),
+      el('p', '', tr('Průzkumnice našly dvě cesty a jednu stihnete zatarasit. Vyber tu, kterou slizy přijdou.')),
       row(...c.options.map((p, i) => pickable(pathFace(p, i), done(() => game.pickPath(i))))),
-      el('p', 'guard', `Tvoje obrana: vlevo ${guard(0)}, vpravo ${guard(1)}.`),
+      el('p', 'guard', tr('Tvoje obrana: vlevo {0}, vpravo {1}.', guard(0), guard(1))),
     );
   } else if (c.kind === 'event') {
     const ev = EVENTS[c.key];
-    const art = document.createElement('canvas');
-    art.width = 360;
-    art.height = 300;
-    const ctx = art.getContext('2d')!;
-    ctx.scale(2, 2);
+    const [art, ctx] = canvas(180, 150);
     drawEvent(ctx, c.key, 180, 150);
     const body = el('div');
     body.append(el('h2', '', ev.name), el('p', '', c.result ?? ev.text));
     if (c.result !== null) {
-      body.append(esc(button('Jít dál', 'btn main pick', done(() => game.leaveEvent()))));
+      body.append(esc(button(tr('Jít dál'), 'btn main pick', done(() => game.leaveEvent()))));
     } else {
-      body.append(el('p', 'guard', `Máš ${Math.floor(game.gold)} ${plural(Math.floor(game.gold), 'rybku', 'rybky', 'rybek')}.`));
+      body.append(el('p', 'guard', tr('Máš {0}.', `${Math.floor(game.gold)} ${plural(Math.floor(game.gold), 'rybku', 'rybky', 'rybek')}`)));
       ev.options.forEach((o, i) => {
         const b = pickable(button('', 'option', () => undefined), () => {
           report(game.pickEvent(i));
+          saveGame();
           showChoice(c);
         });
         b.append(el('b', '', o.label), el('span', '', o.hint));
@@ -482,39 +515,54 @@ function showChoice(c: Choice): void {
     showPanel(box);
   } else if (c.kind === 'advisor') {
     showPanel(
-      el('h2', '', 'Přišla ti pomoct rádkyně'),
-      el('p', '', 'Zůstane do konce hry.'),
+      el('h2', '', tr('Přišla ti pomoct rádkyně')),
+      el('p', '', tr('Zůstane do konce hry.')),
+      ...styleNote(),
       row(...c.options.map((a, i) => pickable(advisorFace(a), done(() => game.pickAdvisor(i))))),
     );
   } else if (c.kind === 'shop') {
     showPanel(
-      el('h2', '', 'Obchodnice vybalila zboží'),
-      el('p', '', `Každá karta stojí ${game.mods.shopPrice} rybek. Máš jich ${Math.floor(game.gold)}.`),
+      el('h2', '', tr('Obchodnice vybalila zboží')),
+      el('p', '', tr('Každá karta stojí {0} rybek. Máš jich {1}.', game.mods.shopPrice, Math.floor(game.gold))),
       row(...c.options.map((o, i) => {
         const b = pickable(cardFace(o.key, false, String(i + 1)), () => {
           report(game.buy(i));
+          saveGame();
           showChoice(c);
         });
         b.disabled = o.sold || game.gold < game.mods.shopPrice;
         return b;
       })),
-      esc(button('Jít dál', 'btn main', done(() => game.leaveShop()))),
+      esc(button(tr('Jít dál'), 'btn main', done(() => game.leaveShop()))),
     );
   } else showImprove(c.wave);
+}
+
+/** Řádek s tím, kolik karet kterého stylu hráč má. */
+function styleNote(): HTMLElement[] {
+  const mine = STYLE_KEYS.map((s) => ({ s, n: game.styleCount(s) })).filter((x) => x.n).sort((a, b) => b.n - a.n);
+  if (!mine.length) return [];
+  const p = el('p', 'styles', tr('Tvoje styly:'));
+  for (const { s, n } of mine) {
+    const item = el('span');
+    item.append(styleTag(s), ` ${n}`);
+    p.append(item);
+  }
+  return [p];
 }
 
 /** Cesta na rozcestí: co přijde zleva, co zprava a co za to. */
 function pathFace(p: Path, i: number): HTMLButtonElement {
   const b = button('', `path${p.reward ? ' hard' : ''}`, () => undefined);
   const sides = el('span', 'sides');
-  for (const [label, groups] of [['Zleva', p.wave.left], ['Zprava', p.wave.right]] as const) {
+  for (const [label, groups] of [[tr('Zleva'), p.wave.left], [tr('Zprava'), p.wave.right]] as const) {
     const s = el('span');
-    s.append(el('small', '', label), groups.length ? slimeList(groups) : el('i', '', 'nikdo'));
+    s.append(el('small', '', label), groups.length ? slimeList(groups) : el('i', '', tr('nikdo')));
     sides.append(s);
   }
   b.append(
-    el('small', 'tag', p.reward ? 'Těžší cesta' : 'Klidnější cesta'), el('b', '', p.wave.name), sides,
-    el('span', 'reward', p.reward ? REWARDS[p.reward] : 'Běžná odměna'), el('span', 'key', String(i + 1)),
+    el('small', 'tag', p.reward ? tr('Těžší cesta') : tr('Klidnější cesta')), el('b', '', tr(p.wave.name)), sides,
+    el('span', 'reward', p.reward ? REWARDS[p.reward] : tr('Běžná odměna')), el('span', 'key', String(i + 1)),
   );
   return b;
 }
@@ -522,23 +570,15 @@ function pathFace(p: Path, i: number): HTMLButtonElement {
 function guard(side: Side): string {
   const n = game.units.filter((u) => u.wall.side === side).length;
   const wall = game.frontWall(side);
-  return `${n} ${plural(n, 'obránkyně', 'obránkyně', 'obránkyň')}${wall ? ` a hradba ${Math.ceil(wall.hp)}` : ''}`;
+  const units = `${n} ${plural(n, 'obránkyně', 'obránkyně', 'obránkyň')}`;
+  return wall ? tr('{0} a hradba {1}', units, Math.ceil(wall.hp)) : units;
 }
-
-function personFace(look: Look, name: string, text: string): HTMLButtonElement {
-  const b = button('', 'person', () => undefined);
-  b.append(portrait(look, 110, 1.12, 106), el('b', '', name), el('span', '', text));
-  return b;
-}
-const advisorFace = (a: AdvisorKey) => personFace(ADVISOR_LOOKS[a], ADVISORS[a].name, ADVISORS[a].text);
-const leaderFace = (l: LeaderKey) =>
-  personFace(LEADER_LOOKS[l], LEADERS[l].name, `${LEADERS[l].skill}: ${LEADERS[l].text}`);
 
 function showImprove(wave: number): void {
   let sel: Card | null = null;
-  const info = el('p', '', 'Vyber kartu.');
-  const up = button('Vylepšit', 'btn main', () => { if (sel) { audio.click(); game.improve(sel.id, 'up'); } });
-  const rm = button('Odstranit', 'btn', () => { if (sel) { audio.click(); game.improve(sel.id, 'remove'); } });
+  const info = el('p', '', tr('Vyber kartu.'));
+  const up = button(tr('Vylepšit'), 'btn main', () => { if (sel) { audio.click(); game.improve(sel.id, 'up'); } });
+  const rm = button(tr('Odstranit'), 'btn', () => { if (sel) { audio.click(); game.improve(sel.id, 'remove'); } });
   up.disabled = rm.disabled = true;
   const grid = cardGrid((card, e) => {
     sel = card;
@@ -546,13 +586,13 @@ function showImprove(wave: number): void {
     e.classList.add('sel');
     up.disabled = card.up;
     rm.disabled = !game.canRemove;
-    info.textContent = card.up ? 'Tahle karta už je vylepšená.' : `Po vylepšení: ${cardText(card.key, true)}`;
+    info.textContent = card.up ? tr('Tahle karta už je vylepšená.') : tr('Po vylepšení: {0}', cardText(card.key, true));
   });
   showPanel(
-    el('h2', '', `Úprava balíčku po ${wave}. vlně`),
-    el('p', '', 'Jednu kartu můžeš vylepšit, nebo odstranit.'),
+    el('h2', '', tr('Úprava balíčku po {0}. vlně', wave)),
+    el('p', '', tr('Jednu kartu můžeš vylepšit, nebo odstranit.')),
     grid, info, up, rm,
-    esc(button('Nechat být', 'btn', () => game.improve(null))),
+    esc(button(tr('Nechat být'), 'btn', () => game.improve(null))),
   );
 }
 
@@ -572,63 +612,150 @@ function showDeck(): void {
   browsing = true;
   cancel();
   showPanel(
-    el('h2', '', 'Tvůj balíček'),
-    el('p', '', `V ruce ${game.hand.length}, k dobrání ${game.deck.length}, odložené ${game.discard.length}.`),
+    el('h2', '', tr('Tvůj balíček')),
+    el('p', '', tr('V ruce {0}, k dobrání {1}, odložené {2}.', game.hand.length, game.deck.length, game.discard.length)),
+    ...styleNote(),
     cardGrid(),
-    esc(button('Zpět do hry', 'btn main', () => { browsing = false; close(); })),
+    esc(button(tr('Zpět do hry'), 'btn main', () => { browsing = false; close(); })),
   );
 }
 
-/** Úvod s pravidly. Nový hráč z něj jde rovnou do hry, ostatní zpátky na přehled. */
-function showIntro(): void {
-  const fresh = !progress.games && !progress.stars;
-  const art = document.createElement('canvas');
-  art.width = 460;
-  art.height = 540;
-  const c = art.getContext('2d')!;
-  c.translate(170, 500);
+// ---------- Menu ----------
+
+/** Ještě nehrál, nemá tedy před hrou z čeho vybírat. */
+const newcomer = () => !progress.games && !progress.stars;
+
+/** Kočka proti slizu, obrázek k menu a pravidlům. */
+function poster(): HTMLCanvasElement {
+  const [art, c] = canvas(230, 270);
+  c.translate(85, 250);
   c.save();
-  c.scale(5, 5);
+  c.scale(2.5, 2.5);
   drawCat(c, UNIT_LOOKS.drapalka, { t: 0.4 });
   c.restore();
-  c.translate(200, 16);
-  c.scale(3, 3);
+  c.translate(100, 8);
+  c.scale(1.5, 1.5);
   drawSlime(c, 'zeleny', { t: 0.4, moving: false });
+  return art;
+}
 
+/** Hlavní menu. Otevírá se po načtení, po hře a během ní. */
+function showMenu(note = ''): void {
+  running = false;
+  const item = (label: string, small: string, main: boolean, onClick: () => void) => {
+    const b = button('', `btn${main ? ' main' : ''}`, () => { audio.click(); onClick(); });
+    b.append(el('span', '', label));
+    if (small) b.append(el('small', '', small));
+    return b;
+  };
+  const list = el('nav', 'menu');
+  if (started) {
+    const wave = Math.min(game.wave + 1, WAVE_COUNT);
+    const where = [tr('Vlna {0} z {1}', wave, WAVE_COUNT), tr('stupeň {0}', game.setup.level), LEADERS[game.setup.leader].name];
+    list.append(esc(item(tr('Pokračovat'), where.join(', '), true, resume)));
+  }
+  list.append(
+    item(tr('Nová hra'), '', !started, () => (newcomer() ? showIntro(true) : showSetup())),
+    item(tr('Kdo je kdo'), '', false, showGlossary),
+    item(tr('Jak se hraje'), '', false, () => showIntro()),
+    item(tr('Nastavení'), '', false, showSettings),
+  );
+  const text = el('div');
+  text.append(
+    el('h1', '', 'Tlapkov'),
+    el('p', '', tr('Slizy se valí na městečko kočko-holek. Ubraň radnici 10 vln a poraz Krále Sliza.')),
+    ...(note ? [el('p', 'news', note)] : []),
+    list,
+  );
+  if (!newcomer()) text.append(starBar());
+  const box = el('div', 'start');
+  box.append(poster(), text);
+  showPanel(box).querySelector<HTMLButtonElement>('.main')?.focus({ preventScroll: true });
+}
+
+const back = (cls = 'btn main') => esc(button(tr('Zpět'), cls, () => { audio.click(); showMenu(); }));
+
+function showGlossary(): void {
+  showPanel(el('h2', '', tr('Kdo je kdo')), glossary(progress.stars, () => audio.click()), back());
+}
+
+function showSettings(): void {
+  const line = (label: string, control: HTMLElement, hint = '') => {
+    const d = el('div', 'line');
+    d.append(el('b', '', label), control);
+    if (hint) d.append(el('small', '', hint));
+    return d;
+  };
+  const volume = document.createElement('input');
+  volume.type = 'range';
+  volume.max = '100';
+  volume.value = String(settings.muted ? 0 : Math.round(settings.volume * 100));
+  volume.setAttribute('aria-label', tr('Hlasitost'));
+  volume.oninput = () => change(volume.value === '0' ? { muted: true } : { muted: false, volume: Number(volume.value) / 100 });
+  volume.onchange = () => audio.click();
+
+  const wipe = button(tr('Smazat postup'), 'btn', () => {
+    if (!wipe.classList.contains('sure')) {
+      wipe.classList.add('sure');
+      wipe.textContent = tr('Opravdu smazat všechno?');
+      return;
+    }
+    started = false;
+    store(GAME, null);
+    save(NEW_PROGRESS);
+    showMenu(tr('Postup je smazaný.'));
+  });
+
+  const box = el('div', 'settings');
+  box.append(
+    line(tr('Jazyk'), choice(Object.entries(LANGS), lang as string, (l) => {
+      if (l === lang) return;
+      store(LANG_KEY, l);
+      saveGame();
+      location.reload();
+    })),
+    line(tr('Hlasitost'), volume, tr('Zvuk vypne i klávesa M.')),
+    line(tr('Rychlost hry'), choice(SPEEDS.map((s) => [s, `${s}×`]), settings.speed, (speed) => change({ speed })),
+      tr('Během hry ji změníš klávesou F.')),
+    line(tr('Když přepneš jinam'), choice([[false, tr('Hra běží dál')], [true, tr('Hra se zastaví')]], settings.autoPause,
+      (autoPause) => change({ autoPause }))),
+    line(tr('Hvězdičky a odemčené karty'), wipe, tr('Ukládají se v tomhle prohlížeči.')),
+  );
+  showPanel(el('h2', '', tr('Nastavení')), box, back());
+}
+
+/** Pravidla hry. Nový hráč z nich jde rovnou do hry, ostatní zpátky do menu. */
+function showIntro(first = false): void {
   const how = el('ul', 'how');
   for (const [b, t] of [
-    ['Hraj karty za rybky.', 'Klikni na kartu a pak na stranu, kam má jít, nebo ji tam přetáhni.'],
-    ['Nech někoho doma.', 'Volné obyvatelky platí daň, obránkyně ne.'],
-    ['Hlídej obě strany.', 'Nahoře vidíš, odkud přijde další vlna. Obránkyně můžeš kdykoli přesunout.'],
-    ['Vybírej cestu.', 'Po vlně často rozhodneš, která přijde příště. Těžší cesta má odměnu navíc.'],
-    ['Mezerník hru zastaví,', 'když si chceš v klidu přečíst karty.'],
-    ['Sbírej hvězdičky.', 'Za každou odraženou vlnu je jedna, i když nakonec prohraješ. Odemykají nové karty.'],
+    [tr('Hraj karty za rybky.'), tr('Klikni na kartu a pak na stranu, kam má jít, nebo ji tam přetáhni.')],
+    [tr('Nech někoho doma.'), tr('Volné obyvatelky platí daň, obránkyně ne.')],
+    [tr('Hlídej obě strany.'), tr('Nahoře vidíš, odkud přijde další vlna. Obránkyně můžeš kdykoli přesunout.')],
+    [tr('Vybírej cestu.'), tr('Po vlně často rozhodneš, která přijde příště. Těžší cesta má odměnu navíc.')],
+    [tr('Drž se stylu.'), tr('Karty se stejným štítkem se navzájem posilují. Nabídka ti vždy jednu takovou přidá.')],
+    [tr('Řiď si čas.'), tr('Mezerník hru zastaví, když si chceš přečíst karty. Klávesa F ji zrychlí.')],
+    [tr('Sbírej hvězdičky.'), tr('Za každou odraženou vlnu je jedna, i když nakonec prohraješ. Odemykají nové karty.')],
   ]) {
     const li = el('li');
     li.append(el('b', '', b), ` ${t}`);
     how.append(li);
   }
   const text = el('div');
-  text.append(
-    el('h1', '', 'Tlapkov'),
-    el('p', '', 'Slizy se valí na městečko kočko-holek. Ubraň radnici 10 vln a poraz Krále Sliza.'),
-    how,
-    fresh
-      ? button('Začít hru', 'btn main', () => { audio.click(); start(); })
-      : esc(button('Zpět', 'btn main', () => { audio.click(); showHome(); })),
-  );
+  text.append(el('h2', '', tr('Jak se hraje')), how);
+  if (first) text.append(button(tr('Začít hru'), 'btn main', () => { audio.click(); start(); }), back('btn'));
+  else text.append(back());
   const box = el('div', 'start');
-  box.append(art, text);
+  box.append(poster(), text);
   showPanel(box).querySelector('button')?.focus();
 }
 
 const starsText = (n: number) => `${n} ${plural(n, 'hvězdička', 'hvězdičky', 'hvězdiček')}`;
 
 function unlockInfo(u: Unlock): { kind: string; name: string; text: string } {
-  if (u.kind === 'card') return { kind: 'Karta', name: CARDS[u.key].name, text: cardText(u.key, false).replace('\n', ' ') };
-  if (u.kind === 'advisor') return { kind: 'Rádkyně', ...ADVISORS[u.key] };
+  if (u.kind === 'card') return { kind: tr('Karta'), name: CARDS[u.key].name, text: cardText(u.key, false).replace('\n', ' ') };
+  if (u.kind === 'advisor') return { kind: tr('Rádkyně'), ...ADVISORS[u.key] };
   const l = LEADERS[u.key];
-  return { kind: 'Vůdkyně', name: l.name, text: `Jiný startovní balíček. ${l.skill}: ${l.text}` };
+  return { kind: tr('Vůdkyně'), name: l.name, text: `${tr('Jiný startovní balíček.')} ${l.skill}: ${l.text}` };
 }
 
 /** Kolik hvězdiček hráč má a kolik chybí k dalšímu odemčení. */
@@ -642,8 +769,8 @@ function starBar(): HTMLElement {
   count.prepend(el('i', 'star'));
   count.title = starsText(progress.stars);
   box.append(count, track, el('span', '', next
-    ? `Ještě ${starsText(next.stars - progress.stars)} a odemkneš: ${unlockInfo(next).name}`
-    : 'Všechno je odemčené'));
+    ? tr('Ještě {0} a odemkneš: {1}', starsText(next.stars - progress.stars), unlockInfo(next).name)
+    : tr('Všechno je odemčené')));
   return box;
 }
 
@@ -654,41 +781,36 @@ function unlockChip(u: Unlock, show: (text: string) => void): HTMLElement {
   const tell = () => show(`${info.kind} ${info.name}. ${info.text}`);
   b.onmouseenter = b.onfocus = tell;
   if (u.kind === 'card') {
-    const art = document.createElement('canvas');
-    art.width = 152;
-    art.height = 112;
-    const c = art.getContext('2d')!;
-    c.scale(2, 2);
+    const [art, c] = canvas(76, 56);
     drawCardArt(c, u.key, 76, 56);
     b.append(art);
   } else {
     const look = u.kind === 'advisor' ? ADVISOR_LOOKS[u.key] : LEADER_LOOKS[u.key];
     b.append(portrait(look, 56, 0.6, 54));
   }
-  const price = el('small', '', open ? 'Odemčeno' : String(u.stars));
+  const price = el('small', '', open ? tr('Odemčeno') : String(u.stars));
   if (!open) price.prepend(el('i', 'star'));
   b.append(el('span', '', info.name.split(' ').at(-1)), price);
   return b;
 }
 
-/** Přehled mezi hrami: postup, volba vůdkyně a stupně obtížnosti. */
-function showHome(focus = '.main'): void {
-  running = false;
-  const pick = (change: Partial<Progress>, back: string) => {
+/** Před novou hrou: postup, volba vůdkyně a stupně obtížnosti. */
+function showSetup(focus = '.main'): void {
+  const pick = (part: Partial<Progress>, from: string) => {
     audio.click();
-    save({ ...progress, ...change });
-    showHome(back);
+    save({ ...progress, ...part });
+    showSetup(from);
   };
 
   const records = el('p', 'records', !progress.games
-    ? 'Zatím žádná dohraná hra'
+    ? tr('Zatím žádná dohraná hra')
     : [
       `${progress.games} ${plural(progress.games, 'hra', 'hry', 'her')}`,
       `${progress.wins} ${plural(progress.wins, 'výhra', 'výhry', 'výher')}`,
-      progress.fastest ? `nejrychlejší výhra ${clock(progress.fastest)}` : `nejdál ${progress.bestWave}. vlna`,
+      progress.fastest ? tr('nejrychlejší výhra {0}', clock(progress.fastest)) : tr('nejdál {0}. vlna', progress.bestWave),
     ].join(', '));
 
-  const detail = el('p', 'detail', 'Najeď na obrázek a uvidíš, co umí.');
+  const detail = el('p', 'detail', tr('Najeď na obrázek a uvidíš, co umí.'));
   const unlocks = el('div', 'unlocks');
   unlocks.append(...UNLOCKS.map((u) => unlockChip(u, (text) => put(detail, text))));
 
@@ -697,14 +819,14 @@ function showHome(focus = '.main'): void {
     const n = i + 1;
     const b = button(String(n), 'level', () => pick({ level: n }, `.level:nth-child(${n})`));
     b.disabled = n > openLevels(progress);
-    b.title = b.disabled ? `Odemkneš výhrou na stupni ${i}` : levelText(n);
+    b.title = b.disabled ? tr('Odemkneš výhrou na stupni {0}', i) : levelText(n);
     b.setAttribute('aria-pressed', String(n === progress.level));
     levels.append(b);
   });
   const rules = el('ul', 'mods');
   for (const l of LEVELS.slice(progress.level > 1 ? 1 : 0, progress.level)) rules.append(el('li', '', l.text));
   const open = openLevels(progress);
-  if (open < LEVELS.length) rules.append(el('li', 'locked', `Stupeň ${open + 1} odemkneš výhrou na stupni ${open}`));
+  if (open < LEVELS.length) rules.append(el('li', 'locked', tr('Stupeň {0} odemkneš výhrou na stupni {1}', open + 1, open)));
 
   const leaders = el('div', 'leaders');
   LEADER_KEYS.forEach((key, i) => {
@@ -714,7 +836,7 @@ function showHome(focus = '.main'): void {
     const text = el('span');
     text.append(el('b', '', l.name), el('small', '', has
       ? `${l.skill}: ${l.text}`
-      : `Odemkneš za ${starsText(UNLOCKS.find((u) => u.key === key)!.stars)}`));
+      : tr('Odemkneš za {0}', starsText(UNLOCKS.find((u) => u.key === key)!.stars))));
     b.append(portrait(LEADER_LOOKS[key], 64, 0.66, 61), text);
     b.disabled = !has;
     b.setAttribute('aria-pressed', String(key === progress.leader));
@@ -727,11 +849,11 @@ function showHome(focus = '.main'): void {
     return d;
   };
   const choices = el('div', 'choices');
-  choices.append(col('Obtížnost', levels, rules), col('Vůdkyně', leaders));
+  choices.append(col(tr('Obtížnost'), levels, rules), col(tr('Vůdkyně'), leaders));
   const panel = showPanel(
-    el('h1', '', 'Tlapkov'), records, starBar(), unlocks, detail, choices,
-    button('Začít hru', 'btn main', () => { audio.click(); start(); }),
-    button('Jak se hraje', 'btn', () => { audio.click(); showIntro(); }),
+    el('h2', '', tr('Nová hra')), records, starBar(), unlocks, detail, choices,
+    ...(started ? [el('p', 'news', tr('Rozehraná hra se začátkem nové zahodí.'))] : []),
+    button(tr('Začít hru'), 'btn main', () => { audio.click(); start(); }), back('btn'),
   );
   panel.classList.add('home');
   panel.querySelector<HTMLButtonElement>(focus)?.focus({ preventScroll: true });
@@ -745,6 +867,8 @@ function start(): void {
 }
 
 function showEnd(): void {
+  started = false;
+  store(GAME, null);
   const won = game.phase === 'won';
   const { level } = game.setup;
   const opened = openLevels(progress);
@@ -755,26 +879,26 @@ function showEnd(): void {
   const sums = el('div', 'sums');
   for (const [n, label] of [
     [String(game.cleared), plural(game.cleared, 'odražená vlna', 'odražené vlny', 'odražených vln')],
-    [String(game.stats.splats), 'rozpláclé slizy'],
-    [String(Math.floor(game.stats.earned)), 'vydělané rybky'],
-    [clock(game.time), 'délka hry'],
+    [String(game.stats.splats), tr('rozpláclé slizy')],
+    [String(Math.floor(game.stats.earned)), tr('vydělané rybky')],
+    [clock(game.time), tr('délka hry')],
   ]) {
     const d = el('div');
     d.append(el('b', '', n), label);
     sums.append(d);
   }
   showPanel(
-    el('h1', '', won ? 'Tlapkov je zachráněný!' : 'Radnice padla'),
+    el('h1', '', won ? tr('Tlapkov je zachráněný!') : tr('Radnice padla')),
     el('p', '', won
-      ? 'Král Sliz je jen loužička na dlažbě.'
-      : `Slizy prorazily v ${game.wave}. vlně. Obyvatelky stihly utéct a město postaví znovu.`),
+      ? tr('Král Sliz je jen loužička na dlažbě.')
+      : tr('Slizy prorazily v {0}. vlně. Obyvatelky stihly utéct a město postaví znovu.', game.wave)),
     sums,
     el('h2', 'gain', `+${starsText(progress.stars - starsBefore)}`),
     starBar(),
     ...(fresh.length ? [
       el('p', 'news', fresh.some((u) => u.kind !== 'leader')
-        ? 'Nově odemčeno. Od příští hry na to můžeš narazit v nabídkách:'
-        : 'Nově odemčeno. Vybereš si ji v přehledu:'),
+        ? tr('Nově odemčeno. Od příští hry na to můžeš narazit v nabídkách:')
+        : tr('Nově odemčeno. Vybereš si ji před novou hrou:')),
       row(...fresh.map((u) => {
         const face = u.kind === 'card' ? cardFace(u.key, false) : u.kind === 'advisor' ? advisorFace(u.key) : leaderFace(u.key);
         face.tabIndex = -1;
@@ -782,18 +906,19 @@ function showEnd(): void {
         return face;
       })),
     ] : []),
-    ...(newLevel ? [el('p', 'news', `Odemkl se stupeň obtížnosti ${newLevel}: ${LEVELS[newLevel - 1].text}.`)] : []),
+    ...(newLevel ? [el('p', 'news', tr('Odemkl se stupeň obtížnosti {0}: {1}.', newLevel, LEVELS[newLevel - 1].text))] : []),
     newLevel
-      ? button(`Zkusit stupeň ${newLevel}`, 'btn main', () => { save({ ...progress, level: newLevel }); restart(); })
-      : button('Nová hra', 'btn main', () => restart()),
-    button('Stejná hra znovu', 'btn', () => restart(game.seed, game.setup)),
-    esc(button('Přehled', 'btn', () => { audio.click(); showHome(); })),
+      ? button(tr('Zkusit stupeň {0}', newLevel), 'btn main', () => { save({ ...progress, level: newLevel }); restart(); })
+      : button(tr('Nová hra'), 'btn main', () => restart()),
+    button(tr('Stejná hra znovu'), 'btn', () => restart(game.seed, game.setup)),
+    esc(button(tr('Do menu'), 'btn', () => { audio.click(); showMenu(); })),
   );
 }
 
 function restart(seed?: number, setup?: Setup): void {
   game = newGame(seed, setup);
-  running = true;
+  started = running = true;
+  restored = false;
   starsBefore = progress.stars;
   credited = 0;
   dressLeader();
@@ -804,8 +929,10 @@ function restart(seed?: number, setup?: Setup): void {
   hudKey = '';
   shownChoice = null;
   ended = paused = browsing = false;
+  $('banner').classList.remove('stay');
   close();
-  banner(game.setup.level > 1 ? `Stupeň ${game.setup.level}` : 'Připrav obranu');
+  banner(game.setup.level > 1 ? tr('Stupeň {0}', game.setup.level) : tr('Připrav obranu'));
+  saveGame();
 }
 
 // ---------- Smyčka ----------
@@ -814,50 +941,80 @@ function resize(): void { scene.resize($('bottom').offsetHeight); }
 addEventListener('resize', resize);
 
 function handle(events: GameEvent[]): void {
-  scene.consume(events);
+  if (!document.hidden) scene.consume(events); // skryté stránce by se efekty jen nahromadily
   audio.consume(events);
   for (const e of events) {
     if (e.k === 'cleared') {
       save(addWaves(progress, e.n - credited));
       credited = e.n;
+      saveGame();
     }
-    if (e.k === 'wave') banner(e.n === WAVE_COUNT ? 'Přichází Král Sliz!' : `Vlna ${e.n}`);
+    if (e.k === 'wave') banner(e.n === WAVE_COUNT ? tr('Přichází Král Sliz!') : tr('Vlna {0}', e.n));
   }
 }
 
 let before = performance.now();
 let debt = 0;
+let unsaved = 0; // sekundy od posledního uložení
 
-function frame(now: number): void {
-  const dt = Math.min(0.1, (now - before) / 1000);
+/** Posune hru o uplynulý čas, nejvýš o sekundu (třeba po uspání počítače). Na kreslení nezávisí. */
+function advance(now: number): void {
+  const dt = Math.max(0, Math.min(1, (now - before) / 1000));
   before = now;
 
   if (live()) {
-    debt += dt;
+    debt += dt * settings.speed;
     while (debt >= STEP && game.phase === 'play') {
       game.step(STEP);
       debt -= STEP;
+    }
+    unsaved += dt;
+    if (unsaved > 3) {
+      unsaved = 0;
+      saveGame();
     }
   }
   if (game.events.length) handle(game.events.splice(0));
   for (const id of picked) if (!game.units.some((u) => u.id === id)) picked.delete(id);
 
-  if (game.choice !== shownChoice) {
+  if (running && game.choice !== shownChoice) {
     shownChoice = game.choice;
     cancel();
     if (shownChoice) showChoice(shownChoice);
     else close();
+    saveGame();
   }
-  if (!ended && (game.phase === 'won' || game.phase === 'lost')) {
+  if (running && !ended && (game.phase === 'won' || game.phase === 'lost')) {
     ended = true;
     showEnd();
   }
+  syncTitle();
+}
 
+/** Když je hráč jinde, dá mu záložka vědět, že na něj hra čeká. */
+function syncTitle(): void {
+  const waits = !document.hasFocus() && running && game.phase !== 'play';
+  const title = waits ? `● ${ended ? tr('Konec hry') : tr('Vyber si')} · Tlapkov` : 'Tlapkov';
+  if (document.title !== title) document.title = title;
+}
+
+// Kreslení posouvá hru plynule. Když ho prohlížeč zpomalí nebo zastaví, převezme to časovač.
+steadyTicker(() => {
+  const now = performance.now();
+  if (now - before > 150) advance(now);
+});
+
+let drawn = before;
+
+function frame(now: number): void {
+  advance(now);
+  const dt = Math.max(0, Math.min(1, (now - drawn) / 1000));
+  drawn = now;
   syncHand();
   syncHud();
   const card = game.hand.find((c) => c.id === chosen);
   const target = card ? CARDS[card.key].target : 'none';
-  scene.draw(game, live() ? debt / STEP : 1, paused || browsing ? 0 : dt, {
+  scene.draw(game, live() ? debt / STEP : 1, paused || browsing || (started && !running) ? 0 : dt * (running ? settings.speed : 1), {
     kind: target !== 'none' ? target : picked.size ? 'wall' : null,
     hover,
     selected: picked,
@@ -869,8 +1026,10 @@ function frame(now: number): void {
 // Písmo musí být načtené, než se s ním začne kreslit na plátno.
 await document.fonts.load('800 20px "Baloo 2 Variable"', 'Žluťoučký').catch(() => undefined);
 resize();
-if (progress.games || progress.stars) showHome();
-else showIntro();
+started = restored = loadGame();
+if (started) dressLeader();
+showMenu(!started && read(GAME) ? tr('Rozehraná hra je ze starší verze a nejde načíst.') : '');
+if (!started) store(GAME, null);
 requestAnimationFrame(frame);
 
 if (import.meta.env.DEV) {

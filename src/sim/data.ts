@@ -1,4 +1,5 @@
 // Čísla hry: pravidla, karty, slizy, odemykání. Vlny a události jsou v encounters.ts.
+import { num, plural, tr } from '../i18n.ts';
 
 export type Side = 0 | 1; // 0 = vlevo, 1 = vpravo
 
@@ -11,7 +12,7 @@ export const RULES = {
   handMax: 8,
   drawPeriod: 20,
   wavePeriod: 60,
-  waveGrowth: 0.17,
+  waveGrowth: 0.2,
   earlySecondsPerGold: 2,
   slots: 4,
   hallHp: 100,
@@ -27,6 +28,9 @@ export const RULES = {
   alarmHeal: 10,
   creamSlow: 0.5,
   kasickaPer: 10,
+  zoldnerkaPer: 10,
+  fireworkBase: 6,
+  bankGold: 30,
   winStars: 5,
 } as const;
 
@@ -48,7 +52,8 @@ export const GEO = {
 
 export type UnitKey =
   | 'drapalka' | 'lucistnice' | 'stitonoska' | 'lecitelka' | 'bomberka'
-  | 'sermirka' | 'trubacka';
+  | 'sermirka' | 'trubacka'
+  | 'ulicnice' | 'partacka' | 'carodejka' | 'zoldnerka';
 
 export interface UnitDef {
   hp: number;
@@ -60,6 +65,14 @@ export interface UnitDef {
   heal: number;
   /** O kolik zrychlí ostatní u stejné hradby (0.3 = o 30 %). */
   haste?: number;
+  /** Nezabírá obyvatelku. */
+  stray?: boolean;
+  /** Útok navíc za každou další obránkyni u hradby. */
+  pack?: number;
+  /** Zranění všem slizům na její straně za každý zahraný trik. */
+  spell?: number;
+  /** Nejvyšší útok navíc z ušetřených rybek. */
+  greed?: number;
 }
 
 export const UNITS: Record<UnitKey, UnitDef> = {
@@ -70,6 +83,10 @@ export const UNITS: Record<UnitKey, UnitDef> = {
   bomberka: { hp: 20, atk: 6, period: 2.5, range: 155, front: false, targets: 3, heal: 0 },
   sermirka: { hp: 40, atk: 8, period: 1, range: 75, front: true, targets: 1, heal: 0 },
   trubacka: { hp: 15, atk: 0, period: 1, range: 0, front: false, targets: 0, heal: 0, haste: 0.4 },
+  ulicnice: { hp: 8, atk: 1, period: 1, range: 75, front: true, targets: 1, heal: 0, stray: true },
+  partacka: { hp: 25, atk: 2, period: 1, range: 75, front: true, targets: 1, heal: 0, pack: 1 },
+  carodejka: { hp: 20, atk: 3, period: 1, range: 185, front: false, targets: 1, heal: 0, spell: 6 },
+  zoldnerka: { hp: 45, atk: 3, period: 1, range: 75, front: true, targets: 1, heal: 0, greed: 8 },
 };
 
 // ---------- Slizy ----------
@@ -78,6 +95,8 @@ export type EnemyKey = 'zeleny' | 'skokan' | 'delivy' | 'maly' | 'kysely' | 'vel
 
 export interface EnemyDef {
   name: string;
+  /** Čím je zvláštní, pro přehled v menu. */
+  note: string;
   hp: number;
   atk: number;
   speed: number;
@@ -90,13 +109,13 @@ export interface EnemyDef {
 }
 
 export const ENEMIES: Record<EnemyKey, EnemyDef> = {
-  zeleny: { name: 'Zelený sliz', hp: 12, atk: 2, speed: 30, radius: 24 },
-  skokan: { name: 'Skokan', hp: 8, atk: 2, speed: 50, radius: 20, jumps: true },
-  delivy: { name: 'Dělivý sliz', hp: 24, atk: 3, speed: 25, radius: 30, splits: true },
-  maly: { name: 'Malý sliz', hp: 6, atk: 1, speed: 35, radius: 15 },
-  kysely: { name: 'Kyselý sliz', hp: 18, atk: 3, speed: 25, radius: 26, acid: true },
-  velky: { name: 'Velký sliz', hp: 120, atk: 6, speed: 18, radius: 54, heavy: true },
-  kral: { name: 'Král Sliz', hp: 200, atk: 6, speed: 12, radius: 82, heavy: true, spawns: true },
+  zeleny: { name: tr('Zelený sliz'), note: tr('Nic zvláštního, jen jich bývá hodně.'), hp: 12, atk: 2, speed: 30, radius: 24 },
+  skokan: { name: tr('Skokan'), note: tr('Přeskočí přední řadu a útočí na ty, kdo stojí za hradbou.'), hp: 8, atk: 2, speed: 50, radius: 20, jumps: true },
+  delivy: { name: tr('Dělivý sliz'), note: tr('Po porážce se rozpadne na dva malé slizy.'), hp: 24, atk: 3, speed: 25, radius: 30, splits: true },
+  maly: { name: tr('Malý sliz'), note: tr('Zbude z dělivého slizu a vypouští ho Král Sliz.'), hp: 6, atk: 1, speed: 35, radius: 15 },
+  kysely: { name: tr('Kyselý sliz'), note: tr('Hradbám dává dvojnásobné zranění.'), hp: 18, atk: 3, speed: 25, radius: 26, acid: true },
+  velky: { name: tr('Velký sliz'), note: tr('Malý boss. Klubíčko ho skoro neodhodí.'), hp: 120, atk: 6, speed: 18, radius: 54, heavy: true },
+  kral: { name: tr('Král Sliz'), note: tr('Boss 10. vlny. Každých 10 sekund vypustí dva malé slizy.'), hp: 200, atk: 6, speed: 12, radius: 82, heavy: true, spawns: true },
 };
 
 export const KING_SPAWN_PERIOD = 10;
@@ -108,7 +127,20 @@ export type CardKey =
   | 'domek' | 'rybarna' | 'dvorek' | 'vez' | 'palisada'
   | UnitKey
   | 'santa' | 'klubicko' | 'mnau' | 'oprava' | 'rozkaz' | 'sul'
-  | 'prehlidka' | 'kasicka' | 'svacinka' | 'smetana';
+  | 'prehlidka' | 'kasicka' | 'svacinka' | 'smetana'
+  | 'najem' | 'salva' | 'cajovna' | 'ohnostroj' | 'mesec';
+
+/** Styly balíčku. Karty stejného stylu se navzájem posilují. */
+export type StyleKey = 'pevnost' | 'smecka' | 'kouzla' | 'poklad';
+
+export const STYLES: Record<StyleKey, { name: string; text: string }> = {
+  pevnost: { name: tr('Pevnost'), text: tr('Věže a budovy') },
+  smecka: { name: tr('Smečka'), text: tr('Hodně obránkyň pohromadě') },
+  kouzla: { name: tr('Kouzla'), text: tr('Hodně zahraných triků') },
+  poklad: { name: tr('Poklad'), text: tr('Ušetřené rybky') },
+};
+
+export const STYLE_KEYS = Object.keys(STYLES) as StyleKey[];
 
 export type CardType = 'eko' | 'stavba' | 'obrana' | 'trik';
 export type TargetKind = 'none' | 'side' | 'wall';
@@ -122,130 +154,171 @@ export interface CardDef {
   value: [number, number];
   /** Kolikrát je karta v osudí odměn (0 = nenabízí se). */
   weight: number;
+  style?: StyleKey;
   text: (v: number) => string;
 }
 
-export const plural = (n: number, one: string, few: string, many: string): string =>
-  !Number.isInteger(n) ? few : n === 1 ? one : n >= 2 && n <= 4 ? few : many;
+export { plural };
 
-const fish = (n: number) => `${n} ${plural(n, 'rybka', 'rybky', 'rybek')}`;
-const num = (n: number) => String(n).replace('.', ',');
+const fish = (n: number) => `${num(n)} ${plural(n, 'rybka', 'rybky', 'rybek')}`;
 
 /** Vylepšená obránkyně má životy i útok krát 1,5. */
 const unitText = (key: UnitKey, role: string) => (mul: number) => {
   const u = UNITS[key];
-  const pace = u.period === 1 ? '/s' : ` za\u00a0${num(u.period)}\u00a0s`;
-  if (u.haste) return `Zrychlí ostatní u\u00a0hradby o\u00a0${Math.round(u.haste * mul * 100)}\u00a0%\n♥ ${Math.round(u.hp * mul)}`;
-  const power = u.heal ? `léčí ${num(u.heal * mul)}/s` : `útok ${num(u.atk * mul)}${pace}`;
-  return `${role}\n♥ ${Math.round(u.hp * mul)}, ${power}`;
+  const hp = Math.round(u.hp * mul);
+  if (u.haste) return `${tr('Zrychlí ostatní u hradby o {0} %', Math.round(u.haste * mul * 100))}\n♥ ${hp}`;
+  const power = u.heal ? tr('léčí {0}/s', num(u.heal * mul))
+    : u.period === 1 ? tr('útok {0}/s', num(u.atk * mul)) : tr('útok {0} za {1} s', num(u.atk * mul), num(u.period));
+  return `${role}\n♥ ${hp}, ${power}`;
 };
 
 export const CARDS: Record<CardKey, CardDef> = {
   brigada: {
-    name: 'Brigáda', type: 'eko', cost: 0, target: 'none', value: [4, 6], weight: 0,
+    name: tr('Brigáda'), type: 'eko', cost: 0, target: 'none', value: [4, 6], weight: 0,
     text: (v) => `+${fish(v)}`,
   },
   trh: {
-    name: 'Rybí trh', type: 'eko', cost: 4, target: 'none', value: [2, 3], weight: 1,
-    text: (v) => `+${fish(v)} za každou volnou obyvatelku`,
+    name: tr('Rybí trh'), type: 'eko', cost: 4, target: 'none', value: [2, 3], weight: 1,
+    text: (v) => tr('+{0} za každou volnou obyvatelku', fish(v)),
   },
   dane: {
-    name: 'Výběr daní', type: 'eko', cost: 5, target: 'none', value: [2, 3], weight: 1,
-    text: (v) => `Hned vybere daň ${v}×`,
+    name: tr('Výběr daní'), type: 'eko', cost: 4, target: 'none', value: [2, 3], weight: 1, style: 'poklad',
+    text: (v) => tr('Hned vybere daň {0}×', v),
   },
   slofik: {
-    name: 'Šlofík', type: 'eko', cost: 2, target: 'none', value: [0, 1], weight: 1,
-    text: (v) => `Nová ruka je hned zdarma${v ? '. Dober 1 kartu' : ''}`,
+    name: tr('Šlofík'), type: 'eko', cost: 2, target: 'none', value: [0, 1], weight: 1,
+    text: (v) => (v ? tr('Nová ruka je hned zdarma. Dober 1 kartu') : tr('Nová ruka je hned zdarma')),
   },
   domek: {
-    name: 'Domek', type: 'stavba', cost: 10, target: 'none', value: [3, 5], weight: 2,
+    name: tr('Domek'), type: 'stavba', cost: 10, target: 'none', value: [3, 5], weight: 2,
     text: (v) => `+${v} ${plural(v, 'obyvatelka', 'obyvatelky', 'obyvatelek')}`,
   },
   rybarna: {
-    name: 'Rybárna', type: 'stavba', cost: 15, target: 'none', value: [2, 3], weight: 1,
-    text: (v) => `+${fish(v)} ke každé dani`,
+    name: tr('Rybárna'), type: 'stavba', cost: 15, target: 'none', value: [2, 3], weight: 1,
+    text: (v) => tr('+{0} ke každé dani', fish(v)),
   },
   dvorek: {
-    name: 'Tréninkový dvorek', type: 'stavba', cost: 18, target: 'none', value: [1, 1.5], weight: 1,
-    text: (v) => `Obránkyně mají +${num(v)} k útoku`,
+    name: tr('Tréninkový dvorek'), type: 'stavba', cost: 18, target: 'none', value: [1, 1.5], weight: 1, style: 'smecka',
+    text: (v) => tr('Obránkyně mají +{0} k útoku', num(v)),
   },
   vez: {
-    name: 'Strážní věž', type: 'stavba', cost: 20, target: 'side', value: [4, 6], weight: 1,
-    text: (v) => `Na zvolené straně střílí za ${v} každou sekundu`,
+    name: tr('Strážní věž'), type: 'stavba', cost: 20, target: 'side', value: [4, 6], weight: 1, style: 'pevnost',
+    text: (v) => tr('Na zvolené straně střílí za {0} každou sekundu', v),
   },
   palisada: {
-    name: 'Palisáda', type: 'stavba', cost: 25, target: 'side', value: [100, 150], weight: 1,
-    text: (v) => `Předsunutá hradba (♥ ${v}) a 2 místa pro budovy`,
+    name: tr('Palisáda'), type: 'stavba', cost: 25, target: 'side', value: [100, 150], weight: 1, style: 'pevnost',
+    text: (v) => tr('Předsunutá hradba (♥ {0}) a 2 místa pro budovy', v),
   },
   drapalka: {
-    name: 'Drápalka', type: 'obrana', cost: 11, target: 'wall', value: [1, 1.5], weight: 1,
-    text: unitText('drapalka', 'Přední řada.'),
+    name: tr('Drápalka'), type: 'obrana', cost: 11, target: 'wall', value: [1, 1.5], weight: 1,
+    text: unitText('drapalka', tr('Přední řada.')),
   },
   lucistnice: {
-    name: 'Lučištnice', type: 'obrana', cost: 14, target: 'wall', value: [1, 1.5], weight: 2,
-    text: unitText('lucistnice', 'Střílí zpoza hradby.'),
+    name: tr('Lučištnice'), type: 'obrana', cost: 14, target: 'wall', value: [1, 1.5], weight: 2,
+    text: unitText('lucistnice', tr('Střílí zpoza hradby.')),
   },
   stitonoska: {
-    name: 'Štítonoška', type: 'obrana', cost: 17, target: 'wall', value: [1, 1.5], weight: 2,
-    text: unitText('stitonoska', 'Přední řada.'),
+    name: tr('Štítonoška'), type: 'obrana', cost: 17, target: 'wall', value: [1, 1.5], weight: 2,
+    text: unitText('stitonoska', tr('Přední řada.')),
   },
   lecitelka: {
-    name: 'Léčitelka', type: 'obrana', cost: 20, target: 'wall', value: [1, 1.5], weight: 1,
-    text: unitText('lecitelka', 'Stojí za hradbou.'),
+    name: tr('Léčitelka'), type: 'obrana', cost: 20, target: 'wall', value: [1, 1.5], weight: 1,
+    text: unitText('lecitelka', tr('Stojí za hradbou.')),
   },
   bomberka: {
-    name: 'Bombardérka', type: 'obrana', cost: 25, target: 'wall', value: [1, 1.5], weight: 1,
-    text: unitText('bomberka', 'Až 3 slizy naráz.'),
+    name: tr('Bombardérka'), type: 'obrana', cost: 25, target: 'wall', value: [1, 1.5], weight: 1,
+    text: unitText('bomberka', tr('Až 3 slizy naráz.')),
   },
   santa: {
-    name: 'Šanta', type: 'trik', cost: 0, target: 'none', value: [2, 3], weight: 1,
-    text: (v) => `Dober ${v} karty. Pak zmizí z balíčku`,
+    name: tr('Šanta'), type: 'trik', cost: 0, target: 'none', value: [2, 3], weight: 1,
+    text: (v) => tr('Dober {0} karty. Pak zmizí z balíčku', v),
   },
   klubicko: {
-    name: 'Klubíčko', type: 'trik', cost: 3, target: 'side', value: [8, 12], weight: 1,
-    text: (v) => `${v} zranění všem slizům na straně a odhodí je`,
+    name: tr('Klubíčko'), type: 'trik', cost: 3, target: 'side', value: [8, 12], weight: 1, style: 'kouzla',
+    text: (v) => tr('{0} zranění všem slizům na straně a odhodí je', v),
   },
   mnau: {
-    name: 'Bojové zamňoukání', type: 'trik', cost: 4, target: 'wall', value: [8, 12], weight: 1,
-    text: (v) => `Útok u hradby 2× rychlejší na ${v}\u00a0s`,
+    name: tr('Bojové zamňoukání'), type: 'trik', cost: 4, target: 'wall', value: [8, 12], weight: 1,
+    text: (v) => tr('Útok u hradby 2× rychlejší na {0} s', v),
   },
   oprava: {
-    name: 'Oprava hradby', type: 'trik', cost: 5, target: 'wall', value: [50, 75], weight: 1,
-    text: (v) => `+${v} životů hradbě`,
+    name: tr('Oprava hradby'), type: 'trik', cost: 5, target: 'wall', value: [50, 75], weight: 1,
+    text: (v) => tr('+{0} životů hradbě', v),
   },
   rozkaz: {
-    name: 'Povolávací rozkaz', type: 'trik', cost: 5, target: 'none', value: [2, 3], weight: 1,
-    text: (v) => `Dober z balíčku ${v} obránkyně`,
+    name: tr('Povolávací rozkaz'), type: 'trik', cost: 5, target: 'none', value: [2, 3], weight: 1,
+    text: (v) => tr('Dober z balíčku {0} obránkyně', v),
   },
   sul: {
-    name: 'Sůl', type: 'trik', cost: 8, target: 'side', value: [15, 22], weight: 1,
-    text: (v) => `${v} zranění všem slizům na straně`,
+    name: tr('Sůl'), type: 'trik', cost: 8, target: 'side', value: [15, 22], weight: 1, style: 'kouzla',
+    text: (v) => tr('{0} zranění všem slizům na straně', v),
+  },
+
+  // Pevnost
+  najem: {
+    name: tr('Nájemné'), type: 'eko', cost: 2, target: 'none', value: [2, 3], weight: 1, style: 'pevnost',
+    text: (v) => tr('+{0} za každou budovu', fish(v)),
+  },
+  salva: {
+    name: tr('Salva'), type: 'trik', cost: 4, target: 'none', value: [5, 8], weight: 1, style: 'pevnost',
+    text: (v) => tr('Každá věž hned {0}× vystřelí', v),
+  },
+  // Smečka
+  ulicnice: {
+    name: tr('Uličnice'), type: 'obrana', cost: 8, target: 'wall', value: [1, 1.5], weight: 1, style: 'smecka',
+    text: unitText('ulicnice', tr('Nezabírá obyvatelku.')),
+  },
+  partacka: {
+    name: tr('Parťačka'), type: 'obrana', cost: 18, target: 'wall', value: [1, 1.5], weight: 1, style: 'smecka',
+    text: (mul) => unitText('partacka', tr('Útok +{0} za každou další u hradby', num(UNITS.partacka.pack! * mul)))(mul),
+  },
+  // Kouzla
+  carodejka: {
+    name: tr('Čarodějka'), type: 'obrana', cost: 16, target: 'wall', value: [1, 1.5], weight: 1, style: 'kouzla',
+    text: (mul) => unitText('carodejka', tr('Tvůj trik zraní slizy na její straně o {0}', UNITS.carodejka.spell! * mul))(mul),
+  },
+  cajovna: {
+    name: tr('Čajovna'), type: 'stavba', cost: 10, target: 'none', value: [2, 3], weight: 1, style: 'kouzla',
+    text: (v) => tr('+{0} za každý zahraný trik', fish(v)),
+  },
+  ohnostroj: {
+    name: tr('Ohňostroj'), type: 'trik', cost: 6, target: 'side', value: [3, 5], weight: 1, style: 'kouzla',
+    text: (v) => tr('{0} zranění všem na straně, +{1} za každý trik této vlny', RULES.fireworkBase, v),
+  },
+  // Poklad
+  zoldnerka: {
+    name: tr('Žoldnéřka'), type: 'obrana', cost: 16, target: 'wall', value: [1, 1.5], weight: 1, style: 'poklad',
+    text: (mul) => unitText('zoldnerka', tr('Útok +1 za každých {0} rybek, nejvýš +{1}', RULES.zoldnerkaPer, UNITS.zoldnerka.greed! * mul))(mul),
+  },
+  mesec: {
+    name: tr('Rána měšcem'), type: 'trik', cost: 3, target: 'side', value: [40, 60], weight: 1, style: 'poklad',
+    text: (v) => tr('Zraní největší sliz o tolik, kolik máš rybek, nejvýš o {0}', v),
+  },
+  kasicka: {
+    name: tr('Kasička'), type: 'stavba', cost: 10, target: 'none', value: [5, 8], weight: 1, style: 'poklad',
+    text: (v) => tr('Daň +1 za každých {0} ušetřených rybek, nejvýš +{1}', RULES.kasickaPer, v),
   },
 
   // Odemykají se hvězdičkami, viz UNLOCKS.
   sermirka: {
-    name: 'Šermířka', type: 'obrana', cost: 17, target: 'wall', value: [1, 1.5], weight: 2,
-    text: unitText('sermirka', 'Přední řada.'),
+    name: tr('Šermířka'), type: 'obrana', cost: 17, target: 'wall', value: [1, 1.5], weight: 2,
+    text: unitText('sermirka', tr('Přední řada.')),
   },
   trubacka: {
-    name: 'Trubačka', type: 'obrana', cost: 15, target: 'wall', value: [1, 1.5], weight: 1,
+    name: tr('Trubačka'), type: 'obrana', cost: 15, target: 'wall', value: [1, 1.5], weight: 1, style: 'smecka',
     text: unitText('trubacka', ''),
   },
   prehlidka: {
-    name: 'Přehlídka', type: 'eko', cost: 2, target: 'none', value: [1, 1.5], weight: 1,
-    text: (v) => `+${num(v)} ${plural(v, 'rybka', 'rybky', 'rybek')} za každou obránkyni`,
-  },
-  kasicka: {
-    name: 'Kasička', type: 'stavba', cost: 12, target: 'none', value: [5, 8], weight: 1,
-    text: (v) => `Daň +1 za každých ${RULES.kasickaPer} ušetřených rybek, nejvýš +${v}`,
+    name: tr('Přehlídka'), type: 'eko', cost: 2, target: 'none', value: [1, 1.5], weight: 1, style: 'smecka',
+    text: (v) => tr('+{0} za každou obránkyni', fish(v)),
   },
   svacinka: {
-    name: 'Svačinka', type: 'trik', cost: 4, target: 'wall', value: [20, 30], weight: 1,
-    text: (v) => `Vyléčí obránkyně u\u00a0hradby o\u00a0${v} životů`,
+    name: tr('Svačinka'), type: 'trik', cost: 4, target: 'wall', value: [20, 30], weight: 1,
+    text: (v) => tr('Vyléčí obránkyně u hradby o {0} životů', v),
   },
   smetana: {
-    name: 'Smetana', type: 'trik', cost: 5, target: 'side', value: [8, 12], weight: 1,
-    text: (v) => `Slizy na straně jsou ${v}\u00a0s dvakrát pomalejší`,
+    name: tr('Smetana'), type: 'trik', cost: 5, target: 'side', value: [8, 12], weight: 1, style: 'kouzla',
+    text: (v) => tr('Slizy na straně jsou {0} s dvakrát pomalejší', v),
   },
 };
 
@@ -258,16 +331,30 @@ export const cardText = (key: CardKey, up: boolean): string =>
 
 // ---------- Rádkyně ----------
 
-export type AdvisorKey = 'ucetni' | 'stavitelka' | 'kucharka' | 'postovni' | 'zvedka' | 'svadlena';
+export type AdvisorKey =
+  | 'ucetni' | 'stavitelka' | 'kucharka' | 'postovni' | 'zvedka' | 'svadlena'
+  | 'delostrelkyne' | 'naborarka' | 'knihovnice' | 'bankerka';
 
-export const ADVISORS: Record<AdvisorKey, { name: string; text: string; value: number }> = {
-  ucetni: { name: 'Účetní', text: 'Brigáda dává o 2 rybky víc', value: 2 },
-  stavitelka: { name: 'Stavitelka', text: 'Hradby mají o 50 životů víc', value: 50 },
-  kucharka: { name: 'Kuchařka', text: 'Obránkyně mají o 5 životů víc', value: 5 },
-  postovni: { name: 'Poštovní', text: 'Časovač dobírání je o 4 s kratší', value: 4 },
-  zvedka: { name: 'Zvědka', text: 'Za dřív zavolanou vlnu je dvakrát víc rybek', value: 2 },
-  svadlena: { name: 'Švadlena', text: 'Nová ruka má o 1 kartu víc', value: 1 },
+export const ADVISORS: Record<AdvisorKey, { name: string; text: string; value: number; style?: StyleKey }> = {
+  ucetni: { name: tr('Účetní'), text: tr('Brigáda dává o 2 rybky víc'), value: 2 },
+  stavitelka: { name: tr('Stavitelka'), text: tr('Hradby mají o 50 životů víc'), value: 50 },
+  kucharka: { name: tr('Kuchařka'), text: tr('Obránkyně mají o 5 životů víc'), value: 5 },
+  postovni: { name: tr('Poštovní'), text: tr('Časovač dobírání je o 4 s kratší'), value: 4 },
+  zvedka: { name: tr('Zvědka'), text: tr('Za dřív zavolanou vlnu je dvakrát víc rybek'), value: 2 },
+  svadlena: { name: tr('Švadlena'), text: tr('Nová ruka má o 1 kartu víc'), value: 1 },
+  // Mění pravidla, každá podporuje jeden styl.
+  delostrelkyne: {
+    name: tr('Dělostřelkyně'), text: tr('I ostatní budovy střílí jako věž, za 2 každou sekundu'), value: 2, style: 'pevnost',
+  },
+  naborarka: { name: tr('Náborářka'), text: tr('Když obránkyně uteče, přiběhne za ni Uličnice'), value: 1, style: 'smecka' },
+  knihovnice: { name: tr('Knihovnice'), text: tr('Do každé nové ruky přidá 1 trik zdarma. Po zahrání nebo odložení zmizí'), value: 1, style: 'kouzla' },
+  bankerka: {
+    name: tr('Bankéřka'), text: tr('Dokud máš aspoň {0} rybek, stojí karty o 4 méně', RULES.bankGold), value: 4, style: 'poklad',
+  },
 };
+
+/** Z čeho Knihovnice vybírá trik zdarma. */
+export const LOANS: CardKey[] = ['klubicko', 'sul', 'ohnostroj', 'mnau'];
 
 export const ADVISOR_KEYS = Object.keys(ADVISORS) as AdvisorKey[];
 
@@ -285,13 +372,13 @@ export interface LeaderDef {
 
 export const LEADERS: Record<LeaderKey, LeaderDef> = {
   micka: {
-    name: 'Starostka Micka', skill: 'Výprodej',
-    text: `Odhodí ruku, za každou kartu dá ${RULES.leaderGoldPerCard} rybky a dobere novou`,
+    name: tr('Starostka Micka'), skill: tr('Výprodej'),
+    text: tr('Odhodí ruku, za každou kartu dá {0} rybky a dobere novou', RULES.leaderGoldPerCard),
     deck: ['brigada', 'brigada', 'brigada', 'drapalka', 'drapalka', 'drapalka', 'lucistnice', 'domek'],
   },
   liza: {
-    name: 'Generálka Líza', skill: 'Poplach',
-    text: `Všechny obránkyně útočí ${RULES.alarmSeconds}\u00a0s dvakrát rychleji a vyléčí se o ${RULES.alarmHeal} životů`,
+    name: tr('Generálka Líza'), skill: tr('Poplach'),
+    text: tr('Všechny obránkyně útočí {0} s dvakrát rychleji a vyléčí se o {1} životů', RULES.alarmSeconds, RULES.alarmHeal),
     deck: ['brigada', 'brigada', 'brigada', 'drapalka', 'drapalka', 'stitonoska', 'rozkaz', 'domek'],
   },
 };
@@ -315,7 +402,7 @@ export const UNLOCKS: Unlock[] = [
   { stars: 33, kind: 'card', key: 'prehlidka' },
   { stars: 44, kind: 'card', key: 'trubacka' },
   { stars: 56, kind: 'card', key: 'smetana' },
-  { stars: 69, kind: 'card', key: 'kasicka' },
+  { stars: 69, kind: 'card', key: 'salva' },
   { stars: 83, kind: 'advisor', key: 'svadlena' },
   { stars: 100, kind: 'leader', key: 'liza' },
 ];
@@ -328,11 +415,11 @@ export interface Mods {
 
 /** Stupně obtížnosti. Každý platí i se všemi ztíženími pod sebou. */
 export const LEVELS: { text: string; mods: Partial<Mods> }[] = [
-  { text: 'Základní hra bez ztížení', mods: {} },
-  { text: 'Obchodnice chce za kartu 45 rybek', mods: { shopPrice: 45 } },
-  { text: 'Slizy mají o 10 % víc životů', mods: { enemyHp: 1.1 } },
-  { text: 'Slizy útočí o 10 % silněji', mods: { enemyAtk: 1.1 } },
-  { text: 'Slizy mají o dalších 10 % víc životů', mods: { enemyHp: 1.2 } },
+  { text: tr('Základní hra bez ztížení'), mods: {} },
+  { text: tr('Obchodnice chce za kartu 45 rybek'), mods: { shopPrice: 45 } },
+  { text: tr('Slizy mají o 10 % víc životů'), mods: { enemyHp: 1.1 } },
+  { text: tr('Slizy útočí o 10 % silněji'), mods: { enemyAtk: 1.1 } },
+  { text: tr('Slizy mají o dalších 10 % víc životů'), mods: { enemyHp: 1.2 } },
 ];
 
 export const modsFor = (level: number): Mods => Object.assign(

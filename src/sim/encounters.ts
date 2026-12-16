@@ -1,5 +1,5 @@
 // Vlny, cesty a události. Spolu s data.ts jediné místo, kde se mění vyvážení.
-import { plural } from './data.ts';
+import { plural, tr } from '../i18n.ts';
 import type { CardKey, EnemyKey, UnitKey } from './data.ts';
 
 // ---------- Vlny ----------
@@ -27,7 +27,7 @@ export const STAGES: Stage[] = [
       one('Skákavá hlídka', ['zeleny', 2], ['skokan', 2]),
     ],
     hard: [
-      one('Velký houf', ['zeleny', 9]),
+      one('Velký houf', ['zeleny', 8]),
       one('Skokani v trávě', ['zeleny', 5], ['skokan', 4]),
       both('Zelené kleště', ['zeleny', 5]),
     ],
@@ -39,8 +39,8 @@ export const STAGES: Stage[] = [
       both('Zelené kleště', ['zeleny', 3]),
     ],
     hard: [
-      one('Kyselá ochutnávka', ['zeleny', 5], ['kysely', 2]),
-      two('Skokaní smečka', [['skokan', 5]], [['zeleny', 6]]),
+      one('Kyselá ochutnávka', ['zeleny', 4], ['kysely', 2]),
+      two('Skokaní smečka', [['skokan', 4]], [['zeleny', 5]]),
       two('Dělivá dvojice', [['zeleny', 4], ['delivy', 1]], [['zeleny', 3], ['delivy', 1]]),
     ],
   },
@@ -100,12 +100,14 @@ export const STAGES: Stage[] = [
 export const WAVE_COUNT = STAGES.length;
 
 /** Co hráč dostane navíc, když odrazí těžší cestu. */
-export type RewardKey = 'gold' | 'upcard' | 'improve';
-export const REWARD_GOLD = 25;
+export type RewardKey = 'gold' | 'upcard' | 'improve' | 'home';
+export const REWARD_GOLD = 35;
+export const REWARD_HOME = 2;
 export const REWARDS: Record<RewardKey, string> = {
-  gold: `Navíc ${REWARD_GOLD} rybek`,
-  upcard: 'Karty v odměně budou vylepšené',
-  improve: 'Navíc úprava balíčku',
+  gold: tr('Navíc {0} rybek', REWARD_GOLD),
+  home: tr('Přistěhují se {0} obyvatelky', REWARD_HOME),
+  upcard: tr('Karty v odměně budou vylepšené'),
+  improve: tr('Navíc úprava balíčku'),
 };
 export const REWARD_KEYS = Object.keys(REWARDS) as RewardKey[];
 
@@ -139,84 +141,84 @@ export interface EventDef { name: string; text: string; options: [EventOption, E
 export type EventKey =
   | 'toulava' | 'ulovek' | 'rodina' | 'studna' | 'veteranka' | 'zednice' | 'truhla' | 'kovarna' | 'slavnost';
 
-const pay = (n: number) => `Zaplatíš ${n} ${plural(n, 'rybku', 'rybky', 'rybek')}.`;
+const pay = (n: number) => tr('Zaplatíš {0}.', `${n} ${plural(n, 'rybku', 'rybky', 'rybek')}`);
 
 export const EVENTS: Record<EventKey, EventDef> = {
   toulava: {
-    name: 'Toulavá kočka', text: 'U brány sedí hubená cizinka. Za pár rybek prý bude bojovat s vámi.',
+    name: tr('Toulavá kočka'), text: tr('U brány sedí hubená cizinka. Za pár rybek prý bude bojovat s vámi.'),
     options: [
       {
-        label: 'Nakrmit ji', hint: `${pay(10)} Na 60 % se přidá jako Drápalka, jinak s rybkami uteče.`, cost: 10, chance: 0.6,
-        effects: [{ k: 'unit', key: 'drapalka' }], after: 'Najedla se a bez řečí se postavila k hradbě.',
-        bad: { effects: [], after: 'Popadla rybky a už ji nikdo neviděl.' },
+        label: tr('Nakrmit ji'), hint: `${pay(10)} ${tr('Na 60 % se přidá jako Drápalka, jinak s rybkami uteče.')}`, cost: 10, chance: 0.6,
+        effects: [{ k: 'unit', key: 'drapalka' }], after: tr('Najedla se a bez řečí se postavila k hradbě.'),
+        bad: { effects: [], after: tr('Popadla rybky a už ji nikdo neviděl.') },
       },
-      { label: 'Poslat ji dál', hint: 'Nic se nestane.', effects: [], after: 'Pokrčila rameny a odešla do tmy.' },
+      { label: tr('Poslat ji dál'), hint: tr('Nic se nestane.'), effects: [], after: tr('Pokrčila rameny a odešla do tmy.') },
     ],
   },
   ulovek: {
-    name: 'Velký úlovek', text: 'Rybářky sotva dotáhly sítě. Co s tolika rybami?',
+    name: tr('Velký úlovek'), text: tr('Rybářky sotva dotáhly sítě. Co s tolika rybami?'),
     options: [
-      { label: 'Prodat je na trhu', hint: 'Dostaneš 20 rybek.', effects: [{ k: 'gold', n: 20 }], after: 'Do večera bylo vyprodáno.' },
+      { label: tr('Prodat je na trhu'), hint: tr('Dostaneš 20 rybek.'), effects: [{ k: 'gold', n: 20 }], after: tr('Do večera bylo vyprodáno.') },
       {
-        label: 'Nasolit je', hint: 'Do balíčku dostaneš vylepšenou Sůl.', effects: [{ k: 'card', key: 'sul', up: true }],
-        after: 'Ryby jsou v sudech a soli zbylo dost i na slizy.',
+        label: tr('Nasolit je'), hint: tr('Do balíčku dostaneš vylepšenou Sůl.'), effects: [{ k: 'card', key: 'sul', up: true }],
+        after: tr('Ryby jsou v sudech a soli zbylo dost i na slizy.'),
       },
     ],
   },
   rodina: {
-    name: 'Rodina ze sousední vsi', text: 'Slizy jim zaplavily domy. Hledají střechu nad hlavou.',
+    name: tr('Rodina ze sousední vsi'), text: tr('Slizy jim zaplavily domy. Hledají střechu nad hlavou.'),
     options: [
-      { label: 'Ubytovat je', hint: `${pay(30)} Přibydou 2 obyvatelky.`, cost: 30, effects: [{ k: 'citizens', n: 2 }], after: 'Večer už jejich koťata honila ocásky po náměstí.' },
-      { label: 'Ukázat jim cestu dál', hint: 'Z vděčnosti ti dají 10 rybek.', effects: [{ k: 'gold', n: 10 }], after: 'Dlouho ještě mávaly z kopce.' },
+      { label: tr('Ubytovat je'), hint: `${pay(30)} ${tr('Přibydou 2 obyvatelky.')}`, cost: 30, effects: [{ k: 'citizens', n: 2 }], after: tr('Večer už jejich koťata honila ocásky po náměstí.') },
+      { label: tr('Ukázat jim cestu dál'), hint: tr('Z vděčnosti ti dají 10 rybek.'), effects: [{ k: 'gold', n: 10 }], after: tr('Dlouho ještě mávaly z kopce.') },
     ],
   },
   studna: {
-    name: 'Bublající studna', text: 'Ve studni svítí sliz. Kovářka tvrdí, že v něm jde vylepšit cokoli.',
+    name: tr('Bublající studna'), text: tr('Ve studni svítí sliz. Kovářka tvrdí, že v něm jde vylepšit cokoli.'),
     options: [
       {
-        label: 'Nabrat sliz', hint: 'Vylepší náhodnou kartu. V příští vlně přijde na každé straně 1 zelený sliz navíc.',
-        effects: [{ k: 'upgrade' }, { k: 'slimes', n: 1 }], after: 'Povedlo se. Ze studny je ale slyšet naštvané bublání.',
+        label: tr('Nabrat sliz'), hint: tr('Vylepší náhodnou kartu. V příští vlně přijde na každé straně 1 zelený sliz navíc.'),
+        effects: [{ k: 'upgrade' }, { k: 'slimes', n: 1 }], after: tr('Povedlo se. Ze studny je ale slyšet naštvané bublání.'),
       },
-      { label: 'Zasypat studnu', hint: 'Zbylé kamení opraví hradby o 30 životů.', effects: [{ k: 'walls', n: 30 }], after: 'Bublání ustalo a hradby jsou zase o kus pevnější.' },
+      { label: tr('Zasypat studnu'), hint: tr('Zbylé kamení opraví hradby o 30 životů.'), effects: [{ k: 'walls', n: 30 }], after: tr('Bublání ustalo a hradby jsou zase o kus pevnější.') },
     ],
   },
   veteranka: {
-    name: 'Stará šermířka', text: 'Kdysi porazila tři Velké slizy. Teď hledá žákyně.',
+    name: tr('Stará šermířka'), text: tr('Kdysi porazila tři Velké slizy. Teď hledá žákyně.'),
     options: [
-      { label: 'Zaplatit výcvik', hint: `${pay(15)} Vylepší náhodnou kartu obránkyně.`, cost: 15, effects: [{ k: 'upgrade', units: true }], after: 'Trénovalo se až do rána.' },
-      { label: 'Poslechnout si historky', hint: 'Do balíčku dostaneš Bojové zamňoukání.', effects: [{ k: 'card', key: 'mnau' }], after: 'Ten její válečný pokřik si pamatujete všechny.' },
+      { label: tr('Zaplatit výcvik'), hint: `${pay(15)} ${tr('Vylepší náhodnou kartu obránkyně.')}`, cost: 15, effects: [{ k: 'upgrade', units: true }], after: tr('Trénovalo se až do rána.') },
+      { label: tr('Poslechnout si historky'), hint: tr('Do balíčku dostaneš Bojové zamňoukání.'), effects: [{ k: 'card', key: 'mnau' }], after: tr('Ten její válečný pokřik si pamatujete všechny.') },
     ],
   },
   zednice: {
-    name: 'Parta zednic', text: 'Jdou kolem s plným vozem cihel a obhlížejí vaše hradby.',
+    name: tr('Parta zednic'), text: tr('Jdou kolem s plným vozem cihel a obhlížejí vaše hradby.'),
     options: [
-      { label: 'Najmout je', hint: `${pay(20)} Hradby budou mít o 25 životů víc a úplně se opraví.`, cost: 20, effects: [{ k: 'wallMax', n: 25 }, { k: 'walls', n: 999 }], after: 'Ráno stály hradby o dvě řady cihel vyšší.' },
-      { label: 'Pronajmout jim dvorek', hint: 'Dostaneš 10 rybek.', effects: [{ k: 'gold', n: 10 }], after: 'Přespaly, zaplatily a jely dál.' },
+      { label: tr('Najmout je'), hint: `${pay(20)} ${tr('Hradby budou mít o 25 životů víc a úplně se opraví.')}`, cost: 20, effects: [{ k: 'wallMax', n: 25 }, { k: 'walls', n: 999 }], after: tr('Ráno stály hradby o dvě řady cihel vyšší.') },
+      { label: tr('Pronajmout jim dvorek'), hint: tr('Dostaneš 10 rybek.'), effects: [{ k: 'gold', n: 10 }], after: tr('Přespaly, zaplatily a jely dál.') },
     ],
   },
   truhla: {
-    name: 'Truhla v příkopu', text: 'Je zamčená, těžká a něco se v ní hýbe.',
+    name: tr('Truhla v příkopu'), text: tr('Je zamčená, těžká a něco se v ní hýbe.'),
     options: [
       {
-        label: 'Otevřít ji', hint: 'Na 60 % je v ní 35 rybek. Jinak vyletí slizy a každá hradba přijde o 25 životů.', chance: 0.6,
-        effects: [{ k: 'gold', n: 35 }], after: 'Hýbaly se v ní čerstvé rybky. Je jich plná truhla!',
-        bad: { effects: [{ k: 'walls', n: -25 }], after: 'Vyletěly slizy a ohlodaly hradby, než jste je zahnaly.' },
+        label: tr('Otevřít ji'), hint: tr('Na 60 % je v ní 35 rybek. Jinak vyletí slizy a každá hradba přijde o 25 životů.'), chance: 0.6,
+        effects: [{ k: 'gold', n: 35 }], after: tr('Hýbaly se v ní čerstvé rybky. Je jich plná truhla!'),
+        bad: { effects: [{ k: 'walls', n: -25 }], after: tr('Vyletěly slizy a ohlodaly hradby, než jste je zahnaly.') },
       },
-      { label: 'Prodat ji zavřenou', hint: 'Dostaneš 12 rybek.', effects: [{ k: 'gold', n: 12 }], after: 'Kupkyně si ji odvezla a radši se neptala.' },
+      { label: tr('Prodat ji zavřenou'), hint: tr('Dostaneš 12 rybek.'), effects: [{ k: 'gold', n: 12 }], after: tr('Kupkyně si ji odvezla a radši se neptala.') },
     ],
   },
   kovarna: {
-    name: 'Pojízdná kovárna', text: 'Kovářka na chvíli zastavila na náměstí a pec má ještě teplou.',
+    name: tr('Pojízdná kovárna'), text: tr('Kovářka na chvíli zastavila na náměstí a pec má ještě teplou.'),
     options: [
-      { label: 'Zatopit v peci', hint: `${pay(20)} Jednu kartu vylepšíš, nebo odstraníš.`, cost: 20, effects: [{ k: 'improve' }], after: 'Pec žhne. Tak co to bude?' },
-      { label: 'Prodat jí staré železo', hint: 'Dostaneš 8 rybek.', effects: [{ k: 'gold', n: 8 }], after: 'Všechno se hodí, říkala a odjela.' },
+      { label: tr('Zatopit v peci'), hint: `${pay(20)} ${tr('Jednu kartu vylepšíš, nebo odstraníš.')}`, cost: 20, effects: [{ k: 'improve' }], after: tr('Pec žhne. Tak co to bude?') },
+      { label: tr('Prodat jí staré železo'), hint: tr('Dostaneš 8 rybek.'), effects: [{ k: 'gold', n: 8 }], after: tr('Všechno se hodí, říkala a odjela.') },
     ],
   },
   slavnost: {
-    name: 'Svátek tlapek', text: 'Celé město chce slavit. Jen jestli je na to vhodná chvíle.',
+    name: tr('Svátek tlapek'), text: tr('Celé město chce slavit. Jen jestli je na to vhodná chvíle.'),
     options: [
-      { label: 'Uspořádat slavnost', hint: `${pay(15)} Přibyde 1 obyvatelka a všechny obránkyně se vyléčí.`, cost: 15, effects: [{ k: 'citizens', n: 1 }, { k: 'heal' }], after: 'Tančilo se celou noc a jedna návštěvnice už zůstala.' },
-      { label: 'Slavit doma', hint: 'Dostaneš 10 rybek.', effects: [{ k: 'gold', n: 10 }], after: 'Klidný večer u krbu neuškodil.' },
+      { label: tr('Uspořádat slavnost'), hint: `${pay(15)} ${tr('Přibyde 1 obyvatelka a všechny obránkyně se vyléčí.')}`, cost: 15, effects: [{ k: 'citizens', n: 1 }, { k: 'heal' }], after: tr('Tančilo se celou noc a jedna návštěvnice už zůstala.') },
+      { label: tr('Slavit doma'), hint: tr('Dostaneš 10 rybek.'), effects: [{ k: 'gold', n: 10 }], after: tr('Klidný večer u krbu neuškodil.') },
     ],
   },
 };

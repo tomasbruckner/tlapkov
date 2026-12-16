@@ -1,5 +1,5 @@
 // Přehraje stovky her a vypíše, jak těžká hra je:  npm run balance -- 400
-import { LEADER_KEYS, LEADERS, LEVELS, RULES, UNLOCKS } from '../src/sim/data.ts';
+import { LEADER_KEYS, LEADERS, LEVELS, RULES, STYLES, STYLE_KEYS, UNLOCKS } from '../src/sim/data.ts';
 import { WAVE_COUNT } from '../src/sim/encounters.ts';
 import { BOTS, autoplay } from '../src/sim/bot.ts';
 import type { BotStyle } from '../src/sim/bot.ts';
@@ -13,7 +13,7 @@ const list = (a: number[], f: (n: number, w: number) => string) =>
 
 function measure(style: BotStyle, setup: Setup) {
   const lost = perWave(), seen = perWave(), gold = perWave(), units = perWave();
-  let won = 0, time = 0, saves = 0, stars = 0;
+  let won = 0, time = 0, saves = 0, stars = 0, own = 0;
   for (let seed = 1; seed <= N; seed++) {
     let last = 0;
     let fell = false;
@@ -26,13 +26,14 @@ function measure(style: BotStyle, setup: Setup) {
       units[last] += s.units.length;
     });
     stars += g.cleared + (g.phase === 'won' ? RULES.winStars : 0);
+    if (style.deck) own += g.styleCount(style.deck);
     if (g.phase === 'won') {
       won++;
       time += g.time;
       if (fell) saves++;
     } else lost[g.wave]++;
   }
-  return { lost, seen, gold, units, won, time, saves, rate: `${((100 * won) / N).toFixed(0)} %`, stars: (stars / N).toFixed(1) };
+  return { lost, seen, gold, units, won, time, saves, rate: `${((100 * won) / N).toFixed(0)} %`, stars: (stars / N).toFixed(1), own: (own / N).toFixed(1) };
 }
 
 for (const style of BOTS) {
@@ -49,6 +50,11 @@ const best = BOTS[3];
 console.log(`\n${best.name} podle toho, jakou cestu volí`);
 for (const [path, label] of [['easy', 'vždy klidnější'], ['hard', 'vždy těžší'], ['smart', 'podle síly obrany']] as const) {
   console.log(`  ${label.padEnd(18)} ${measure({ ...best, path }, BASE_SETUP).rate}`);
+}
+console.log(`\n${best.name} podle stylu balíčku (bez odemčených věcí / se vším, karet stylu na konci hry)`);
+for (const deck of STYLE_KEYS) {
+  const [a, b] = [[], UNLOCKS.map((u) => u.key)].map((unlocked) => measure({ ...best, deck }, { ...BASE_SETUP, unlocked }));
+  console.log(`  ${STYLES[deck].name.padEnd(9)} ${a.rate} / ${b.rate}   karet ${a.own} / ${b.own}`);
 }
 console.log(`\n${best.name} podle stupně obtížnosti (bez odemčených věcí / se vším)`);
 const all = UNLOCKS.map((u) => u.key);

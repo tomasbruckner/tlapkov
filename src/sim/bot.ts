@@ -1,6 +1,6 @@
 // Jednoduchý automatický hráč pro ověřování obtížnosti.
-import { CARDS, isUnit } from './data.ts';
-import type { CardKey, Side } from './data.ts';
+import { ADVISORS, CARDS, RULES, UNITS, isUnit } from './data.ts';
+import type { CardKey, Side, StyleKey } from './data.ts';
 import { EVENTS } from './encounters.ts';
 import type { Card, Game, Target } from './game.ts';
 
@@ -14,6 +14,8 @@ export interface BotStyle {
   full: boolean;
   /** Kterou cestu volí: vždy klidnější, vždy těžší, nebo podle síly obrany. */
   path: 'easy' | 'hard' | 'smart';
+  /** Který styl balíčku skládá. Bez něj se drží toho, kterého už má nejvíc. */
+  deck?: StyleKey;
 }
 
 export const BOTS: BotStyle[] = [
@@ -25,12 +27,14 @@ export const BOTS: BotStyle[] = [
 ];
 
 const TASTE: CardKey[] = [
-  'bomberka', 'lucistnice', 'sermirka', 'rybarna', 'domek', 'stitonoska', 'vez', 'trubacka', 'dvorek', 'trh',
-  'prehlidka', 'sul', 'lecitelka', 'drapalka', 'palisada', 'dane', 'smetana', 'santa', 'kasicka', 'oprava',
+  'bomberka', 'lucistnice', 'sermirka', 'rybarna', 'domek', 'ulicnice', 'stitonoska', 'vez', 'trubacka', 'partacka',
+  'zoldnerka', 'dvorek', 'trh', 'carodejka', 'prehlidka', 'sul', 'lecitelka', 'drapalka', 'palisada', 'dane',
+  'ohnostroj', 'smetana', 'santa', 'kasicka', 'cajovna', 'najem', 'mesec', 'salva', 'oprava',
   'mnau', 'svacinka', 'klubicko', 'rozkaz',
   'slofik', 'brigada',
 ];
-const taste = (k: CardKey) => TASTE.indexOf(k);
+/** O kolik míst si v pořadí polepší karta rozestavěného stylu. */
+const STYLE_PULL = 14;
 
 export class Bot {
   private wait = 0;
@@ -40,6 +44,20 @@ export class Bot {
   constructor(game: Game, style: BotStyle) {
     this.game = game;
     this.style = style;
+  }
+
+  private get lead(): StyleKey | undefined { return this.style.deck ?? this.game.leadStyles[0]; }
+
+  /** Čím nižší číslo, tím radši kartu má. */
+  private taste(k: CardKey): number {
+    return TASTE.indexOf(k) - (CARDS[k].style && CARDS[k].style === this.lead ? STYLE_PULL : 0);
+  }
+
+  /** Kolik rybek si nechává stranou, když z úspor něco má. */
+  private get reserve(): number {
+    const g = this.game;
+    const pays = g.has('bankerka') || g.buildings.some((b) => b.key === 'kasicka') || g.units.some((u) => u.key === 'zoldnerka');
+    return pays && g.units.length >= g.wave + 4 ? RULES.bankGold : 0;
   }
 
   step(dt: number): void {
@@ -53,6 +71,7 @@ export class Bot {
     let best: { card: Card; target: Target; score: number } | undefined;
     for (const card of g.hand) {
       const { target, score } = this.rate(card);
+      if (CARDS[card.key].type !== 'eko' && score < 8 && g.gold - g.cost(card) < this.reserve && !g.enemies.length) continue;
       if (score > (best?.score ?? 0) && !g.whyNot(card, target)) best = { card, target, score };
     }
     if (best) g.play(best.card.id, best.target);
@@ -92,9 +111,17 @@ export class Bot {
     const t = (target: Target, score: number) => ({ target, score });
 
     if (isUnit(card.key)) {
-      const allies = g.units.filter((u) => u.wall.side === weak.side).length;
-      return t(weak, (card.key === 'lecitelka' || card.key === 'trubacka') && allies < 3 ? 0 : 6);
+      const allies = (s: Side) => g.units.filter((u) => u.wall.side === s).length;
+      if (UNITS[card.key].pack) return t({ side: allies(0) >= allies(1) ? 0 : 1 }, 6);
+      if (card.key === 'ulicnice') return t(weak, 6.2);
+      return t(weak, (card.key === 'lecitelka' || card.key === 'trubacka') && allies(weak.side) < 3 ? 0 : 6);
     }
+    // S Čajovnou nebo Čarodějkou se vyplatí zahrát trik i na pár slizů.
+    const engine = g.buildings.some((b) => b.key === 'cajovna') || g.units.some((u) => u.key === 'carodejka');
+    const mage = engine || this.lead === 'kouzla';
+    const crowd = mage ? 1 : 3;
+    const near = mage ? g.enemies.filter((e) => e.side === hot.side && e.d < 620).length : close;
+    const zap = mage && near >= 2 ? 6.4 : 5;
     switch (card.key) {
       case 'brigada': return t(weak, 10);
       case 'trh': return t(weak, g.free >= 3 ? 9 : 0);
@@ -102,7 +129,15 @@ export class Bot {
       case 'domek': return t(weak, g.free > 3 ? 0 : 7.5);
       case 'rybarna': return t(weak, g.wave < 8 ? 7 : 0);
       case 'prehlidka': return t(weak, g.units.length >= 4 ? 9 : 0);
-      case 'kasicka': return t(weak, g.wave < 7 ? 5 : 0);
+      case 'kasicka': return t(weak, g.wave < 7 ? 6.5 : 0);
+      case 'najem': return t(weak, g.buildings.length >= 2 ? 9 : 0);
+      case 'cajovna': return t(weak, g.wave < 8 && g.allCards().filter((c) => CARDS[c.key].type === 'trik').length >= 2 ? 6.5 : 0);
+      case 'salva': return t(weak, g.enemies.filter((e) => e.d < 440).length >= 2 ? 6.3 : 0);
+      case 'ohnostroj': return t(hot, near >= Math.min(2, crowd) ? zap - 0.1 : 0); // až po ostatních tricích
+      case 'mesec': {
+        const dmg = g.now(card)!.n;
+        return t(hot, dmg >= 15 && g.enemies.some((e) => e.side === hot.side && e.hp >= dmg * 0.7) ? 6.1 : 0);
+      }
       case 'svacinka': {
         const hurt = g.units.filter((u) => u.wall === wall).reduce((n, u) => n + Math.min(20, u.max - u.hp), 0);
         return t(hot, hurt >= 35 ? 6.5 : 0);
@@ -116,7 +151,7 @@ export class Bot {
       case 'mnau':
       case 'klubicko':
       case 'smetana':
-      case 'sul': return t(hot, close >= 3 ? 5 : 0);
+      case 'sul': return t(hot, near >= crowd ? zap : 0);
       default: return t(weak, 0);
     }
   }
@@ -127,18 +162,19 @@ export class Bot {
     const price = g.mods.shopPrice;
     if (c.kind === 'card') {
       if (!this.style.rewards) return g.pickCard(null);
-      const order = c.options.map((k, i) => ({ k, i })).sort((a, b) => taste(a.k) - taste(b.k));
+      const order = c.options.map((k, i) => ({ k, i })).sort((a, b) => this.taste(a.k) - this.taste(b.k));
       return g.pickCard(order[0].i);
     }
     if (c.kind === 'shop') {
       if (this.style.rewards) {
         c.options.forEach((o, i) => {
-          if (CARDS[o.key].type !== 'trik' && g.gold >= price) g.buy(i);
+          const wanted = CARDS[o.key].type !== 'trik' || CARDS[o.key].style === this.lead;
+          if (wanted && g.gold >= price) g.buy(i);
         });
       }
       return g.leaveShop();
     }
-    if (c.kind === 'advisor') return g.pickAdvisor(0);
+    if (c.kind === 'advisor') return g.pickAdvisor(Math.max(0, c.options.findIndex((a) => ADVISORS[a].style === this.lead)));
     if (c.kind === 'path') {
       const strong = g.units.length >= c.wave + 4 && g.walls.flat().every((w) => w.hp >= 70);
       return g.pickPath(this.style.path === 'hard' || (this.style.path === 'smart' && strong) ? 1 : 0);
@@ -151,7 +187,7 @@ export class Bot {
     if (!this.style.full) return g.improve(null);
     const pick = g.allCards()
       .filter((k) => !k.up && k.key !== 'domek')
-      .sort((a, b) => taste(a.key) - taste(b.key))[0];
+      .sort((a, b) => this.taste(a.key) - this.taste(b.key))[0];
     g.improve(pick?.id ?? null);
   }
 }

@@ -1,10 +1,10 @@
 // Jednoduché zvuky syntetizované za běhu, bez zvukových souborů.
 import type { GameEvent } from '../sim/game.ts';
+import { settings } from './settings.ts';
 
 type Wave = OscillatorType;
 
 export class Audio {
-  muted = localStorage.getItem('tlapkov.muted') === '1';
   private ctx: AudioContext | null = null;
   private last = new Map<string, number>();
 
@@ -14,13 +14,9 @@ export class Audio {
     if (this.ctx.state === 'suspended') void this.ctx.resume();
   }
 
-  toggle(): void {
-    this.muted = !this.muted;
-    localStorage.setItem('tlapkov.muted', this.muted ? '1' : '0');
-  }
-
   private tone(from: number, to: number, dur: number, vol: number, wave: Wave = 'sine', delay = 0): void {
-    if (!this.ctx || this.muted) return;
+    const loud = vol * settings.volume;
+    if (!this.ctx || settings.muted || loud < 0.0005) return;
     const t = this.ctx.currentTime + delay;
     const o = this.ctx.createOscillator();
     const g = this.ctx.createGain();
@@ -28,7 +24,7 @@ export class Audio {
     o.frequency.setValueAtTime(from, t);
     o.frequency.exponentialRampToValueAtTime(Math.max(30, to), t + dur);
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(loud, t + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g).connect(this.ctx.destination);
     o.start(t);
@@ -66,6 +62,9 @@ export class Audio {
         case 'yarn': this.tone(120, 480, 0.6, 0.08); break;
         case 'salt': this.tone(2400, 900, 0.5, 0.025, 'triangle'); break;
         case 'cream': this.tone(600, 140, 0.5, 0.06); break;
+        case 'fireworks': [0, 0.12, 0.26].forEach((at) => this.tone(1500, 220, 0.3, 0.035, 'triangle', at)); break;
+        case 'spell': this.tone(700, 1500, 0.16, 0.03, 'triangle'); break;
+        case 'purse': this.tone(1200, 1900, 0.1, 0.05, 'triangle'); this.tone(150, 60, 0.18, 0.09); break;
         case 'snack':
         case 'repair': this.tone(330, 660, 0.2, 0.06, 'triangle'); break;
         case 'draw': this.tone(500, 760, 0.07, 0.04, 'triangle'); break;
