@@ -349,7 +349,15 @@ b { font-weight: 800; }
 .settings .line > :nth-child(2) { grid-column: 2; grid-row: 1 / span 2; }
 .settings input[type=range] { width: 220px; height: 26px; accent-color: var(--gold); }
 .settings .btn { margin: 0; }
-.settings .btn.sure { background: var(--red); color: #fff; }
+.btn.sure { background: var(--red); color: #fff; }
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.actions .btn { margin: 0; }
+.settings .actions { justify-content: flex-end; }
+.compare { margin: 0 auto 16px; border-collapse: collapse; text-align: left; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.compare th { padding: 5px 14px; color: #d9c2d6; font-weight: 600; }
+.compare td { padding: 5px 14px; border-top: 2px solid var(--night-2); font-size: 20px; font-weight: 700; }
+.compare tr + tr th { border-top: 2px solid var(--night-2); }
+.compare td:last-child { color: var(--gold); }
 
 .glossary { margin: 10px 0 18px; }
 .entries {

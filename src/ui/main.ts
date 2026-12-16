@@ -17,12 +17,14 @@ import type { Progress } from '../sim/progress.ts';
 import { gamesTable, hasNews, newsList, newsRead, reportBox, versionText } from './about.ts';
 import { ADVISOR_LOOKS, LEADER_LOOKS, UNIT_LOOKS, drawCardArt, drawCat, drawEvent, drawSlime, fish } from './art.ts';
 import { Audio } from './audio.ts';
+import { backupEntries, openBackup, packBackup } from './backup.ts';
+import type { Opened } from './backup.ts';
 import { $, button, canvas, choice, clock, el, put } from './dom.ts';
 import { advisorFace, cardFace, leaderFace, portrait, styleTag } from './faces.ts';
 import { glossary } from './glossary.ts';
 import { addFault, addGame, describe, entry, games, wipeJournal } from './journal.ts';
 import { Scene, slimeIcon } from './scene.ts';
-import { SPEEDS, change, read, settings, store } from './settings.ts';
+import { GAME, SAVE, SPEEDS, change, keepStorage, read, settings, store, storeAll } from './settings.ts';
 import { steadyTicker } from './ticker.ts';
 
 store(LANG_KEY, lang); // ať se jazyk nezmění, až přibude uložený postup
@@ -39,8 +41,7 @@ for (const e of document.body.querySelectorAll('*')) {
 const scene = new Scene($<HTMLCanvasElement>('stage'));
 const audio = new Audio();
 
-const SAVE = 'tlapkov.progress';
-const GAME = 'tlapkov.game';
+const RESTORED = 'restored'; // značka, která přežije obnovení stránky po nahrání zálohy
 let progress = parseProgress(read(SAVE));
 scene.town = townAt(progress.stars);
 let starsBefore = progress.stars; // stav na začátku hry, podle něj se pozná, co přibylo
@@ -72,9 +73,11 @@ function save(p: Progress): void {
   store(SAVE, JSON.stringify(p));
 }
 
+const savedGame = () => ({ starsBefore, credited, log, state: game.save() });
+
 /** Uloží rozehranou hru, aby se k ní šlo vrátit i po zavření prohlížeče. */
 function saveGame(): void {
-  if (started) store(GAME, JSON.stringify({ starsBefore, credited, log, state: game.save() }));
+  if (started) store(GAME, JSON.stringify(savedGame()));
 }
 
 /** Načte rozehranou hru z minula. Vrátí false, když žádná není nebo nejde načíst. */
@@ -812,9 +815,136 @@ function showSettings(): void {
     line(tr('Když přepneš jinam'), choice([[false, tr('Hra běží dál')], [true, tr('Hra se zastaví')]], settings.autoPause,
       (autoPause) => change({ autoPause }))),
     line(tr('Něco nefunguje?'), button(tr('Nahlásit chybu'), 'btn', () => { audio.click(); showReport(); }), versionText()),
+    line(tr('Záloha postupu'), actions(
+      button(tr('Zálohovat'), 'btn', () => { audio.click(); showBackup(); }),
+      button(tr('Nahrát zálohu'), 'btn', () => { audio.click(); showRestore(); }),
+    ), tr('Pro jistotu, nebo na jiné zařízení.')),
     line(tr('Hvězdičky a odehrané hry'), wipe, tr('Ukládají se v tomhle prohlížeči.')),
   );
   showPanel(el('h2', '', tr('Nastavení')), box, back());
+}
+
+function actions(...items: Node[]): HTMLElement {
+  const d = el('div', 'actions');
+  d.append(...items);
+  return d;
+}
+
+const backToSettings = (label = tr('Zpět')) => esc(button(label, 'btn', () => { audio.click(); showSettings(); }));
+
+function textBox(label: string): HTMLTextAreaElement {
+  const t = document.createElement('textarea');
+  t.className = 'report';
+  t.spellcheck = false;
+  t.setAttribute('aria-label', label);
+  return t;
+}
+
+/** Záloha do souboru nebo jako text. */
+function showBackup(): void {
+  const text = textBox(tr('Text zálohy'));
+  text.readOnly = true;
+  // Z paměti, ne z úložiště. Záloha tak funguje i tam, kde prohlížeč ukládat nedovolí.
+  text.value = packBackup({ progress, history: games(), settings, lang, game: started ? savedGame() : null });
+  const file = button(tr('Uložit do souboru'), 'btn main', () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text.value], { type: 'application/json' }));
+    a.download = `tlapkov-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+  });
+  const copy = button(tr('Zkopírovat text'), 'btn', async () => {
+    try {
+      await navigator.clipboard.writeText(text.value);
+      copy.textContent = tr('Zkopírováno');
+    } catch {
+      text.focus();
+      text.select();
+      copy.textContent = tr('Označeno, zkopíruj Ctrl+C');
+    }
+  });
+  showPanel(
+    el('h2', '', tr('Záloha postupu')),
+    el('p', '', tr('Jsou v ní hvězdičky, rekordy, odehrané hry, nastavení i rozehraná hra. Ulož si soubor, nebo zkopíruj text. Zpátky ho nahraješ v nastavení, třeba na jiném zařízení.')),
+    text, actions(file, copy, backToSettings()),
+  );
+}
+
+/** Nahrání zálohy ze souboru nebo vloženého textu. Přepíše se až po potvrzení. */
+function showRestore(): void {
+  const text = textBox(tr('Text zálohy'));
+  text.placeholder = tr('Sem vlož text zálohy');
+  const error = el('p', 'news');
+  error.setAttribute('role', 'alert');
+  const open = (content: string) => {
+    const b = openBackup(content);
+    if (typeof b !== 'string') return confirmRestore(b);
+    audio.deny();
+    error.textContent = {
+      foreign: tr('Tohle není záloha Tlapkova. Nic se nezměnilo.'),
+      damaged: tr('Záloha je poškozená nebo není celá. Nic se nezměnilo.'),
+      newer: tr('Záloha je z novější verze hry. Obnov stránku a zkus to znovu. Nic se nezměnilo.'),
+    }[b];
+  };
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json,.txt,application/json,text/plain';
+  input.hidden = true;
+  input.onchange = async () => {
+    const f = input.files?.[0];
+    input.value = ''; // ať jde vybrat stejný soubor znovu
+    if (!f) return;
+    const content = f.size > 20e6 ? '' : await f.text().catch(() => ''); // tak velká záloha být nemůže
+    if (input.isConnected) open(content);
+  };
+  const load = button(tr('Nahrát vložený text'), 'btn', () => { audio.click(); open(text.value); });
+  load.disabled = true;
+  text.oninput = () => { load.disabled = !text.value.trim(); error.textContent = ''; };
+  showPanel(
+    el('h2', '', tr('Nahrát zálohu')),
+    el('p', '', tr('Vyber soubor se zálohou, nebo vlož její text. Než se něco přepíše, hra se zeptá.')),
+    text, error, input,
+    actions(button(tr('Vybrat soubor'), 'btn main', () => { audio.click(); input.click(); }), load, backToSettings()),
+  );
+}
+
+/** Ukáže, o co hráč přijde a co dostane, a teprve pak zálohu zapíše. */
+function confirmRestore(b: Opened): void {
+  const waveText = (wave: number) => tr('Vlna {0} z {1}', Math.min(wave + 1, WAVE_COUNT), WAVE_COUNT);
+  const table = el('table', 'compare');
+  const line = (tag: string, ...cells: (string | number)[]) => {
+    const r = el('tr');
+    r.append(...cells.map((c, i) => el(i ? tag : 'th', '', String(c))));
+    table.append(r);
+  };
+  line('th', '', tr('Teď ve hře'), tr('V záloze'));
+  line('td', tr('Hvězdičky'), progress.stars, b.progress.stars);
+  line('td', tr('Dohrané hry'), progress.games, b.progress.games);
+  line('td', tr('Výhry'), progress.wins, b.progress.wins);
+  line('td', tr('Rozehraná hra'), started ? waveText(game.wave) : tr('žádná'),
+    b.gameLost ? tr('nejde načíst') : b.wave === null ? tr('žádná') : waveText(b.wave));
+  const made = new Intl.DateTimeFormat(lang, { dateStyle: 'long' }).format(new Date(b.at));
+  const error = el('p', 'news');
+  error.setAttribute('role', 'alert');
+  const keep = backToSettings(tr('Nechat, jak je'));
+  showPanel(
+    el('h2', '', tr('Přepsat postup zálohou?')),
+    el('p', '', tr('Záloha je z {0}, verze hry {1}. Nahradí i odehrané hry a nastavení.', made, b.version)),
+    table,
+    ...(b.gameLost ? [el('p', 'news', tr('Rozehranou hru ze zálohy tahle verze načíst neumí. Všechno ostatní se nahraje.'))] : []),
+    ...(b.historyLost ? [el('p', 'news', tr('Některé odehrané hry v záloze nejdou přečíst a vynechají se.'))] : []),
+    error,
+    actions(button(tr('Přepsat'), 'btn sure', () => {
+      if (!storeAll(backupEntries(b))) {
+        error.textContent = tr('Prohlížeč nedovolil zálohu uložit. Nic se nezměnilo.');
+        return;
+      }
+      started = false; // dosavadní hra by se při odchodu ze stránky zapsala přes nahranou
+      history.replaceState(RESTORED, '');
+      location.reload(); // jazyk a nastavení se čtou při načtení
+    }), keep),
+  );
+  keep.focus();
 }
 
 /** Pravidla hry. Nový hráč z nich jde rovnou do hry, ostatní zpátky do menu. */
@@ -970,6 +1100,7 @@ function showEnd(): void {
   const opened = openLevels(progress);
   const last = { won, level, cleared: game.cleared, time: game.time };
   save(finishGame(progress, last));
+  void keepStorage(); // teď je o co přijít a hráč nikam nespěchá
   const newLevel = openLevels(progress) > opened ? openLevels(progress) : 0;
   const fresh = UNLOCKS.filter((u) => u.stars > starsBefore && u.stars <= progress.stars);
   const decors = DECORS.filter((d) => d.stars > starsBefore && d.stars <= progress.stars).map((d) => d.name);
@@ -1153,7 +1284,9 @@ await document.fonts.load('800 20px "Baloo 2 Variable"', 'Žluťoučký').catch(
 resize();
 started = restored = loadGame();
 if (started) dressLeader();
-showMenu(!started && read(GAME) ? tr('Rozehraná hra je ze starší verze a nejde načíst.') : '');
+showMenu(!started && read(GAME) ? tr('Rozehraná hra je ze starší verze a nejde načíst.')
+  : history.state === RESTORED ? tr('Záloha je nahraná.') : '');
+history.replaceState(null, '');
 if (!started) store(GAME, null);
 requestAnimationFrame(frame);
 
