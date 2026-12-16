@@ -62,6 +62,10 @@ const playing = (page: Page) => page.locator('#modal').waitFor({ state: 'hidden'
 const hand = (page: Page, n: number) =>
   page.waitForFunction((want) => document.querySelectorAll('#hand .card').length === want, n);
 
+/** Počká, až karty doletí do ruky. Do té doby jsou jinde, než kde nakonec zůstanou. */
+const dealt = (page: Page) => page.waitForFunction(() =>
+  document.querySelector('#hand')!.getAnimations({ subtree: true }).every((a) => a.playState === 'finished'));
+
 /** Kolik různých barev je na bojišti. Prázdné plátno má jednu. */
 const colors = (page: Page) => page.evaluate(() => {
   const cv = document.querySelector<HTMLCanvasElement>('#stage')!;
@@ -116,11 +120,13 @@ test('nový hráč začne hru, zahraje karty a po obnovení stránky pokračuje'
   }, '?seed=7');
 });
 
-test('karta jde přetáhnout a obránkyně přesunout klávesou', async () => {
+test('karta jde přetáhnout na bojiště', async () => {
   await play({}, async (page) => {
     await menu(page, 'Nová hra');
     await click(page, 'Začít hru');
     await playing(page);
+    await hand(page, 5);
+    await dealt(page);
     const box = (await page.locator('#hand .card', { hasText: 'Drápalka' }).first().boundingBox())!;
     await page.mouse.move(box.x + box.width / 2, box.y + 60);
     await page.mouse.down();
