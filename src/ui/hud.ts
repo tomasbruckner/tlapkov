@@ -1,7 +1,8 @@
 // Ukazatele kolem bojiště: rybky, vlna, předpověď, vůdkyně a nová ruka.
 import { plural, tr } from '../i18n.ts';
 import { ADVISORS, BOSSES, ENEMIES, LEADERS, LEVELS, RULES } from '../sim/data.ts';
-import { WAVE_COUNT } from '../sim/encounters.ts';
+import type { EnemyKey } from '../sim/data.ts';
+import { STAGES, WAVE_COUNT, variants } from '../sim/encounters.ts';
 import type { Group } from '../sim/encounters.ts';
 import { app } from './app.ts';
 import { ADVISOR_LOOKS, LEADER_LOOKS, UNIT_LOOKS, drawCat, fish } from './art.ts';
@@ -50,6 +51,7 @@ export function syncHud(): void {
   const more = app.game.wave < WAVE_COUNT;
   put($('wave-title'), tr('Vlna {0} z {1}', app.game.wave + (more ? 1 : 0), WAVE_COUNT));
   put($('wave-time'), more ? tr('za {0}', clock(app.game.waveTimer)) : tr('poslední boj'));
+  syncPips();
   const call = $('call');
   call.hidden = !more;
   put(call, tr('Zavolat hned (+{0})', app.game.earlyBonus));
@@ -83,6 +85,7 @@ export function syncHud(): void {
     shownWave = next;
     forecast($('fore-0'), next?.left ?? []);
     forecast($('fore-1'), next?.right ?? []);
+    dressPips();
     $('boss').hidden = !next;
     if (next) $('boss').replaceChildren(slimeIcon(app.game.boss, 34), el('small', '', tr('{0}. vlna', WAVE_COUNT)), el('b', '', BOSSES[app.game.boss].wave));
     $('advisors').replaceChildren(...app.game.advisors.map((a) => {
@@ -91,6 +94,42 @@ export function syncHud(): void {
       return cv;
     }));
   }
+}
+
+/** Velký sliz nebo boss, kterého vlna přinese, jinak nic. */
+function bossOf(i: number): EnemyKey | null {
+  if (i === WAVE_COUNT - 1) return app.game.boss;
+  // Na rozcestí se neví, kterou cestu hráč zvolí.
+  if ('easy' in STAGES[i]) return null;
+  const heavy = variants(STAGES[i]).flatMap((w) => [...w.left, ...w.right]).find(([k]) => ENEMIES[k].heavy);
+  return heavy ? heavy[0] : null;
+}
+
+/** Políčka pruhu postupu, jedno za každou vlnu. Bossové vlny mají obrázek slizu. */
+function dressPips(): void {
+  $('pips').replaceChildren(...STAGES.map((_, i) => {
+    const pip = el('span', 'pip');
+    const boss = bossOf(i);
+    pip.title = boss ? tr('{0}. vlna: {1}', i + 1, ENEMIES[boss].name) : tr('{0}. vlna', i + 1);
+    if (boss) {
+      pip.classList.add('boss');
+      pip.append(slimeIcon(boss, i === WAVE_COUNT - 1 ? 22 : 17));
+    }
+    return pip;
+  }));
+}
+
+/** Odražené vlny jsou plné, ta, co právě běží, svítí, a do další se plní odpočet. */
+function syncPips(): void {
+  const g = app.game;
+  $('pips').querySelectorAll<HTMLElement>('.pip').forEach((pip, i) => {
+    const n = i + 1;
+    pip.classList.toggle('done', n <= g.cleared);
+    pip.classList.toggle('fight', n > g.cleared && n <= g.wave);
+    const next = n === g.wave + 1;
+    pip.classList.toggle('next', next);
+    pip.style.setProperty('--p', next ? String(1 - g.waveTimer / RULES.wavePeriod) : '0');
+  });
 }
 
 function forecast(box: HTMLElement, groups: Group[]): void {

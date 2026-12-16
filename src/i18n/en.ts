@@ -459,6 +459,7 @@ export const EN: Dict = {
     'základní': 'basic',
     'vylepšená': 'upgraded',
     '{0}. vlna': 'wave {0}',
+    '{0}. vlna: {1}': 'Wave {0}: {1}',
     'Útok za sekundu': 'Attack per second',
     'K hradbě dojde za': 'Reaches the wall in',
     '{0} s': '{0} s',
