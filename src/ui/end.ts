@@ -7,15 +7,17 @@ import { button, clock, el } from './dom.ts';
 import { advisorFace, cardFace, leaderFace } from './faces.ts';
 import { addGame, describe } from './journal.ts';
 import { showMenu } from './menu.ts';
-import { esc, row, showPanel } from './panel.ts';
+import { backButton, esc, row, showPanel } from './panel.ts';
 import { restart } from './session.ts';
 import { keepStorage } from './settings.ts';
 import { starBar, starsText } from './stars.ts';
+import { gap, summary, verdict } from './summary.ts';
 
 export function showEnd(): void {
   app.started = false;
   dropGame();
-  addGame(describe(app.game, app.log));
+  const record = describe(app.game, app.log);
+  addGame(record);
   const won = app.game.phase === 'won';
   const { level } = app.game.setup;
   const opened = openLevels(app.progress);
@@ -37,11 +39,11 @@ export function showEnd(): void {
     d.append(el('b', '', n), label);
     sums.append(d);
   }
-  showPanel(
+  const content = [
     el('h1', '', won ? tr('Tlapkov je zachráněný!') : tr('Radnice padla')),
     el('p', '', won
       ? BOSSES[app.game.boss].beaten
-      : tr('Slizy prorazily v {0}. vlně. Obyvatelky stihly utéct a město postaví znovu.', app.game.wave)),
+      : `${verdict(record)} ${gap(record)} ${tr('Obyvatelky stihly utéct a město postaví znovu.')}`),
     sums,
     el('h2', 'gain', `+${starsText(app.progress.stars - app.starsBefore)}`),
     starBar(),
@@ -62,7 +64,12 @@ export function showEnd(): void {
     newLevel
       ? button(tr('Zkusit stupeň {0}', newLevel), 'btn main', () => { save({ ...app.progress, level: newLevel }); restart(); })
       : button(tr('Nová hra'), 'btn main', () => restart()),
+    button(tr('Souhrn hry'), 'btn', () => {
+      audio.click();
+      showPanel(el('h2', '', tr('Souhrn hry')), summary(record), backButton(() => showPanel(...content)));
+    }),
     button(tr('Stejná hra znovu'), 'btn', () => restart(app.game.seed, app.game.setup)),
     esc(button(tr('Do menu'), 'btn', () => { audio.click(); showMenu(); })),
-  );
+  ];
+  showPanel(...content);
 }

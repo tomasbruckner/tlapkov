@@ -2,6 +2,8 @@
 import { CARDS, LEADERS, STYLES } from '../sim/data.ts';
 import type { LeaderKey, StyleKey } from '../sim/data.ts';
 import type { Game } from '../sim/game.ts';
+import { brief, parseLedger } from '../sim/ledger.ts';
+import type { Ledger } from '../sim/ledger.ts';
 import { VERSION } from '../version.ts';
 import { clock } from './dom.ts';
 import { read, store } from './settings.ts';
@@ -23,6 +25,8 @@ export interface Played {
   advisors: string[];
   /** Klíče karet na konci, vylepšené s pluskem. */
   deck: string[];
+  /** Zranění a ztráty pro souhrn. Starší záznamy ho nemají. */
+  ledger?: Ledger | null;
   /** Co se dělo a co si hráč vybral, z jaké nabídky. */
   log: string[];
 }
@@ -43,12 +47,13 @@ function list(text: string | null): Record<string, unknown>[] {
   }
 }
 
-/** Načte odehrané hry. Poškozené záznamy vynechá. */
+/** Načte odehrané hry. Poškozené záznamy vynechá, kvůli poškozenému účtu ale hru nezahodí. */
 export function parseGames(text: string | null): Played[] {
   return (list(text) as unknown as Played[]).filter((g) =>
     !Number.isNaN(Date.parse(g.at)) && [g.seed, g.level, g.wave, g.cleared, g.time].every(Number.isFinite)
     && ['won', 'lost', 'left'].includes(g.result) && Object.hasOwn(LEADERS, g.leader)
-    && (g.style === null || Object.hasOwn(STYLES, g.style)) && Array.isArray(g.log));
+    && (g.style === null || Object.hasOwn(STYLES, g.style)) && Array.isArray(g.log))
+    .map((g) => ('ledger' in g ? { ...g, ledger: parseLedger(g.ledger) } : g));
 }
 
 export function describe(game: Game, log: string[], at = new Date()): Played {
@@ -58,6 +63,7 @@ export function describe(game: Game, log: string[], at = new Date()): Played {
     wave: game.wave, cleared: game.cleared, time: Math.round(game.time),
     style: game.leadStyles[0] ?? null, advisors: [...game.advisors],
     deck: game.allCards().filter((c) => c.key in CARDS).map((c) => c.key + (c.up ? '+' : '')).sort(),
+    ledger: brief(game.ledger),
     log,
   };
 }

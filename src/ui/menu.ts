@@ -3,7 +3,7 @@ import { LANGS, LANG_KEY, lang, tr } from '../i18n.ts';
 import { LEADERS } from '../sim/data.ts';
 import { WAVE_COUNT } from '../sim/encounters.ts';
 import { NEW_PROGRESS } from '../sim/progress.ts';
-import { gamesTable, hasNews, newsList, newsRead, reportBox, versionText } from './about.ts';
+import { gameTitle, gamesTable, hasNews, newsList, newsRead, reportBox, versionText } from './about.ts';
 import { app, audio, dropGame, save, saveGame, savedGame } from './app.ts';
 import { UNIT_LOOKS, drawCat, drawSlime } from './art.ts';
 import { backupButtons } from './backup-ui.ts';
@@ -16,6 +16,7 @@ import { resume, start } from './session.ts';
 import { SPEEDS, change, settings, store } from './settings.ts';
 import { showSetup } from './setup.ts';
 import { starBar } from './stars.ts';
+import { summary } from './summary.ts';
 
 /** Ještě nehrál, nemá tedy před hrou z čeho vybírat. */
 const newcomer = () => !app.progress.games && !app.progress.stars;
@@ -85,7 +86,10 @@ function showNews(): void {
 }
 
 function showGames(): void {
-  showPanel(el('h2', '', tr('Odehrané hry')), gamesTable(), back());
+  showPanel(el('h2', '', tr('Odehrané hry')), gamesTable((g) => {
+    audio.click();
+    showPanel(el('h2', '', gameTitle(g)), summary(g), backButton(showGames));
+  }), back());
 }
 
 function showReport(): void {

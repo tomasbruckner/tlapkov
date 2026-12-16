@@ -443,6 +443,40 @@ b { font-weight: 800; }
 .games td { padding: 7px 10px; border-top: 2px solid var(--night-2); white-space: nowrap; }
 .games .won td:nth-child(2) { color: var(--gold); font-weight: 800; }
 .games .left { color: #bfa5bc; }
+.games .btn { margin: -4px 0; padding-inline: 10px; }
+
+/* ---------- Souhrn po hře ---------- */
+.summary { width: 760px; max-width: 100%; margin: 4px auto 14px; max-height: calc(100vh - 180px); overflow: auto; scrollbar-color: #8d6a94 transparent; }
+.summary .why { max-width: 62ch; margin-bottom: 8px; font-weight: 700; font-size: 18px; line-height: 1.25; color: var(--gold); }
+.summary .gap { max-width: none; margin-bottom: 8px; line-height: 1.25; }
+.summary section { margin-top: 10px; text-align: left; }
+.summary h3 { display: flex; align-items: center; justify-content: space-between; margin: 0 0 4px; font-size: 18px; line-height: 1.1; }
+.summary .legend { display: flex; flex: none; align-items: center; gap: 5px; color: #d9c2d6; font-weight: 500; }
+.summary .legend i { width: 12px; height: 12px; border-radius: 3px; margin-left: 8px; }
+.summary i.hall { background: #e2694f; }
+.summary i.walls { background: #4f9fd6; }
+.losses { display: grid; gap: 4px; overflow: auto hidden; padding-bottom: 2px; scrollbar-color: #8d6a94 transparent; }
+.losses .side { align-self: center; padding-right: 8px; color: #d9c2d6; line-height: 1.1; }
+.loss {
+  --bar: 44px; height: calc(var(--bar) + 26px); padding: 2px 3px 4px; border-radius: 8px; background: rgba(58, 34, 56, .55); border: 2px solid transparent;
+  display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px;
+}
+.loss.worst { border-color: var(--gold); }
+.loss b { font-size: 15px; line-height: 1; font-variant-numeric: tabular-nums; }
+.loss i { width: 18px; min-height: 3px; height: calc(var(--p) * var(--bar)); }
+.loss i:first-of-type { border-radius: 4px 4px 0 0; }
+.summary .none { color: #bfa5bc; font-weight: 500; }
+.losses .no { text-align: center; line-height: 1.1; color: #d9c2d6; }
+.losses .no.worst { color: var(--gold); font-weight: 800; }
+.best { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 20px; }
+.best > div { display: grid; gap: 3px; align-content: start; }
+.best small { color: #d9c2d6; }
+.best .who { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; line-height: 1.15; }
+.best b { font-variant-numeric: tabular-nums; }
+.best i { grid-column: 1 / -1; height: 5px; border-radius: 0 4px 4px 0; background: var(--gold); }
+.chips { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.chips span { padding: 2px 9px; border-radius: 8px; background: var(--night-2); line-height: 1.25; }
+.chips .up { background: var(--gold); color: var(--ink); font-weight: 700; }
 .report {
   display: block; width: 620px; max-width: 100%; height: 34vh; margin: 0 auto 18px; padding: 10px 12px; resize: none;
   border: 2px solid var(--ink); border-radius: 12px; background: var(--ink); color: #ead5e6; font: 13px/1.4 Consolas, monospace;
@@ -472,6 +506,9 @@ b { font-weight: 800; }
   .panel h1 { font-size: 40px; }
   .panel .row { margin: 10px 0 14px; }
   .panel .news { margin-bottom: 6px; }
+  .summary { margin: 2px auto 8px; max-height: calc(100vh - 152px); }
+  .summary section { margin-top: 6px; }
+  .loss { --bar: 28px; }
 }
 @media (max-width: 1300px) {
   .stats { flex-wrap: nowrap; gap: 8px; }

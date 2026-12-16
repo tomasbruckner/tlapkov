@@ -8,6 +8,8 @@ import {
 } from './encounters.ts';
 import type { Effect, EventKey, RewardKey, WaveDef } from './encounters.ts';
 import { tr } from '../i18n.ts';
+import { addDamage, addLoss, lateLedger, newLedger, parseLedger, share, waveOfMul } from './ledger.ts';
+import type { Credit, Source } from './ledger.ts';
 import { Rng } from './rng.ts';
 
 /** Co si hráč zvolil a odemkl před hrou. Spolu s číslem hry určuje celý průběh. */
@@ -35,6 +37,7 @@ export interface Wall {
   max: number;
   up: boolean;
   meow: number; // zbývající sekundy zamňoukání
+  alarm: boolean; // zamňoukání spustil Poplach Generálky, ne trik
 }
 
 export interface Unit {
@@ -57,6 +60,7 @@ export interface Unit {
 export interface Enemy {
   id: number;
   key: EnemyKey;
+  wave?: number; // se kterou vlnou přišel, i když vznikl až z jiného slizu
   side: Side;
   d: number;
   pd: number;
@@ -135,7 +139,7 @@ const SAVE_VERSION = 1;
  * odtud se doplní i do her uložených dřív, než přibyl.
  */
 const FRESH = {
-  wall: { up: true, meow: 0 },
+  wall: { up: true, meow: 0, alarm: false },
   unit: { x: 0, px: 0, slot: 99, cd: 0, atkAt: -9, hurtAt: -9, atPost: false, inside: 0 },
   enemy: { cd: 0, spawnCd: KING_SPAWN_PERIOD, atkAt: -9, hurtAt: -9, jumped: false, riders: 0 },
   building: { cd: 0, atkAt: -9 },
@@ -181,6 +185,8 @@ export class Game {
   choice: Choice | null = null;
   events: GameEvent[] = [];
   stats = { splats: 0, fled: 0, played: 0, earned: 0 };
+  /** Kdo kolik zranil a co vzala městu která vlna. */
+  ledger = newLedger();
 
   private pending: { kind: Choice['kind']; wave: number }[] = [];
   private rng: Rng;
@@ -257,7 +263,7 @@ export class Game {
       // Údaj, který hra už nezná: neví se, co s ním, a tiše ho zahodit by hru pokazilo.
       if (Object.keys(d).some((k) => !(k in now))) return null;
       // Co přibylo až po uložení, má hodnotu z nové hry.
-      const full: Record<string, any> = { ...now, ...d, setup };
+      const full: Record<string, any> = { ...now, ledger: lateLedger(d as Game), ...d, setup };
       for (const [k, v] of Object.entries(now)) {
         if (k === 'choice') continue;
         if (typeof full[k] !== typeof v || Array.isArray(full[k]) !== Array.isArray(v) || (typeof v === 'number' && !Number.isFinite(full[k]))) return null;
@@ -270,9 +276,10 @@ export class Game {
         fate: new Rng(fate),
         forks: new Map(forks),
         stats: { ...g.stats, ...full.stats },
+        ledger: parseLedger(full.ledger) ?? lateLedger(full as Game),
         walls,
         units: full.units.map((u: any) => ({ ...FRESH.unit, ...u, wall: walls[u.wall[0]][u.wall[1]] })),
-        enemies: full.enemies.map((e: object) => ({ ...FRESH.enemy, ...e })),
+        enemies: full.enemies.map((e: Enemy) => ({ ...FRESH.enemy, ...e, wave: e.wave ?? waveOfMul(e.mul, full.wave) })),
         // Do verze 0.7 měla budova jen vylepšeno ano/ne.
         buildings: full.buildings.map(({ up, ...b }: { up?: boolean }) => ({ ...FRESH.building, level: up ? 1 : 0, ...b })),
       });
@@ -522,7 +529,7 @@ export class Game {
       if (!foes.length) continue;
       u.atkAt = this.time;
       this.emit({ k: 'spell', x: u.x });
-      for (const e of foes) this.hurtEnemy(e, dmg * (u.card ? 1.5 : 1));
+      for (const e of foes) this.hurtEnemy(e, dmg * (u.card ? 1.5 : 1), u.key);
     }
     this.buryEnemies();
   }
@@ -573,7 +580,7 @@ export class Game {
         this.emit({ k: 'yarn', side: t.side });
         for (const e of this.enemies) {
           if (e.side !== t.side) continue;
-          this.hurtEnemy(e, v);
+          this.hurtEnemy(e, v, key);
           e.d = Math.min(GEO.spawn, e.d + (ENEMIES[e.key].heavy ? 25 : 60));
           e.jumped = false;
         }
@@ -581,24 +588,25 @@ export class Game {
         break;
       case 'sul':
         this.emit({ k: 'salt', side: t.side });
-        for (const e of this.enemies) if (e.side === t.side) this.hurtEnemy(e, v);
+        for (const e of this.enemies) if (e.side === t.side) this.hurtEnemy(e, v, key);
         this.buryEnemies();
         break;
       case 'ohnostroj':
         this.emit({ k: 'fireworks', side: t.side });
-        for (const e of this.enemies) if (e.side === t.side) this.hurtEnemy(e, RULES.fireworkBase + v * this.waveTricks);
+        for (const e of this.enemies) if (e.side === t.side) this.hurtEnemy(e, RULES.fireworkBase + v * this.waveTricks, key);
         this.buryEnemies();
         break;
       case 'mesec': {
         const big = this.enemies.filter((e) => e.side === t.side).sort((a, b) => b.hp - a.hp)[0];
         this.emit({ k: 'purse', x: enemyX(big) });
-        this.hurtEnemy(big, this.purse(v, this.gold));
+        this.hurtEnemy(big, this.purse(v, this.gold), key);
         this.buryEnemies();
         break;
       }
       case 'salva': this.volley(v); break;
       case 'mnau': {
         const w = this.resolveWall(t)!;
+        if (v >= w.meow) w.alarm = false;
         w.meow = Math.max(w.meow, v);
         this.emit({ k: 'meow', x: wallX(w) });
         break;
@@ -653,6 +661,7 @@ export class Game {
       this.healUnits(this.units.filter((u) => !u.inside), RULES.alarmHeal);
       for (const w of this.walls.flat()) {
         if (!this.crew(w).length) continue;
+        if (RULES.alarmSeconds > w.meow) w.alarm = true;
         w.meow = Math.max(w.meow, RULES.alarmSeconds);
         this.emit({ k: 'meow', x: wallX(w) });
       }
@@ -973,7 +982,9 @@ export class Game {
         if (u.key === 'lucistnice' || u.key === 'bomberka' || u.key === 'carodejka') {
           this.emit({ k: 'shot', from: u.x, to: enemyX(foes[0]), who: u.key });
         }
-        for (const e of foes) this.hurtEnemy(e, this.attack(u));
+        const atk = this.attack(u);
+        const by = share(u.key, this.atkBonus / atk, u.wall.meow > 0 ? 2 : 1, u.wall.alarm ? 'liza' : 'mnau', haste.get(u.wall) ?? 1);
+        for (const e of foes) this.hurtEnemy(e, atk, by);
       }
       u.cd = def.period;
       u.atkAt = this.time;
@@ -1016,9 +1027,9 @@ export class Game {
     return Math.abs(b.x) + GEO.towerRange + (b.key === 'balista' ? RULES.balistaRange : 0);
   }
 
-  private shoot(b: Building, e: Enemy, n: number, times = 1): void {
+  private shoot(b: Building, e: Enemy, n: number, by: Source, times = 1): void {
     this.emit({ k: 'shot', from: b.x, to: enemyX(e), who: b.key === 'vez' || b.key === 'katapult' || b.key === 'balista' ? b.key : 'budova' });
-    this.hurtEnemy(e, n, times);
+    this.hurtEnemy(e, n, by, times);
     b.atkAt = this.time;
   }
 
@@ -1029,7 +1040,7 @@ export class Game {
       const near = this.inReach(b, side);
       const foes = (big ? near.sort((p, q) => q.hp - p.hp) : near).slice(0, targets);
       if (!foes.length) continue;
-      for (const e of foes) this.shoot(b, e, dmg);
+      for (const e of foes) this.shoot(b, e, dmg, b.key);
       b.cd = period;
     }
   }
@@ -1059,7 +1070,7 @@ export class Game {
       let left = n;
       for (const e of this.inReach(b, side)) {
         const shots = Math.min(left, Math.ceil(e.hp / this.dent(e, dmg)));
-        this.shoot(b, e, dmg, shots);
+        this.shoot(b, e, dmg, 'salva', shots);
         left -= shots;
         if (!left) break;
       }
@@ -1076,8 +1087,8 @@ export class Game {
         e.spawnCd -= dt;
         if (e.spawnCd <= 0) {
           e.spawnCd = KING_SPAWN_PERIOD;
-          this.addEnemy('maly', e.side, e.d - 20, e.mul);
-          this.addEnemy('maly', e.side, e.d + 10, e.mul);
+          this.addEnemy('maly', e.side, e.d - 20, e.mul, e.wave);
+          this.addEnemy('maly', e.side, e.d + 10, e.mul, e.wave);
         }
       }
 
@@ -1107,6 +1118,7 @@ export class Game {
       e.atkAt = this.time;
 
       if (!wall) {
+        this.blame('hall', e, Math.min(e.atk, this.hall));
         this.hall -= e.atk;
         this.emit({ k: 'hallHit' });
         continue;
@@ -1130,17 +1142,24 @@ export class Game {
           this.reslot();
         }
       } else {
-        wall.hp -= e.atk * (def.acid ? 2 : 1);
+        const n = e.atk * (def.acid ? 2 : 1);
+        this.blame('walls', e, Math.min(n, wall.hp));
+        wall.hp -= n;
         this.emit({ k: 'wallHit', x: wallX(wall) });
         if (wall.hp <= 0) this.dropWall(wall);
       }
     }
   }
 
+  /** Zapíše, kolik životů vzal sliz hradbě nebo radnici. */
+  private blame(what: 'walls' | 'hall', e: Enemy, n: number): void {
+    addLoss(this.ledger, what, { wave: Math.max(1, e.wave ?? this.wave), side: e.side }, n, this.time);
+  }
+
   /** Malé slizy seskáčou Chůvě ze zad. */
   private unload(e: Enemy): void {
     if (!e.riders) return;
-    for (let i = 0; i < e.riders; i++) this.addEnemy('maly', e.side, e.d + 12 * i - 12, e.mul);
+    for (let i = 0; i < e.riders; i++) this.addEnemy('maly', e.side, e.d + 12 * i - 12, e.mul, e.wave);
     e.riders = 0;
     this.emit({ k: 'unload', x: enemyX(e) });
   }
@@ -1252,11 +1271,11 @@ export class Game {
     }
   }
 
-  private addEnemy(key: EnemyKey, side: Side, d: number, mul: number): void {
+  private addEnemy(key: EnemyKey, side: Side, d: number, mul: number, wave = Math.max(1, this.wave)): void {
     const def = ENEMIES[key];
     const hp = def.hp * mul * this.mods.enemyHp;
     this.enemies.push({
-      ...FRESH.enemy, id: this.nextId++, key, side, d, pd: d, hp, max: hp, atk: def.atk * mul * this.mods.enemyAtk, mul,
+      ...FRESH.enemy, id: this.nextId++, key, wave, side, d, pd: d, hp, max: hp, atk: def.atk * mul * this.mods.enemyAtk, mul,
       ...(def.heals && { spawnCd: HEAL_PERIOD }), riders: def.riders ?? 0,
     });
   }
@@ -1266,8 +1285,10 @@ export class Game {
     return Math.max(Math.min(1, dmg), dmg - (ENEMIES[e.key].armor ?? 0));
   }
 
-  private hurtEnemy(e: Enemy, dmg: number, times = 1): void {
+  /** Zraní sliz a připíše to tomu, kdo za ránu může. Počítají se jen životy, které sliz ještě měl. */
+  private hurtEnemy(e: Enemy, dmg: number, by: Source | Credit, times = 1): void {
     const n = this.dent(e, dmg) * times;
+    addDamage(this.ledger, by, Math.min(n, e.hp));
     e.hp -= n;
     e.hurtAt = this.time;
     this.emit({ k: 'hit', x: enemyX(e), n, r: ENEMIES[e.key].radius });
@@ -1285,8 +1306,8 @@ export class Game {
       const twin = ENEMIES[e.key].twin && this.enemies.find((o) => o.key === e.key);
       if (twin) this.emit({ k: 'rage', x: enemyX(twin), key: e.key });
       if (ENEMIES[e.key].splits) {
-        this.addEnemy('maly', e.side, e.d - 8, e.mul);
-        this.addEnemy('maly', e.side, e.d + 14, e.mul);
+        this.addEnemy('maly', e.side, e.d - 8, e.mul, e.wave);
+        this.addEnemy('maly', e.side, e.d + 14, e.mul, e.wave);
       }
       this.unload(e);
     }
