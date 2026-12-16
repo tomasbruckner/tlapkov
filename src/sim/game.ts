@@ -1,12 +1,13 @@
 import {
   ADVISORS, ADVISOR_KEYS, AFTER_WAVE, CARDS, CARD_KEYS, ENEMIES, GEO, KING_SPAWN_PERIOD,
-  LEADERS, RULES, UNITS, UNLOCKS, isUnit, modsFor,
+  LEADERS, LOANS, RULES, STYLE_KEYS, UNITS, UNLOCKS, isUnit, modsFor,
 } from './data.ts';
-import type { AdvisorKey, CardKey, EnemyKey, LeaderKey, Mods, Side, UnitKey, UnlockKey } from './data.ts';
+import type { AdvisorKey, CardKey, EnemyKey, LeaderKey, Mods, Side, StyleKey, UnitKey, UnlockKey } from './data.ts';
 import {
-  EVENTS, EVENT_KEYS, REWARD_GOLD, REWARD_KEYS, STAGES, WAVE_COUNT,
+  EVENTS, EVENT_KEYS, REWARD_GOLD, REWARD_HOME, REWARD_KEYS, STAGES, WAVE_COUNT,
 } from './encounters.ts';
 import type { Effect, EventKey, RewardKey, WaveDef } from './encounters.ts';
+import { tr } from '../i18n.ts';
 import { Rng } from './rng.ts';
 
 /** Co si hráč zvolil a odemkl před hrou. Spolu s číslem hry určuje celý průběh. */
@@ -18,7 +19,13 @@ export interface Setup {
 
 export const BASE_SETUP: Setup = { level: 1, leader: 'micka', unlocked: [] };
 
-export interface Card { id: number; key: CardKey; up: boolean }
+export interface Card {
+  id: number;
+  key: CardKey;
+  up: boolean;
+  /** Půjčená od Knihovnice: nic nestojí a nikdy nejde do balíčku. */
+  loan?: boolean;
+}
 
 export interface Wall {
   side: Side;
@@ -85,7 +92,7 @@ export type Choice =
   | { kind: 'shop'; wave: number; options: { key: CardKey; sold: boolean }[] };
 
 export type GameEvent =
-  | { k: 'shot'; from: number; to: number; who: 'lucistnice' | 'bomberka' | 'vez' }
+  | { k: 'shot'; from: number; to: number; who: 'lucistnice' | 'bomberka' | 'carodejka' | 'vez' | 'budova' }
   | { k: 'hit'; x: number; n: number; r: number }
   | { k: 'splat'; x: number; key: EnemyKey }
   | { k: 'flee'; x: number; key: UnitKey }
@@ -98,12 +105,15 @@ export type GameEvent =
   | { k: 'cleared'; n: number }
   | { k: 'build'; x: number }
   | { k: 'recruit' }
-  | { k: 'yarn' | 'salt' | 'cream'; side: Side }
-  | { k: 'meow' | 'repair' | 'snack'; x: number }
+  | { k: 'yarn' | 'salt' | 'cream' | 'fireworks'; side: Side }
+  | { k: 'meow' | 'repair' | 'snack' | 'spell' | 'purse'; x: number }
   | { k: 'draw' };
 
 export type Phase = 'play' | 'choice' | 'won' | 'lost';
 export interface Target { side: Side; outer?: boolean }
+
+/** Zvýší se, když by starší uložená hra po změně kódu nešla správně dohrát. */
+const SAVE_VERSION = 1;
 
 const sign = (s: Side) => (s === 0 ? -1 : 1);
 export const enemyX = (e: { side: Side; d: number }) => sign(e.side) * e.d;
@@ -137,6 +147,9 @@ export class Game {
   taxTimer: number = RULES.taxPeriod;
   drawTimer: number = RULES.drawPeriod;
   leaderTimer: number = RULES.leaderPeriod;
+
+  tricks = 0; // triky zahrané za celou hru
+  waveTricks = 0; // triky zahrané od poslední vlny
 
   choice: Choice | null = null;
   events: GameEvent[] = [];
@@ -183,12 +196,106 @@ export class Game {
     this.drawCards(RULES.handSize);
   }
 
+  // ---------- Uložení ----------
+
+  /** Celý stav jako prostá data pro JSON. Načtená hra pokračuje přesně stejně. */
+  save(): Record<string, unknown> {
+    const { mods, events, rng, fate, forks, units, ...plain } = this;
+    void mods; // plyne ze stupně obtížnosti
+    void events; // jen pro obraz a zvuk
+    return {
+      ...plain,
+      version: SAVE_VERSION,
+      rng: rng.state,
+      fate: fate.state,
+      forks: [...forks],
+      units: units.map((u) => ({ ...u, wall: [u.wall.side, this.walls[u.wall.side].indexOf(u.wall)] })),
+    };
+  }
+
+  /** Načte uloženou hru. Poškozenou nebo příliš starou odmítne. */
+  static load(data: unknown): Game | null {
+    try {
+      const d = data as Record<string, any>;
+      if (d.version !== SAVE_VERSION || (d.phase !== 'play' && d.phase !== 'choice')) return null;
+      if (!Number.isFinite(d.seed) || !Array.isArray(d.setup?.unlocked)) return null;
+      const g = new Game(d.seed, d.setup);
+      const { rng, fate, forks, units, version, ...plain } = d;
+      void version;
+      const now = g.save();
+      for (const [k, v] of Object.entries(now)) {
+        if (k === 'choice') continue;
+        if (typeof d[k] !== typeof v || Array.isArray(d[k]) !== Array.isArray(v) || (typeof v === 'number' && !Number.isFinite(d[k]))) return null;
+      }
+      if (d.choice === undefined || (d.phase === 'choice') !== (d.choice !== null)) return null;
+      for (const k of Object.keys(plain)) if (!(k in now)) return null;
+      Object.assign(g, plain, {
+        rng: new Rng(rng),
+        fate: new Rng(fate),
+        forks: new Map(forks),
+        units: units.map((u: any) => ({ ...u, wall: d.walls[u.wall[0]][u.wall[1]] })),
+      });
+      const known = g.allCards().every((c) => c.key in CARDS)
+        && g.hand.every((c) => c.key in CARDS)
+        && g.buildings.every((b) => b.key in CARDS)
+        && g.units.every((u) => u.key in UNITS && u.wall)
+        && g.enemies.every((e) => e.key in ENEMIES)
+        && g.advisors.every((a) => a in ADVISORS)
+        && g.setup.leader in LEADERS;
+      return known ? g : null;
+    } catch {
+      return null;
+    }
+  }
+
   // ---------- Odvozené hodnoty ----------
 
-  get free(): number { return this.citizens - this.units.length; }
+  get free(): number { return this.citizens - this.units.filter((u) => this.needsHome(u.key)).length; }
 
-  get tax(): number {
-    const saved = Math.floor(this.gold / RULES.kasickaPer);
+  private needsHome(key: UnitKey): boolean { return !UNITS[key].stray; }
+
+  /** Kolik karta teď stojí. */
+  cost(card: Card): number {
+    if (card.loan) return 0;
+    const off = this.has('bankerka') && this.gold >= RULES.bankGold ? ADVISORS.bankerka.value : 0;
+    return Math.max(0, CARDS[card.key].cost - off);
+  }
+
+  /** Kolik karet stylu už hráč má, v balíčku i postavených. */
+  styleCount(style: StyleKey): number {
+    const built = [...this.buildings.map((b) => b.key), ...this.walls.flat().filter((w) => w.outer).map(() => 'palisada' as const)];
+    return [...this.allCards().map((c) => c.key), ...built].filter((k) => CARDS[k].style === style).length;
+  }
+
+  /** Styly, kterých má hráč nejvíc. Prázdné, dokud nemá žádnou stylovou kartu. */
+  get leadStyles(): StyleKey[] {
+    const most = Math.max(...STYLE_KEYS.map((s) => this.styleCount(s)));
+    return most ? STYLE_KEYS.filter((s) => this.styleCount(s) === most) : [];
+  }
+
+  /** Kolik by karta s proměnlivým účinkem dala právě teď, jinak null. */
+  now(card: Card): { n: number; gold: boolean } | null {
+    const v = this.value(card);
+    const gold = (n: number) => ({ n, gold: true });
+    switch (card.key) {
+      case 'trh': return gold(v * this.free);
+      case 'dane': return gold(v * this.taxAt(this.gold - this.cost(card)));
+      case 'prehlidka': return gold(v * this.units.length);
+      case 'najem': return gold(v * this.buildings.length);
+      case 'ohnostroj': return { n: RULES.fireworkBase + v * this.waveTricks, gold: false };
+      case 'mesec': return { n: this.purse(v, this.gold - this.cost(card)), gold: false };
+      default: return null;
+    }
+  }
+
+  private purse(max: number, gold: number): number {
+    return Math.max(0, Math.min(max, Math.floor(gold)));
+  }
+
+  get tax(): number { return this.taxAt(this.gold); }
+
+  private taxAt(gold: number): number {
+    const saved = Math.max(0, Math.floor(gold / RULES.kasickaPer));
     const interest = this.buildings.reduce((n, b) => (b.key === 'kasicka' ? n + Math.min(saved, this.value(b)) : n), 0);
     return RULES.taxBase + this.free + this.sumBuildings('rybarna') + interest;
   }
@@ -212,7 +319,8 @@ export class Game {
 
   get atkBonus(): number { return this.sumBuildings('dvorek'); }
 
-  allCards(): Card[] { return [...this.hand, ...this.deck, ...this.discard]; }
+  /** Celý balíček bez půjčených karet. */
+  allCards(): Card[] { return [...this.hand.filter((c) => !c.loan), ...this.deck, ...this.discard]; }
 
   has(a: AdvisorKey): boolean { return this.advisors.includes(a); }
 
@@ -238,12 +346,19 @@ export class Game {
   whyNot(card: Card, target?: Target): string | null {
     if (this.phase !== 'play') return 'Teď hrát nejde';
     const def = CARDS[card.key];
-    if (this.gold < def.cost) return 'Málo rybek';
-    if ((isUnit(card.key) || card.key === 'trh') && this.free < 1) return 'Žádná volná obyvatelka';
+    if (this.gold < this.cost(card)) return 'Málo rybek';
+    if ((isUnit(card.key) ? this.needsHome(card.key) : card.key === 'trh') && this.free < 1) return 'Žádná volná obyvatelka';
     if (def.type === 'stavba' && card.key !== 'palisada' && this.buildings.length >= this.slots.length) {
       return 'Ve městě není místo';
     }
     if (card.key === 'prehlidka' && !this.units.length) return 'Nemáš žádnou obránkyni';
+    if (card.key === 'najem' && !this.buildings.length) return 'Nemáš žádnou budovu';
+    if (card.key === 'mesec' && !this.now(card)!.n) return 'Nemáš ušetřené rybky';
+    if (card.key === 'salva') {
+      const guns = this.guns();
+      if (!guns.length) return 'Nemáš žádnou věž';
+      if (!guns.some((g) => this.inReach(g.side).length)) return 'Žádný sliz není na dostřel';
+    }
     if (card.key === 'rozkaz' && ![...this.deck, ...this.discard].some((c) => isUnit(c.key))) {
       return 'V balíčku není žádná obránkyně';
     }
@@ -275,13 +390,31 @@ export class Game {
     const no = this.whyNot(card, target);
     if (no) return no;
 
-    this.gold -= def.cost;
+    this.gold -= this.cost(card);
     this.hand.splice(i, 1);
     this.stats.played++;
     this.applyCard(card, target ?? { side: 0 });
+    if (def.type === 'trik') this.afterTrick();
     // Až po účinku, aby si karta nemohla dobrat sama sebe.
-    if (def.type !== 'stavba' && card.key !== 'santa') this.discard.push(card);
+    if (def.type !== 'stavba' && card.key !== 'santa' && !card.loan) this.discard.push(card);
     return null;
+  }
+
+  /** Co spustí každý zahraný trik: Čajovna a Čarodějka. */
+  private afterTrick(): void {
+    this.tricks++;
+    this.waveTricks++;
+    this.earn(this.sumBuildings('cajovna'), 'card');
+    for (const u of this.units) {
+      const dmg = UNITS[u.key].spell;
+      if (!dmg || !u.atPost) continue;
+      const foes = this.enemies.filter((e) => e.side === u.wall.side);
+      if (!foes.length) continue;
+      u.atkAt = this.time;
+      this.emit({ k: 'spell', x: u.x });
+      for (const e of foes) this.hurtEnemy(e, dmg * (u.card ? 1.5 : 1));
+    }
+    this.buryEnemies();
   }
 
   private applyCard(card: Card, t: Target): void {
@@ -296,6 +429,7 @@ export class Game {
       case 'trh': this.earn(v * this.free, 'card'); break;
       case 'dane': this.earn(v * this.tax, 'card'); break;
       case 'prehlidka': this.earn(v * this.units.length, 'card'); break;
+      case 'najem': this.earn(v * this.buildings.length, 'card'); break;
       case 'slofik':
         this.drawTimer = 0;
         if (v) this.drawCards(v);
@@ -303,6 +437,7 @@ export class Game {
       case 'domek': this.citizens += v; this.build(card, t); break;
       case 'rybarna':
       case 'kasicka':
+      case 'cajovna':
       case 'dvorek':
       case 'vez': this.build(card, t); break;
       case 'palisada': {
@@ -329,6 +464,19 @@ export class Game {
         for (const e of this.enemies) if (e.side === t.side) this.hurtEnemy(e, v);
         this.buryEnemies();
         break;
+      case 'ohnostroj':
+        this.emit({ k: 'fireworks', side: t.side });
+        for (const e of this.enemies) if (e.side === t.side) this.hurtEnemy(e, RULES.fireworkBase + v * this.waveTricks);
+        this.buryEnemies();
+        break;
+      case 'mesec': {
+        const big = this.enemies.filter((e) => e.side === t.side).sort((a, b) => b.hp - a.hp)[0];
+        this.emit({ k: 'purse', x: enemyX(big) });
+        this.hurtEnemy(big, this.purse(v, this.gold));
+        this.buryEnemies();
+        break;
+      }
+      case 'salva': this.volley(v); break;
       case 'mnau': {
         const w = this.resolveWall(t)!;
         w.meow = Math.max(w.meow, v);
@@ -499,10 +647,10 @@ export class Game {
         const cards = this.allCards().filter((c) => !c.up);
         const units = cards.filter((c) => isUnit(c.key));
         const pool = e.units && units.length ? units : cards;
-        if (!pool.length) return 'Všechny karty už ale vylepšené jsou.';
+        if (!pool.length) return tr('Všechny karty už ale vylepšené jsou.');
         const card = pool[this.fate.int(pool.length)];
         card.up = true;
-        return `Vylepšená karta: ${CARDS[card.key].name}.`;
+        return tr('Vylepšená karta: {0}.', CARDS[card.key].name);
       }
       case 'walls':
         for (const w of this.walls.flat()) if (w.up) w.hp = Math.max(1, Math.min(w.max, w.hp + e.n));
@@ -553,8 +701,7 @@ export class Game {
     else if (p.kind === 'shop') {
       this.choice = { kind: 'shop', wave, options: this.offer(3).map((key) => ({ key, sold: false })) };
     } else {
-      const options = this.rng.shuffle(ADVISOR_KEYS.filter((a) => this.isOpen(a) && !this.has(a))).slice(0, 2);
-      this.choice = { kind: 'advisor', wave, options };
+      this.choice = { kind: 'advisor', wave, options: this.offerAdvisors() };
     }
   }
 
@@ -563,14 +710,26 @@ export class Game {
     return this.setup.unlocked.includes(key) || !UNLOCKS.some((u) => u.key === key);
   }
 
+  /** Karty na výběr. Jedna vždy patří ke stylu, kterého má hráč nejvíc, ať jde balíček opravdu složit. */
   private offer(n: number): CardKey[] {
+    const lead = this.leadStyles;
     const out: CardKey[] = [];
     while (out.length < n) {
-      const bag = CARD_KEYS.flatMap((k) =>
-        out.includes(k) || !this.isOpen(k) ? [] : Array<CardKey>(CARDS[k].weight).fill(k));
+      const bag = CARD_KEYS.flatMap((k) => {
+        const fits = out.length || !lead.length || lead.includes(CARDS[k].style!);
+        return out.includes(k) || !fits || !this.isOpen(k) ? [] : Array<CardKey>(CARDS[k].weight).fill(k);
+      });
       out.push(bag[this.rng.int(bag.length)]);
     }
-    return out;
+    return this.rng.shuffle(out);
+  }
+
+  /** Dvě rádkyně, aspoň jedna podporuje styl. Přednost má styl, kterého má hráč nejvíc. */
+  private offerAdvisors(): AdvisorKey[] {
+    const all = this.rng.shuffle(ADVISOR_KEYS.filter((a) => this.isOpen(a) && !this.has(a)));
+    const lead = this.leadStyles;
+    const first = all.find((a) => lead.includes(ADVISORS[a].style!)) ?? all.find((a) => ADVISORS[a].style) ?? all[0];
+    return this.rng.shuffle([first, all.find((a) => a !== first)!]);
   }
 
   // ---------- Krok hry ----------
@@ -645,30 +804,70 @@ export class Game {
           .sort((a, b) => a.d - b.d)
           .slice(0, def.targets);
         if (!foes.length) continue;
-        if (u.key === 'lucistnice' || u.key === 'bomberka') {
+        if (u.key === 'lucistnice' || u.key === 'bomberka' || u.key === 'carodejka') {
           this.emit({ k: 'shot', from: u.x, to: enemyX(foes[0]), who: u.key });
         }
-        for (const e of foes) this.hurtEnemy(e, def.atk * mul + this.atkBonus);
+        for (const e of foes) this.hurtEnemy(e, this.attack(u));
       }
       u.cd = def.period;
       u.atkAt = this.time;
     }
   }
 
+  /** Síla jednoho útoku i se vším, co ji zvyšuje. */
+  attack(u: Unit): number {
+    const def = UNITS[u.key];
+    const mul = u.card ? 1.5 : 1;
+    const pack = def.pack ? def.pack * mul * (this.units.filter((o) => o.wall === u.wall && o.atPost).length - 1) : 0;
+    const greed = def.greed ? Math.min(def.greed * mul, Math.floor(this.gold / RULES.zoldnerkaPer)) : 0;
+    return def.atk * mul + Math.max(0, pack) + greed + this.atkBonus;
+  }
+
+  /** Budovy, které střílí: věže a s Dělostřelkyní i všechny ostatní. */
+  private guns(): { b: Building; side: Side; dmg: number }[] {
+    const extra = this.has('delostrelkyne') ? ADVISORS.delostrelkyne.value : 0;
+    return this.buildings
+      .map((b) => (b.key === 'vez'
+        ? { b, side: b.side, dmg: this.value(b) }
+        : { b, side: (b.x < 0 ? 0 : 1) as Side, dmg: extra }))
+      .filter((g) => g.dmg > 0);
+  }
+
+  private inReach(side: Side): Enemy[] {
+    return this.enemies
+      .filter((e) => e.side === side && e.hp > 0 && e.d <= GEO.towerReach)
+      .sort((a, b) => a.d - b.d);
+  }
+
+  private shoot(b: Building, e: Enemy, n: number): void {
+    this.emit({ k: 'shot', from: b.x, to: enemyX(e), who: b.key === 'vez' ? 'vez' : 'budova' });
+    this.hurtEnemy(e, n);
+    b.atkAt = this.time;
+  }
+
   private stepTowers(dt: number): void {
-    for (const b of this.buildings) {
-      if (b.key !== 'vez') continue;
+    for (const { b, side, dmg } of this.guns()) {
       b.cd -= dt;
       if (b.cd > 0) continue;
-      const e = this.enemies
-        .filter((o) => o.side === b.side && o.hp > 0 && o.d <= GEO.towerReach)
-        .sort((a, c) => a.d - c.d)[0];
+      const e = this.inReach(side)[0];
       if (!e) continue;
-      this.emit({ k: 'shot', from: b.x, to: enemyX(e), who: 'vez' });
-      this.hurtEnemy(e, this.value(b));
+      this.shoot(b, e, dmg);
       b.cd = 1;
-      b.atkAt = this.time;
     }
+  }
+
+  /** Každá věž vystřelí n× naráz. Když sliz padne, zbylé rány dostane další. */
+  private volley(n: number): void {
+    for (const { b, side, dmg } of this.guns()) {
+      let left = n;
+      for (const e of this.inReach(side)) {
+        const shots = Math.min(left, Math.ceil(e.hp / dmg));
+        this.shoot(b, e, shots * dmg);
+        left -= shots;
+        if (!left) break;
+      }
+    }
+    this.buryEnemies();
   }
 
   private stepEnemies(dt: number): void {
@@ -716,6 +915,7 @@ export class Game {
           this.units.splice(this.units.indexOf(prey), 1);
           this.stats.fled++;
           this.emit({ k: 'flee', x: prey.x, key: prey.key });
+          if (this.has('naborarka') && prey.key !== 'ulicnice') this.recruit('ulicnice', 1, false, wall);
           this.reslot();
         }
       } else {
@@ -742,6 +942,7 @@ export class Game {
   private sendWave(): void {
     const def = this.route[this.wave].wave;
     this.wave++;
+    this.waveTricks = 0;
     this.waveTimer = RULES.wavePeriod;
     const mul = 1 + RULES.waveGrowth * (this.wave - 1);
     for (const side of [0, 1] as const) {
@@ -758,6 +959,7 @@ export class Game {
       this.pending.push({ kind: 'card', wave: w });
       const { reward } = this.route[w - 1];
       if (reward === 'gold') this.earn(REWARD_GOLD, 'wave');
+      if (reward === 'home') this.citizens += REWARD_HOME;
       if (reward === 'improve') this.pending.push({ kind: 'improve', wave: w });
       if (AFTER_WAVE.improve.includes(w)) this.pending.push({ kind: 'improve', wave: w });
       if (AFTER_WAVE.advisor.includes(w)) this.pending.push({ kind: 'advisor', wave: w });
@@ -876,9 +1078,10 @@ export class Game {
   private newCard(key: CardKey): Card { return { id: this.nextId++, key, up: false }; }
 
   private newHand(): void {
-    this.discard.push(...this.hand);
+    this.discard.push(...this.hand.filter((c) => !c.loan));
     this.hand = [];
     this.drawCards(this.handSize);
+    if (this.has('knihovnice')) this.hand.push({ ...this.newCard(LOANS[this.rng.int(LOANS.length)]), loan: true });
     this.drawTimer = this.drawPeriod;
     this.emit({ k: 'draw' });
   }

@@ -6,6 +6,9 @@ export class Rng {
     this.s = seed | 0;
   }
 
+  /** Vnitřní stav pro uložení hry: new Rng(state) pokračuje tam, kde tenhle skončil. */
+  get state(): number { return this.s; }
+
   next(): number {
     this.s = (this.s + 0x6d2b79f5) | 0;
     let t = Math.imul(this.s ^ (this.s >>> 15), 1 | this.s);

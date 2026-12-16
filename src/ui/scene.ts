@@ -1,4 +1,5 @@
 // Kreslení bojiště. Ze hry jen čte, nikdy ji nemění.
+import { num, tr } from '../i18n.ts';
 import { ENEMIES, GEO, UNITS } from '../sim/data.ts';
 import type { EnemyKey, Side, UnitKey } from '../sim/data.ts';
 import { wallX } from '../sim/game.ts';
@@ -12,7 +13,8 @@ const FONT = '"Baloo 2 Variable", "Trebuchet MS", sans-serif';
 
 interface Blob { x: number; y: number; vx: number; vy: number; r: number; color: string; age: number; life: number }
 interface Text { x: number; y: number; text: string; color: string; size: number; age: number; icon?: boolean }
-interface Shot { x0: number; x1: number; y0: number; y1: number; age: number; dur: number; who: 'lucistnice' | 'bomberka' | 'vez' }
+type Shooter = Extract<GameEvent, { k: 'shot' }>['who'];
+interface Shot { x0: number; x1: number; y0: number; y1: number; age: number; dur: number; who: Shooter }
 interface Puddle { x: number; r: number; color: string; age: number }
 interface Runner { x: number; dir: number; key: UnitKey; age: number }
 interface Sweep { k: 'yarn' | 'salt'; side: Side; age: number }
@@ -120,7 +122,7 @@ export class Scene {
       switch (e.k) {
         case 'shot':
           this.shots.push({
-            x0: e.from, x1: e.to, y0: e.who === 'vez' ? -105 : -38, y1: -20, age: 0, who: e.who,
+            x0: e.from, x1: e.to, y0: e.who === 'vez' ? -105 : e.who === 'budova' ? -62 : -38, y1: -20, age: 0, who: e.who,
             dur: e.who === 'bomberka' ? 0.4 : 0.2,
           });
           break;
@@ -145,7 +147,7 @@ export class Scene {
         case 'wallFall':
           this.spray(e.x, -60, 26, '#a89db3', 190);
           this.shake = 14;
-          this.say(e.x, -130, 'Hradba padla!', '#ff8a76', 30);
+          this.say(e.x, -130, tr('Hradba padla!'), '#ff8a76', 30);
           break;
         case 'hallHit': this.shake = Math.max(this.shake, 6); this.flash = 0.35; break;
         case 'build': this.spray(e.x, -10, 14, '#f3dcb4', 110); break;
@@ -155,6 +157,12 @@ export class Scene {
         case 'repair':
         case 'snack': this.rings.push({ x: e.x, color: '#8ff0c0', age: 0 }); break;
         case 'cream': for (const d of [380, 540, 700]) this.spray((e.side ? 1 : -1) * d, -8, 12, '#fffaf0', 130); break;
+        case 'fireworks':
+          ['#e0567a', '#ffd24d', '#58d3c0', '#b794e8'].forEach((color, i) =>
+            this.spray((e.side ? 1 : -1) * (340 + i * 120), -150 - (i % 2) * 60, 16, color, 190));
+          break;
+        case 'spell': this.rings.push({ x: e.x, color: '#b794e8', age: 0 }); break;
+        case 'purse': this.spray(e.x, -60, 22, '#ffd24d', 170); break;
         default: break;
       }
     }
@@ -438,6 +446,16 @@ export class Scene {
         yarn(c, x, y, 9, '#e0567a', this.t * 14);
         continue;
       }
+      if (s.who === 'carodejka') {
+        c.fillStyle = '#ffe9a0';
+        c.strokeStyle = '#8550c9';
+        c.lineWidth = 3;
+        c.beginPath();
+        c.arc(x, y, 7, 0, 7);
+        c.fill();
+        c.stroke();
+        continue;
+      }
       const a = Math.atan2(s.y1 - s.y0 - Math.cos(p * Math.PI) * arc * Math.PI, s.x1 - s.x0);
       c.save();
       c.translate(x, y);
@@ -602,7 +620,6 @@ export class Scene {
   }
 }
 
-const num = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
 
 /** Malý obrázek slizu pro ohlášení vlny. */
 export function slimeIcon(key: EnemyKey, size: number): HTMLCanvasElement {
