@@ -213,6 +213,13 @@ export const EN: Dict = {
     'Slizy mají o 10 % víc životů': 'Slimes have 10% more health',
     'Slizy útočí o 10 % silněji': 'Slimes attack 10% harder',
     'Slizy mají o dalších 10 % víc životů': 'Slimes have another 10% more health',
+    'Hradby se po vlně samy opraví jen do {0} životů': 'After a wave, walls only repair themselves up to {0} health',
+    'Další vlna přijde už za {0} s': 'The next wave comes after just {0} s',
+    'Ve městě jsou jen 2 místa pro budovy, na každé straně jedno': 'The town has only 2 building slots, one on each side',
+    'Obránkyně se mezi boji samy neléčí': 'Defenders do not heal on their own between fights',
+    'V poslední vlně přijdou dva různí bossové': 'Two different bosses come in the last wave',
+    'Dva bossové': 'Two bosses',
+    'Přicházejí dva bossové!': 'Two bosses are coming!',
 
     // ---------- Odměny za těžší cestu ----------
     'Navíc {0} rybek': '{0} extra fish',

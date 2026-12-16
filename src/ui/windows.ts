@@ -171,13 +171,17 @@ export function showBoss(): void {
   audio.click();
   app.browsing = true;
   cancel();
-  const { wave, tip } = BOSSES[app.game.boss];
-  const text = el('div');
-  text.append(
-    el('h2', '', wave),
-    el('p', '', ENEMIES[app.game.boss].note), el('h3', '', tr('Jak se připravit')), el('p', '', tip),
-  );
-  const box = el('div', 'boss');
-  box.append(slimeIcon(app.game.boss, 180), text);
-  showPanel(box, esc(button(tr('Zpět do hry'), 'btn main', () => { app.browsing = false; close(); })));
+  const { bosses } = app.game;
+  const boxes = bosses.map((key) => {
+    const { wave, tip } = BOSSES[key];
+    const text = el('div');
+    text.append(
+      el('h2', '', wave),
+      el('p', '', ENEMIES[key].note), el('h3', '', tr('Jak se připravit')), el('p', '', tip),
+    );
+    const box = el('div', bosses.length > 1 ? 'boss duo' : 'boss');
+    box.append(slimeIcon(key, bosses.length > 1 ? 120 : 180), text);
+    return box;
+  });
+  showPanel(...boxes, esc(button(tr('Zpět do hry'), 'btn main', () => { app.browsing = false; close(); })));
 }

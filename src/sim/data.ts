@@ -48,6 +48,8 @@ export const RULES = {
   upgradeBase: 0.6,
   upgradeStep: 0.4,
   winStars: 5,
+  /** Od kterého stupně obtížnosti je za výhru o 2 hvězdičky víc než na předchozím, ne jen o 1. */
+  hardLevel: 6,
   /** Loužička po rozpláclém slizu: kolik sekund vydrží a jak rychlé jsou v ní ostatní slizy. */
   puddleSeconds: 8,
   puddleSlow: 0.7,
@@ -193,7 +195,7 @@ export const HIDE_HASTE = 3; // kolikrát rychleji couvá
 export const SPIT_CREEP = 0.25; // zlomek rychlosti, kterým se plazí, když plive
 export const TWIN_RAGE = 2;
 
-/** Bossové 10. vlny. Přijde jeden, losuje se na začátku hry. */
+/** Bossové 10. vlny. Losuje se na začátku hry, přijde jeden, na nejvyšším stupni dva. */
 export const BOSSES: Record<BossKey, { wave: string; coming: string; beaten: string; tip: string }> = {
   kral: {
     wave: tr('Král Sliz'), coming: tr('Přichází Král Sliz!'), beaten: tr('Král Sliz je jen loužička na dlažbě.'),
@@ -583,6 +585,16 @@ export interface Mods {
   enemyHp: number;
   enemyAtk: number;
   shopPrice: number;
+  /** Kolik sekund je mezi vlnami. */
+  wavePeriod: number;
+  /** Místa pro budovy ve městě na začátku hry. */
+  slots: readonly number[];
+  /** Opraví se stojící hradba po vlně o RULES.wallRepair? Jinak se jen dorovná na RULES.wallRebuilt, když je na tom hůř než znovu postavená. */
+  selfRepair: boolean;
+  /** Kolik životů za sekundu si léčí obránkyně, když na její straně nejsou slizy. */
+  unitRegen: number;
+  /** Kolik různých bossů přijde v poslední vlně. */
+  bosses: 1 | 2;
 }
 
 /** Stupně obtížnosti. Každý platí i se všemi ztíženími pod sebou. */
@@ -592,10 +604,19 @@ export const LEVELS: { text: string; mods: Partial<Mods> }[] = [
   { text: tr('Slizy mají o 10 % víc životů'), mods: { enemyHp: 1.1 } },
   { text: tr('Slizy útočí o 10 % silněji'), mods: { enemyAtk: 1.1 } },
   { text: tr('Slizy mají o dalších 10 % víc životů'), mods: { enemyHp: 1.2 } },
+  // Odsud se mění pravidla, ne jen síla slizů.
+  { text: tr('Hradby se po vlně samy opraví jen do {0} životů', RULES.wallRebuilt), mods: { selfRepair: false } },
+  { text: tr('Další vlna přijde už za {0} s', 50), mods: { wavePeriod: 50 } },
+  { text: tr('Ve městě jsou jen 2 místa pro budovy, na každé straně jedno'), mods: { slots: [GEO.innerSlots[0], GEO.innerSlots[3]] } },
+  { text: tr('Obránkyně se mezi boji samy neléčí'), mods: { unitRegen: 0 } },
+  { text: tr('V poslední vlně přijdou dva různí bossové'), mods: { bosses: 2 } },
 ];
 
 export const modsFor = (level: number): Mods => Object.assign(
-  { enemyHp: 1, enemyAtk: 1, shopPrice: RULES.shopPrice },
+  {
+    enemyHp: 1, enemyAtk: 1, shopPrice: RULES.shopPrice, wavePeriod: RULES.wavePeriod, slots: GEO.innerSlots,
+    selfRepair: true, unitRegen: RULES.unitRegen, bosses: 1,
+  },
   ...LEVELS.slice(0, level).map((l) => l.mods),
 );
 

@@ -86,8 +86,9 @@ export const hasLeader = (p: Progress, key: LeaderKey): boolean =>
 /** Hvězdička za každou odraženou vlnu. Připisuje se hned, aby o ni hráč zavřením okna nepřišel. */
 export const addWaves = (p: Progress, n: number): Progress => ({ ...p, stars: p.stars + n });
 
-/** Za výhru 5 hvězdiček a 1 navíc za každý stupeň nad první. */
-export const winStars = (level: number): number => RULES.winStars + level - 1;
+/** Za výhru 5 hvězdiček, 1 navíc za každý stupeň nad první a od 6. stupně ještě jedna k tomu. */
+export const winStars = (level: number): number =>
+  RULES.winStars + level - 1 + Math.max(0, level - RULES.hardLevel + 1);
 
 export interface Result { won: boolean; level: number; cleared: number; time: number }
 

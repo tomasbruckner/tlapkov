@@ -20,7 +20,7 @@ export function restart(seed?: number, setup?: Setup): void {
   if (app.started && app.game.wave) addGame(describe(app.game, app.log));
   app.log = [];
   app.game = newGame(app.progress, seed, setup);
-  note(`boss ${app.game.boss}`);
+  note(`boss ${app.game.bosses.join(' ')}`);
   app.started = app.running = true;
   app.restored = false;
   app.starsBefore = app.progress.stars;

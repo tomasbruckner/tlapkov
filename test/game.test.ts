@@ -496,7 +496,8 @@ test('zamčené karty a rádkyně se nenabízejí, odemčené ano', () => {
 
 test('stupně obtížnosti se sčítají', () => {
   const top = new Game(1, { ...BASE_SETUP, level: LEVELS.length });
-  assert.deepEqual(top.mods, { enemyHp: 1.2, enemyAtk: 1.1, shopPrice: 45 });
+  const { enemyHp, enemyAtk, shopPrice } = top.mods;
+  assert.deepEqual({ enemyHp, enemyAtk, shopPrice }, { enemyHp: 1.2, enemyAtk: 1.1, shopPrice: 45 });
   top.callWave();
   assert.ok(Math.abs(top.enemies[0].hp - 14.4) < 1e-9);
   assert.ok(Math.abs(top.enemies[0].atk - 2.2) < 1e-9);
