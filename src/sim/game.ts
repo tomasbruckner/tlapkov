@@ -1,0 +1,735 @@
+import {
+  ADVISORS, ADVISOR_KEYS, AFTER_WAVE, CARDS, CARD_KEYS, ENEMIES, GEO, KING_SPAWN_PERIOD,
+  RULES, START_DECK, UNITS, WAVES, isUnit,
+} from './data.ts';
+import type { AdvisorKey, CardKey, EnemyKey, Side, UnitKey } from './data.ts';
+import { Rng } from './rng.ts';
+
+export interface Card { id: number; key: CardKey; up: boolean }
+
+export interface Wall {
+  side: Side;
+  outer: boolean;
+  d: number; // vzdálenost od středu
+  hp: number;
+  max: number;
+  up: boolean;
+  meow: number; // zbývající sekundy zamňoukání
+}
+
+export interface Unit {
+  id: number;
+  key: UnitKey;
+  card: boolean; // vylepšená
+  x: number; // poloha na mapě (vlevo záporná)
+  px: number; // poloha v minulém kroku, pro plynulé kreslení
+  hp: number;
+  max: number;
+  wall: Wall;
+  slot: number; // pořadí ve své řadě
+  cd: number;
+  atkAt: number; // čas posledního útoku
+  hurtAt: number;
+  atPost: boolean;
+}
+
+export interface Enemy {
+  id: number;
+  key: EnemyKey;
+  side: Side;
+  d: number;
+  pd: number;
+  hp: number;
+  max: number;
+  atk: number;
+  mul: number;
+  cd: number;
+  spawnCd: number;
+  atkAt: number;
+  hurtAt: number;
+  jumped: boolean;
+}
+
+export interface Building {
+  key: CardKey;
+  up: boolean;
+  x: number;
+  side: Side;
+  cd: number;
+  atkAt: number;
+  builtAt: number;
+}
+
+export type Choice =
+  | { kind: 'card'; wave: number; options: CardKey[] }
+  | { kind: 'improve'; wave: number }
+  | { kind: 'advisor'; wave: number; options: AdvisorKey[] }
+  | { kind: 'shop'; wave: number; options: { key: CardKey; sold: boolean }[] };
+
+export type GameEvent =
+  | { k: 'shot'; from: number; to: number; who: 'lucistnice' | 'bomberka' | 'vez' }
+  | { k: 'hit'; x: number; n: number; r: number }
+  | { k: 'splat'; x: number; key: EnemyKey }
+  | { k: 'flee'; x: number; key: UnitKey }
+  | { k: 'heal'; x: number; n: number }
+  | { k: 'gold'; n: number; why: 'tax' | 'card' | 'wave' | 'leader' }
+  | { k: 'wallHit'; x: number }
+  | { k: 'wallFall'; x: number }
+  | { k: 'hallHit' }
+  | { k: 'wave'; n: number }
+  | { k: 'cleared'; n: number }
+  | { k: 'build'; x: number }
+  | { k: 'recruit' }
+  | { k: 'yarn' | 'salt'; side: Side }
+  | { k: 'meow' | 'repair'; x: number }
+  | { k: 'draw' };
+
+export type Phase = 'play' | 'choice' | 'won' | 'lost';
+export interface Target { side: Side; outer?: boolean }
+
+const sign = (s: Side) => (s === 0 ? -1 : 1);
+export const enemyX = (e: { side: Side; d: number }) => sign(e.side) * e.d;
+export const wallX = (w: Wall) => sign(w.side) * w.d;
+
+export class Game {
+  readonly seed: number;
+  phase: Phase = 'play';
+  time = 0;
+  gold: number = RULES.startGold;
+  citizens: number = RULES.startCitizens;
+  hall: number = RULES.hallHp;
+
+  hand: Card[] = [];
+  deck: Card[] = [];
+  discard: Card[] = [];
+
+  walls: [Wall[], Wall[]];
+  units: Unit[] = [];
+  enemies: Enemy[] = [];
+  buildings: Building[] = [];
+  slots: number[] = [...GEO.innerSlots];
+  advisors: AdvisorKey[] = [];
+
+  wave = 0; // kolik vln už vyrazilo
+  cleared = 0; // kolik vln je odražených
+  waveTimer: number = RULES.wavePeriod;
+  taxTimer: number = RULES.taxPeriod;
+  drawTimer: number = RULES.drawPeriod;
+  leaderTimer: number = RULES.leaderPeriod;
+
+  choice: Choice | null = null;
+  events: GameEvent[] = [];
+  stats = { splats: 0, fled: 0, played: 0, earned: 0 };
+
+  private pending: { kind: Choice['kind']; wave: number }[] = [];
+  private rng: Rng;
+  private nextId = 1;
+
+  constructor(seed: number) {
+    this.seed = seed;
+    this.rng = new Rng(seed);
+    const wall = (side: Side): Wall => ({
+      side, outer: false, d: GEO.wall, hp: RULES.wallHp, max: RULES.wallHp, up: true, meow: 0,
+    });
+    this.walls = [[wall(0)], [wall(1)]];
+    this.deck = this.rng.shuffle(START_DECK.map((k) => this.newCard(k)));
+    this.drawCards(RULES.handSize);
+  }
+
+  // ---------- Odvozené hodnoty ----------
+
+  get free(): number { return this.citizens - this.units.length; }
+
+  get tax(): number {
+    return RULES.taxBase + this.free + this.sumBuildings('rybarna');
+  }
+
+  get drawPeriod(): number {
+    return RULES.drawPeriod - (this.has('postovni') ? ADVISORS.postovni.value : 0);
+  }
+
+  get redrawCost(): number { return Math.max(0, Math.ceil(this.drawTimer)); }
+
+  get earlyBonus(): number { return Math.floor(this.waveTimer / RULES.earlySecondsPerGold); }
+
+  get canCallWave(): boolean { return this.phase === 'play' && this.wave < WAVES.length; }
+
+  get atkBonus(): number { return this.sumBuildings('dvorek'); }
+
+  allCards(): Card[] { return [...this.hand, ...this.deck, ...this.discard]; }
+
+  has(a: AdvisorKey): boolean { return this.advisors.includes(a); }
+
+  value(c: { key: CardKey; up: boolean }): number { return CARDS[c.key].value[c.up ? 1 : 0]; }
+
+  /** Nejvzdálenější stojící hradba na straně. */
+  frontWall(side: Side): Wall | undefined {
+    return this.walls[side].filter((w) => w.up).sort((a, b) => b.d - a.d)[0];
+  }
+
+  private sumBuildings(key: CardKey): number {
+    return this.buildings.reduce((n, b) => (b.key === key ? n + this.value(b) : n), 0);
+  }
+
+  private resolveWall(t: Target): Wall | undefined {
+    if (t.outer === undefined) return this.frontWall(t.side);
+    return this.walls[t.side].find((w) => w.outer === t.outer && w.up) ?? this.frontWall(t.side);
+  }
+
+  // ---------- Akce hráče ----------
+
+  /** Důvod, proč kartu nejde zahrát, nebo null. Bez cíle se kontroluje jen to, co na cíli nezávisí. */
+  whyNot(card: Card, target?: Target): string | null {
+    if (this.phase !== 'play') return 'Teď hrát nejde';
+    const def = CARDS[card.key];
+    if (this.gold < def.cost) return 'Málo rybek';
+    if ((isUnit(card.key) || card.key === 'trh') && this.free < 1) return 'Žádná volná obyvatelka';
+    if (def.type === 'stavba' && card.key !== 'palisada' && this.buildings.length >= this.slots.length) {
+      return 'Ve městě není místo';
+    }
+    if (card.key === 'rozkaz' && ![...this.deck, ...this.discard].some((c) => isUnit(c.key))) {
+      return 'V balíčku není žádná obránkyně';
+    }
+    if (def.target === 'none' || !target) return null;
+
+    if (card.key === 'palisada') {
+      return this.walls[target.side].length > 1 ? 'Na této straně už palisáda je' : null;
+    }
+    if (card.key === 'klubicko' || card.key === 'sul') {
+      return this.enemies.some((e) => e.side === target.side) ? null : 'Na této straně nejsou slizy';
+    }
+    if (def.target === 'wall') {
+      const w = this.resolveWall(target);
+      if (!w) return 'Hradba je zbořená';
+      if (card.key === 'oprava' && w.hp >= w.max) return 'Hradba je celá';
+      if (card.key === 'mnau' && !this.units.some((u) => u.wall === w)) return 'U hradby nikdo není';
+    }
+    return null;
+  }
+
+  /** Zahraje kartu. Vrací důvod neúspěchu, nebo null. */
+  play(cardId: number, target?: Target): string | null {
+    const i = this.hand.findIndex((c) => c.id === cardId);
+    if (i < 0) return 'Karta není v ruce';
+    const card = this.hand[i];
+    const def = CARDS[card.key];
+    if (def.target !== 'none' && !target) return 'Vyber cíl';
+    const no = this.whyNot(card, target);
+    if (no) return no;
+
+    this.gold -= def.cost;
+    this.hand.splice(i, 1);
+    this.stats.played++;
+    this.applyCard(card, target ?? { side: 0 });
+    // Až po účinku, aby si karta nemohla dobrat sama sebe.
+    if (def.type !== 'stavba' && card.key !== 'santa') this.discard.push(card);
+    return null;
+  }
+
+  private applyCard(card: Card, t: Target): void {
+    const v = this.value(card);
+    const key = card.key;
+    if (isUnit(key)) {
+      this.recruit(key, v, card.up, this.resolveWall(t)!);
+      return;
+    }
+    switch (key) {
+      case 'brigada': this.earn(v + (this.has('ucetni') ? ADVISORS.ucetni.value : 0), 'card'); break;
+      case 'trh': this.earn(v * this.free, 'card'); break;
+      case 'dane': this.earn(v * this.tax, 'card'); break;
+      case 'slofik':
+        this.drawTimer = 0;
+        if (v) this.drawCards(v);
+        break;
+      case 'domek': this.citizens += v; this.build(card, t); break;
+      case 'rybarna':
+      case 'dvorek':
+      case 'vez': this.build(card, t); break;
+      case 'palisada': {
+        const max = v + (this.has('stavitelka') ? ADVISORS.stavitelka.value : 0);
+        const w: Wall = { side: t.side, outer: true, d: GEO.outerWall, hp: max, max, up: true, meow: 0 };
+        this.walls[t.side].push(w);
+        this.slots.push(...GEO.outerSlots.map((d) => sign(t.side) * d));
+        this.emit({ k: 'build', x: wallX(w) });
+        break;
+      }
+      case 'santa': this.drawCards(v); break;
+      case 'klubicko':
+        this.emit({ k: 'yarn', side: t.side });
+        for (const e of this.enemies) {
+          if (e.side !== t.side) continue;
+          this.hurtEnemy(e, v);
+          e.d = Math.min(GEO.spawn, e.d + (ENEMIES[e.key].heavy ? 25 : 60));
+          e.jumped = false;
+        }
+        this.buryEnemies();
+        break;
+      case 'sul':
+        this.emit({ k: 'salt', side: t.side });
+        for (const e of this.enemies) if (e.side === t.side) this.hurtEnemy(e, v);
+        this.buryEnemies();
+        break;
+      case 'mnau': {
+        const w = this.resolveWall(t)!;
+        w.meow = Math.max(w.meow, v);
+        this.emit({ k: 'meow', x: wallX(w) });
+        break;
+      }
+      case 'oprava': {
+        const w = this.resolveWall(t)!;
+        w.hp = Math.min(w.max, w.hp + v);
+        this.emit({ k: 'repair', x: wallX(w) });
+        break;
+      }
+      case 'rozkaz': this.drawUnits(v); break;
+    }
+  }
+
+  /** Nová ruka: zdarma po uplynutí časovače, jinak za rybku za sekundu. */
+  redraw(): string | null {
+    if (this.phase !== 'play') return 'Teď dobírat nejde';
+    if (this.gold < this.redrawCost) return 'Málo rybek';
+    this.gold -= this.redrawCost;
+    this.newHand();
+    return null;
+  }
+
+  /** Výprodej Starostky Micky. */
+  useLeader(): string | null {
+    if (this.phase !== 'play') return 'Teď to nejde';
+    if (this.leaderTimer > 0) return 'Starostka ještě odpočívá';
+    if (!this.hand.length) return 'Nemáš co vyprodat';
+    this.earn(this.hand.length * RULES.leaderGoldPerCard, 'leader');
+    this.leaderTimer = RULES.leaderPeriod;
+    this.newHand();
+    return null;
+  }
+
+  callWave(): string | null {
+    if (!this.canCallWave) return 'Další vlna už není';
+    this.earn(this.earlyBonus, 'wave');
+    this.sendWave();
+    return null;
+  }
+
+  /** Přesune obránkyně k jiné stojící hradbě. */
+  moveUnits(ids: number[], target: Target): string | null {
+    if (this.phase !== 'play') return 'Teď to nejde';
+    const w = this.resolveWall(target);
+    if (!w) return 'Hradba je zbořená';
+    for (const u of this.units) if (ids.includes(u.id)) this.assign(u, w);
+    this.reslot();
+    return null;
+  }
+
+  // ---------- Volby mezi vlnami ----------
+
+  pickCard(i: number | null): void {
+    if (this.choice?.kind !== 'card') return;
+    if (i !== null) this.gain(this.choice.options[i]);
+    this.nextChoice();
+  }
+
+  pickAdvisor(i: number): void {
+    if (this.choice?.kind !== 'advisor') return;
+    const a = this.choice.options[i];
+    this.advisors.push(a);
+    if (a === 'stavitelka') {
+      for (const w of this.walls.flat()) {
+        w.max += ADVISORS.stavitelka.value;
+        if (w.up) w.hp += ADVISORS.stavitelka.value;
+      }
+    }
+    if (a === 'kucharka') {
+      for (const u of this.units) {
+        u.max += ADVISORS.kucharka.value;
+        u.hp += ADVISORS.kucharka.value;
+      }
+    }
+    if (a === 'postovni') this.drawTimer = Math.min(this.drawTimer, this.drawPeriod);
+    this.nextChoice();
+  }
+
+  improve(cardId: number | null, how: 'up' | 'remove' = 'up'): void {
+    if (this.choice?.kind !== 'improve') return;
+    if (cardId !== null) {
+      const card = this.allCards().find((c) => c.id === cardId);
+      if (!card) return;
+      if (how === 'up') {
+        if (card.up) return;
+        card.up = true;
+      } else {
+        if (!this.canRemove) return;
+        for (const pile of [this.hand, this.deck, this.discard]) {
+          const i = pile.indexOf(card);
+          if (i >= 0) pile.splice(i, 1);
+        }
+      }
+    }
+    this.nextChoice();
+  }
+
+  get canRemove(): boolean { return this.allCards().length > RULES.minDeck; }
+
+  buy(i: number): string | null {
+    if (this.choice?.kind !== 'shop') return 'Obchodnice tu není';
+    const item = this.choice.options[i];
+    if (item.sold) return 'Už koupeno';
+    if (this.gold < RULES.shopPrice) return 'Málo rybek';
+    this.gold -= RULES.shopPrice;
+    item.sold = true;
+    this.gain(item.key);
+    return null;
+  }
+
+  leaveShop(): void {
+    if (this.choice?.kind === 'shop') this.nextChoice();
+  }
+
+  private gain(key: CardKey): void { this.discard.push(this.newCard(key)); }
+
+  private nextChoice(): void {
+    const p = this.pending.shift();
+    if (!p) {
+      this.choice = null;
+      this.phase = 'play';
+      return;
+    }
+    this.phase = 'choice';
+    const wave = p.wave;
+    if (p.kind === 'card') this.choice = { kind: 'card', wave, options: this.offer(3) };
+    else if (p.kind === 'improve') this.choice = { kind: 'improve', wave };
+    else if (p.kind === 'shop') {
+      this.choice = { kind: 'shop', wave, options: this.offer(3).map((key) => ({ key, sold: false })) };
+    } else {
+      const options = this.rng.shuffle(ADVISOR_KEYS.filter((a) => !this.has(a))).slice(0, 2);
+      this.choice = { kind: 'advisor', wave, options };
+    }
+  }
+
+  private offer(n: number): CardKey[] {
+    const out: CardKey[] = [];
+    while (out.length < n) {
+      const bag = CARD_KEYS.flatMap((k) =>
+        out.includes(k) ? [] : Array<CardKey>(CARDS[k].weight).fill(k));
+      out.push(bag[this.rng.int(bag.length)]);
+    }
+    return out;
+  }
+
+  // ---------- Krok hry ----------
+
+  step(dt: number): void {
+    if (this.phase !== 'play') return;
+    this.time += dt;
+    for (const u of this.units) u.px = u.x;
+    for (const e of this.enemies) e.pd = e.d;
+
+    this.drawTimer = Math.max(0, this.drawTimer - dt);
+    this.leaderTimer = Math.max(0, this.leaderTimer - dt);
+    for (const w of this.walls.flat()) w.meow = Math.max(0, w.meow - dt);
+
+    this.taxTimer -= dt;
+    if (this.taxTimer <= 0) {
+      this.taxTimer += RULES.taxPeriod;
+      this.earn(this.tax, 'tax');
+    }
+    if (this.wave < WAVES.length) {
+      this.waveTimer -= dt;
+      if (this.waveTimer <= 0) this.sendWave();
+    }
+
+    this.stepUnits(dt);
+    this.stepTowers(dt);
+    this.buryEnemies();
+    this.stepEnemies(dt);
+    if (this.hall <= 0) {
+      this.hall = 0;
+      this.phase = 'lost';
+      return;
+    }
+    if (this.cleared < this.wave && !this.enemies.length) this.finishWaves();
+  }
+
+  private stepUnits(dt: number): void {
+    for (const u of this.units) {
+      const goal = this.postOf(u);
+      const gap = goal - u.x;
+      const move = GEO.unitSpeed * dt;
+      u.x = Math.abs(gap) <= move ? goal : u.x + Math.sign(gap) * move;
+      // U zbořené hradby není kde bojovat.
+      u.atPost = u.wall.up && Math.abs(goal - u.x) < 20;
+      if (!u.atPost) continue;
+
+      const def = UNITS[u.key];
+      if (!this.enemies.some((e) => e.side === u.wall.side)) {
+        u.hp = Math.min(u.max, u.hp + RULES.unitRegen * dt);
+      }
+      u.cd -= dt * (u.wall.meow > 0 ? 2 : 1);
+      if (u.cd > 0) continue;
+
+      const mul = u.card ? 1.5 : 1;
+      if (def.heal) {
+        const hurt = this.units
+          .filter((o) => o.wall === u.wall && o.atPost && o.hp < o.max)
+          .sort((a, b) => a.hp / a.max - b.hp / b.max)[0];
+        if (!hurt) continue;
+        const n = Math.min(def.heal * mul, hurt.max - hurt.hp);
+        hurt.hp += n;
+        if (n >= 1) this.emit({ k: 'heal', x: hurt.x, n });
+      } else {
+        const foes = this.enemies
+          .filter((e) => e.side === u.wall.side && e.hp > 0 && Math.abs(e.d - u.wall.d) <= def.range)
+          .sort((a, b) => a.d - b.d)
+          .slice(0, def.targets);
+        if (!foes.length) continue;
+        if (u.key === 'lucistnice' || u.key === 'bomberka') {
+          this.emit({ k: 'shot', from: u.x, to: enemyX(foes[0]), who: u.key });
+        }
+        for (const e of foes) this.hurtEnemy(e, def.atk * mul + this.atkBonus);
+      }
+      u.cd = def.period;
+      u.atkAt = this.time;
+    }
+  }
+
+  private stepTowers(dt: number): void {
+    for (const b of this.buildings) {
+      if (b.key !== 'vez') continue;
+      b.cd -= dt;
+      if (b.cd > 0) continue;
+      const e = this.enemies
+        .filter((o) => o.side === b.side && o.hp > 0 && o.d <= GEO.towerReach)
+        .sort((a, c) => a.d - c.d)[0];
+      if (!e) continue;
+      this.emit({ k: 'shot', from: b.x, to: enemyX(e), who: 'vez' });
+      this.hurtEnemy(e, this.value(b));
+      b.cd = 1;
+      b.atkAt = this.time;
+    }
+  }
+
+  private stepEnemies(dt: number): void {
+    for (const e of [...this.enemies]) {
+      const def = ENEMIES[e.key];
+      if (def.spawns && e.d < GEO.spawn - 100) {
+        e.spawnCd -= dt;
+        if (e.spawnCd <= 0) {
+          e.spawnCd = KING_SPAWN_PERIOD;
+          this.addEnemy('maly', e.side, e.d - 20, e.mul);
+          this.addEnemy('maly', e.side, e.d + 10, e.mul);
+        }
+      }
+
+      const wall = this.walls[e.side]
+        .filter((w) => w.up && w.d - 40 <= e.d)
+        .sort((a, b) => b.d - a.d)[0];
+      const here = wall ? this.units.filter((u) => u.wall === wall && u.atPost && u.hp > 0) : [];
+      const backs = here.filter((u) => !UNITS[u.key].front);
+      const fronts = here.filter((u) => UNITS[u.key].front);
+      if (def.jumps && !e.jumped && wall && backs.length && e.d <= wall.d + GEO.contact + 4) e.jumped = true;
+
+      const stop = wall ? (e.jumped ? wall.d - 12 : wall.d + GEO.contact) : GEO.hall;
+      if (e.d > stop) {
+        e.d = Math.max(stop, e.d - def.speed * (e.jumped ? 2 : 1) * dt);
+        continue;
+      }
+      e.cd -= dt;
+      if (e.cd > 0) continue;
+      e.cd = 1;
+      e.atkAt = this.time;
+
+      if (!wall) {
+        this.hall -= e.atk;
+        this.emit({ k: 'hallHit' });
+        continue;
+      }
+      const nearest = (a: Unit[]): Unit | undefined => a.sort((p, q) => p.slot - q.slot)[0];
+      const prey = def.jumps ? nearest(backs) ?? nearest(fronts) : nearest(fronts);
+      if (prey) {
+        prey.hp -= e.atk;
+        prey.hurtAt = this.time;
+        if (prey.hp <= 0) {
+          this.units.splice(this.units.indexOf(prey), 1);
+          this.stats.fled++;
+          this.emit({ k: 'flee', x: prey.x, key: prey.key });
+          this.reslot();
+        }
+      } else {
+        wall.hp -= e.atk * (def.acid ? 2 : 1);
+        this.emit({ k: 'wallHit', x: wallX(wall) });
+        if (wall.hp <= 0) this.dropWall(wall);
+      }
+    }
+  }
+
+  private dropWall(wall: Wall): void {
+    wall.hp = 0;
+    wall.up = false;
+    wall.meow = 0;
+    this.emit({ k: 'wallFall', x: wallX(wall) });
+    const other = (1 - wall.side) as Side;
+    const refuge = this.frontWall(wall.side) ?? this.frontWall(other);
+    for (const u of this.units) if (u.wall === wall && refuge) this.assign(u, refuge);
+    this.reslot();
+  }
+
+  // ---------- Vlny ----------
+
+  private sendWave(): void {
+    const def = WAVES[this.wave];
+    this.wave++;
+    this.waveTimer = RULES.wavePeriod;
+    const mul = 1 + RULES.waveGrowth * (this.wave - 1);
+    for (const side of [0, 1] as const) {
+      let i = 0;
+      for (const [key, n] of side === 0 ? def.left : def.right) {
+        for (let k = 0; k < n; k++) this.addEnemy(key, side, GEO.spawn + GEO.spawnGap * i++, mul);
+      }
+    }
+    this.emit({ k: 'wave', n: this.wave });
+  }
+
+  private finishWaves(): void {
+    for (let w = this.cleared + 1; w <= this.wave; w++) {
+      this.pending.push({ kind: 'card', wave: w });
+      if (AFTER_WAVE.improve.includes(w)) this.pending.push({ kind: 'improve', wave: w });
+      if (AFTER_WAVE.advisor.includes(w)) this.pending.push({ kind: 'advisor', wave: w });
+      if (AFTER_WAVE.shop.includes(w)) this.pending.push({ kind: 'shop', wave: w });
+      for (const wall of this.walls.flat()) {
+        if (wall.up) wall.hp = Math.min(wall.max, wall.hp + RULES.wallRepair);
+        else {
+          wall.up = true;
+          wall.hp = RULES.wallRebuilt;
+        }
+      }
+    }
+    this.cleared = this.wave;
+    this.emit({ k: 'cleared', n: this.wave });
+    if (this.cleared >= WAVES.length) {
+      this.pending = [];
+      this.phase = 'won';
+      return;
+    }
+    this.nextChoice();
+  }
+
+  private addEnemy(key: EnemyKey, side: Side, d: number, mul: number): void {
+    const def = ENEMIES[key];
+    const hp = def.hp * mul;
+    this.enemies.push({
+      id: this.nextId++, key, side, d, pd: d, hp, max: hp, atk: def.atk * mul, mul,
+      cd: 0, spawnCd: KING_SPAWN_PERIOD, atkAt: -9, hurtAt: -9, jumped: false,
+    });
+  }
+
+  private hurtEnemy(e: Enemy, n: number): void {
+    e.hp -= n;
+    e.hurtAt = this.time;
+    this.emit({ k: 'hit', x: enemyX(e), n, r: ENEMIES[e.key].radius });
+  }
+
+  private buryEnemies(): void {
+    const dead = this.enemies.filter((e) => e.hp <= 0);
+    if (!dead.length) return;
+    this.enemies = this.enemies.filter((e) => e.hp > 0);
+    for (const e of dead) {
+      this.stats.splats++;
+      this.emit({ k: 'splat', x: enemyX(e), key: e.key });
+      if (ENEMIES[e.key].splits) {
+        this.addEnemy('maly', e.side, e.d - 8, e.mul);
+        this.addEnemy('maly', e.side, e.d + 14, e.mul);
+      }
+    }
+  }
+
+  // ---------- Obránkyně a budovy ----------
+
+  private recruit(key: UnitKey, mul: number, up: boolean, wall: Wall): void {
+    const max = UNITS[key].hp * mul + (this.has('kucharka') ? ADVISORS.kucharka.value : 0);
+    this.units.push({
+      id: this.nextId++, key, card: up, x: 0, px: 0, hp: max, max, wall, slot: 99,
+      cd: 0, atkAt: -9, hurtAt: -9, atPost: false,
+    });
+    this.reslot();
+    this.emit({ k: 'recruit' });
+  }
+
+  private assign(u: Unit, wall: Wall): void {
+    if (u.wall === wall) return;
+    u.wall = wall;
+    u.slot = 99; // zařadí se na konec
+    u.atPost = false;
+  }
+
+  private reslot(): void {
+    for (const wall of this.walls.flat()) {
+      for (const front of [true, false]) {
+        this.units
+          .filter((u) => u.wall === wall && UNITS[u.key].front === front)
+          .sort((a, b) => a.slot - b.slot || a.id - b.id)
+          .forEach((u, i) => { u.slot = i; });
+      }
+    }
+  }
+
+  /** Kde má obránkyně stát: přední řada před hradbou, ostatní za ní. */
+  private postOf(u: Unit): number {
+    const col = u.slot % 6;
+    const row = Math.floor(u.slot / 6);
+    const d = UNITS[u.key].front
+      ? u.wall.d + 28 - col * 12 - row * 5
+      : u.wall.d - 42 - col * 17 - row * 8;
+    return sign(u.wall.side) * d;
+  }
+
+  private build(card: Card, t: Target): void {
+    const used = new Set(this.buildings.map((b) => b.x));
+    const open = this.slots.filter((x) => !used.has(x));
+    const mine = open.filter((x) => Math.sign(x) === sign(t.side));
+    const x = card.key === 'vez' ? mine[0] ?? open[0] : open[0];
+    this.buildings.push({
+      key: card.key, up: card.up, x, side: t.side, cd: 0, atkAt: -9, builtAt: this.time,
+    });
+    this.emit({ k: 'build', x });
+  }
+
+  // ---------- Balíček ----------
+
+  private newCard(key: CardKey): Card { return { id: this.nextId++, key, up: false }; }
+
+  private newHand(): void {
+    this.discard.push(...this.hand);
+    this.hand = [];
+    this.drawCards(RULES.handSize);
+    this.drawTimer = this.drawPeriod;
+    this.emit({ k: 'draw' });
+  }
+
+  private drawCards(n: number): void {
+    for (let i = 0; i < n && this.hand.length < RULES.handMax; i++) {
+      if (!this.deck.length) this.deck = this.rng.shuffle(this.discard.splice(0));
+      const c = this.deck.pop();
+      if (!c) return;
+      this.hand.push(c);
+    }
+  }
+
+  private drawUnits(n: number): void {
+    for (let i = 0; i < n && this.hand.length < RULES.handMax; i++) {
+      const pile = [this.deck, this.discard].find((p) => p.some((c) => isUnit(c.key)));
+      if (!pile) return;
+      const at = pile.findLastIndex((c) => isUnit(c.key));
+      this.hand.push(...pile.splice(at, 1));
+    }
+  }
+
+  private earn(n: number, why: 'tax' | 'card' | 'wave' | 'leader'): void {
+    if (n <= 0) return;
+    this.gold += n;
+    this.stats.earned += n;
+    this.emit({ k: 'gold', n, why });
+  }
+
+  private emit(e: GameEvent): void { this.events.push(e); }
+}

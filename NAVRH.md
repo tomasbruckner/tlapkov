@@ -1,0 +1,194 @@
+# Tlapkov – návrh hry
+
+*Verze 2, 16. 12. 2026: čísla odpovídají hotovému prototypu.*
+
+Karetní obrana města v reálném čase. Kočko-holky staví městečko Tlapkov a brání ho z obou stran před vlnami slizových příšerek. Předlohou je Ratropolis. První verze se drží jeho základu a vlastní nápady přijdou, až bude základ bavit.
+
+**Tón:** roztomilý a veselý. Nikdo neumírá: poražená kočko-holka uteče domů celá od slizu a slizy se rozplácnou na loužičku.
+
+## 1. Jak se hraje
+
+Pohled je z boku. Uprostřed stojí radnice, vlevo a vpravo je hradba. Čas běží pořád.
+
+1. Z ruky hraješ karty za **rybky** (peníze). Vyděláváš, stavíš a posíláš obránkyně k hradbám.
+2. Když ruka dojde, dobereš novou. Dobírání má časovač a za rybky ho můžeš přeskočit.
+3. Každou minutu přijde vlna. Předem vidíš, ze které strany a co v ní je.
+4. Po vlně si vybereš odměnu a tím si upravuješ balíček.
+5. Když padne radnice, končíš. Když porazíš Krále Sliza v 10. vlně, vyhráváš.
+
+Pořád řešíš tři otázky: **vydělávat, nebo se bránit? Vlevo, nebo vpravo? Zahrát kartu hned, nebo si ji nechat?**
+
+## 2. Pravidla
+
+### Rybky a obyvatelky
+
+- Začínáš s 15 rybkami a 5 obyvatelkami.
+- Každých 10 s přijde daň: **2 + 1 za každou volnou obyvatelku + 2 za každou Rybárnu**.
+- Každá obránkyně zaměstná jednu obyvatelku, a ta pak neplatí daň. Velká armáda tedy zpomaluje ekonomiku.
+- Když obránkyně uteče z boje, obyvatelka se hned uvolní. Rybky za kartu se nevrací.
+
+### Karty
+
+- Ruka má 5 karet. Nová ruka je zdarma každých 20 s a zbytek staré jde na odkládací hromádku.
+- Dřívější dobrání stojí 1 rybku za každou zbývající sekundu.
+- Budovy jsou jednorázové. Ostatní karty se vracejí do balíčku.
+- Každou kartu lze jednou vylepšit, její hlavní účinek je pak zhruba o polovinu silnější. Vylepšený Šlofík místo toho dobere 1 kartu.
+
+### Hradby a boj
+
+- Hradba má 100 životů, radnice také 100.
+- Obránkyně bojují jen u hradby, ke které je pošleš. Mezi hradbami je můžeš přesouvat, i všechny jednoho druhu najednou.
+- Slizy útočí nejdřív na přední řadu, a když v ní nikdo není, na hradbu.
+- Po pádu hradby obránkyně utečou k druhé straně a slizy jdou na radnici.
+- Po vlně se hradba opraví o 20 životů. Zbořená se postaví znovu s 30 životy.
+- Když na dané straně nejsou slizy, obránkyně si léčí 1 život za sekundu.
+
+### Pauza
+
+Během výběru odměny a nákupu čas stojí. Mezerník hru zastaví kdykoli: karty si můžeš číst, ale ne hrát.
+
+## 3. Karty prototypu (20)
+
+**Startovní balíček (8):** 3× Brigáda, 3× Drápalka, 1× Lučištnice, 1× Domek.
+
+### Ekonomika
+
+| Karta | Cena | Účinek |
+|---|---|---|
+| Brigáda | 0 | +4 rybky |
+| Rybí trh | 4 | +2 rybky za každou volnou obyvatelku |
+| Výběr daní | 5 | Hned vybere daň dvakrát |
+| Šlofík | 2 | Nová ruka je hned zdarma |
+
+### Budovy (4 místa ve městě)
+
+| Karta | Cena | Účinek |
+|---|---|---|
+| Domek | 10 | +3 obyvatelky |
+| Rybárna | 15 | +2 rybky ke každé dani |
+| Tréninkový dvorek | 18 | Všechny obránkyně mají +1 k útoku |
+| Strážní věž | 20 | Na zvolené straně střílí za 4 každou sekundu |
+| Palisáda | 25 | Nová předsunutá hradba na zvolené straně a +2 místa pro budovy. Sama místo nezabírá, na každé straně může být jedna |
+
+### Obránkyně
+
+| Karta | Cena | Životy | Útok | Role |
+|---|---|---|---|---|
+| Drápalka | 11 | 30 | 4 za 1 s | Přední řada, levný základ |
+| Lučištnice | 14 | 15 | 3 za 1 s | Střílí zpoza hradby |
+| Štítonoška | 17 | 70 | 2 za 1 s | Přední řada, vydrží nejvíc |
+| Léčitelka | 20 | 15 | – | Léčí 3 životy za sekundu nejzraněnější u hradby |
+| Bombardérka | 25 | 20 | 6 za 2,5 s | Zasáhne až 3 slizy |
+
+### Triky
+
+| Karta | Cena | Účinek |
+|---|---|---|
+| Šanta | 0 | Dober 2 karty. Po použití zmizí z balíčku |
+| Klubíčko | 3 | Projede jednu stranu: 8 zranění všem a odhodí je |
+| Bojové zamňoukání | 4 | Obránkyně u jedné hradby útočí 8 s dvakrát rychleji |
+| Oprava hradby | 5 | +50 životů hradbě |
+| Povolávací rozkaz | 5 | Dober z balíčku 2 karty obránkyň |
+| Sůl | 8 | 15 zranění všem slizům na jedné straně |
+
+## 4. Slizy a vlny
+
+| Sliz | Životy | Útok za 1 s | Cesta k hradbě | Čím je zvláštní |
+|---|---|---|---|---|
+| Zelený | 12 | 2 | 17 s | Nic, jen jich je hodně |
+| Skokan | 8 | 2 | 10 s | Přeskočí přední řadu a útočí na střelkyně |
+| Dělivý | 24 | 3 | 20 s | Po porážce se rozpadne na 2 malé (6 životů, útok 1) |
+| Kyselý | 18 | 3 | 20 s | Hradbám dává dvojnásobné zranění |
+| Velký | 120 | 6 | 28 s | Malý boss |
+| **Král Sliz** | 200 | 6 | 42 s | Každých 10 s vypustí 2 malé slizy |
+
+S každou další vlnou mají slizy o 15 % základních životů a útoku víc.
+
+| Vlna | Vlevo | Vpravo | Co hráče učí |
+|---|---|---|---|
+| 1 | – | 3 zelené | Postavit první obranu |
+| 2 | 5 zelených | – | Hlídat obě strany |
+| 3 | – | 4 zelené, 2 skokani | Chránit střelkyně |
+| 4 | Velký, 3 zelené | – | První malý boss |
+| 5 | 3 zelené, 1 dělivý | 3 zelené, 1 dělivý | Útok z obou stran |
+| 6 | – | 2 kyselé, 5 zelených | Starat se o hradbu |
+| 7 | Velký, 2 skokani | Velký, 2 skokani | Dva bossové najednou |
+| 8 | 3 zelené, 2 dělivé, 1 kyselý | Stejně | Plošné útoky |
+| 9 | 4 zelené, 2 skokani, 2 kyselé | Stejně | Zkouška všeho |
+| 10 | 4 skokani | **Král Sliz**, 6 zelených | Finále |
+
+Vlnu můžeš zavolat dřív a dostaneš 1 rybku za každé 2 ušetřené sekundy.
+
+## 5. Odměny a vývoj během hry
+
+- **Po každé vlně:** vyber 1 ze 3 karet, nebo žádnou.
+- **Po 3., 6. a 9. vlně navíc:** jednu kartu vylepši, nebo odstraň.
+- **Po 4. a 7. vlně navíc:** vyber 1 ze 2 rádkyň.
+- **Po 2., 5. a 8. vlně:** přijde obchodnice se 3 kartami po 30 rybkách.
+
+**Rádkyně (trvalé bonusy, v prototypu 4):**
+
+- **Účetní:** Brigáda dává o 2 rybky víc.
+- **Stavitelka:** hradby mají o 50 životů víc.
+- **Kuchařka:** obránkyně mají o 5 životů víc.
+- **Poštovní:** časovač dobírání je o 4 s kratší.
+
+**Vůdkyně: Starostka Micka.** Schopnost *Výprodej* jednou za 60 s odhodí ruku, dá 3 rybky za každou odhozenou kartu a hned dobere novou. Poprvé je připravená po minutě hry.
+
+## 6. Rozsah prototypu
+
+**Bude:** jedna hra na 10 vln (zhruba 10–15 minut), 20 karet, 6 druhů slizů, 4 rádkyně, 1 vůdkyně a jednoduchá kreslená grafika z tvarů.
+
+**Nebude:** 30 vln, další vůdkyně, náhodné události, odemykání mezi hrami, ukládání, hudba ani finální ilustrace.
+
+**Prototyp uspěl, když** po prohře chceš hned zkusit další hru, aspoň dvakrát vyhraješ s výrazně jiným balíčkem a v boji stíháš číst, co se děje.
+
+## 7. Technické řešení
+
+- TypeScript v prohlížeči. Bojiště se kreslí na Canvas 2D, karty a menu jsou běžné HTML, takže texty zůstanou ostré.
+- **Pravidla jsou oddělená od vykreslování.** Hra tak jde spustit i bez obrazu a automaticky přehrát stovky her kvůli vyvážení.
+- Náhoda vychází z čísla hry, takže každou hru lze přesně zopakovat při hledání chyby.
+- Karty, slizy a vlny jsou v datových souborech. Vyvážení se mění bez zásahu do kódu.
+
+**Postup:**
+
+1. Bojiště, hradby, 1 obránkyně a zelený sliz.
+2. Ruka, balíček, rybky a daně. Od této chvíle se to dá hrát.
+3. Všechny karty, slizy a 10 vln.
+4. Odměny, obchodnice, rádkyně a Starostka.
+5. Automatické přehrávání her, vyvážení, efekty a zvuky.
+
+Všech pět kroků je v prototypu hotových. Jak ho spustit, je v [README.md](README.md).
+
+## 8. Vyvážení a rizika
+
+Obtížnost měří automatický hráč přímo na pravidlech hry, 400 her pro každý typ (`npm run balance`):
+
+| Hráč | Výhry |
+|---|---|
+| Nic nedělá | 0 % (prohraje v 1. vlně) |
+| Hraje jen startovní balíček | 0 % (většinou skončí v 8. vlně) |
+| Bere a kupuje nové karty | 35 % |
+| K tomu Starostka a vylepšování | 56 % |
+| Totéž, ale pomaleji (karta za 4 s) | 46 % |
+
+Bot nepřesouvá obránkyně, nevolá vlny dřív a neodstraňuje karty. Nepozná ani, jestli je hra zábavná, to ukáže až hraní.
+
+- **Náhlá prohra:** pád hradby už neznamená jistý konec, po něm se povedla asi třetina výher. Kdyby přesto působil nefér, pomůže poslední záchrana, třeba zvon, který jednou za hru slizy odhodí.
+- **Skok v 8. vlně:** po finále v ní bot prohrává nejčastěji.
+- **Stres z reálného času:** některým hráčům vadí i v Ratropolis. Kdyby pauza nestačila, zkusíme zpomalení času.
+
+## 9. Nápady na později
+
+- **Slévání slizů:** dva slizy, které se potkají, se spojí ve většího. Vyplatí se je zabíjet rychle a odděleně. Z nápadů na odlišení od Ratropolis se k tématu hodí nejvíc.
+- **Slizové loužičky:** poražený sliz nechá na zemi louži, která zpomaluje, nebo se dá sebrat jako surovina.
+- **Devět životů:** každá kočko-holka má jméno a po boji se vrací zkušenější.
+- **Další vůdkyně:** generálka (armáda), alchymistka (pracuje se slizem), stavitelka (budovy).
+
+## 10. Co je z Ratropolis a co je moje
+
+**Převzato podle recenzí a popisů hry:** boj v reálném čase ze dvou stran, hradby kolem středu, časovač dobírání s placeným přeskočením, jednorázové budovy, obránkyně bojující jen u hradeb a zabírající obyvatele, vlny po minutě, bossové ve 4., 7. a 10. vlně, dřívější volání vlny za peníze, odměny po vlně, obchodník, rádci a vůdce se schopností jednou za 60 s.
+
+**Vlastní návrh:** všechna konkrétní čísla kromě těch výše, vzorec daní, karty, slizy a chování po pádu hradby. Přesné hodnoty z Ratropolis jsem v dostupných zdrojích nenašel.
+
+Zdroje: [Game Informer](https://www.gameinformer.com/review/ratropolis/ratropolis-review-real-time-rategy), [AnandTech fórum](https://forums.anandtech.com/threads/ratropolis-tower-defense-ccg.2590372), [Save or Quit](https://saveorquit.com/?p=53284), [Steam](https://store.steampowered.com/app/1108370/Ratropolis/)

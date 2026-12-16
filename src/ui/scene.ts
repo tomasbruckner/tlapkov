@@ -1,0 +1,608 @@
+// Kreslení bojiště. Ze hry jen čte, nikdy ji nemění.
+import { ENEMIES, GEO, UNITS } from '../sim/data.ts';
+import type { EnemyKey, Side, UnitKey } from '../sim/data.ts';
+import { wallX } from '../sim/game.ts';
+import type { Game, GameEvent, Target, Unit, Wall } from '../sim/game.ts';
+import {
+  INK, UNIT_LOOKS, drawBuilding, drawCat, drawHall, drawSlime, drawWall, fish, shadow, slimeColor, yarn,
+} from './art.ts';
+
+const VIEW = 1500; // kolik světových jednotek se vejde na šířku; slizy přicházejí zpoza okraje
+const FONT = '"Baloo 2 Variable", "Trebuchet MS", sans-serif';
+
+interface Blob { x: number; y: number; vx: number; vy: number; r: number; color: string; age: number; life: number }
+interface Text { x: number; y: number; text: string; color: string; size: number; age: number; icon?: boolean }
+interface Shot { x0: number; x1: number; y0: number; y1: number; age: number; dur: number; who: 'lucistnice' | 'bomberka' | 'vez' }
+interface Puddle { x: number; r: number; color: string; age: number }
+interface Runner { x: number; dir: number; key: UnitKey; age: number }
+interface Sweep { k: 'yarn' | 'salt'; side: Side; age: number }
+interface Ring { x: number; color: string; age: number }
+
+export interface Aim {
+  /** Co míří: karta na stranu, karta na hradbu, nebo přesun vybraných. */
+  kind: 'side' | 'wall' | null;
+  hover: number | null;
+  selected: Set<number>;
+  valid: (t: Target) => boolean;
+}
+
+export class Scene {
+  readonly canvas: HTMLCanvasElement;
+  private c: CanvasRenderingContext2D;
+  private bg = document.createElement('canvas');
+  private W = 0;
+  private H = 0;
+  private S = 1;
+  private ground = 0;
+  private t = 0;
+  private shake = 0;
+  private flash = 0;
+  private calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  private blobs: Blob[] = [];
+  private texts: Text[] = [];
+  private shots: Shot[] = [];
+  private puddles: Puddle[] = [];
+  private runners: Runner[] = [];
+  private sweeps: Sweep[] = [];
+  private rings: Ring[] = [];
+
+  constructor(canvas: HTMLCanvasElement) {
+    this.canvas = canvas;
+    this.c = canvas.getContext('2d')!;
+  }
+
+  reset(): void {
+    this.blobs = [];
+    this.texts = [];
+    this.shots = [];
+    this.puddles = [];
+    this.runners = [];
+    this.sweeps = [];
+    this.rings = [];
+    this.shake = this.flash = 0;
+  }
+
+  resize(bottom: number): void {
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    this.W = innerWidth;
+    this.H = innerHeight;
+    this.S = this.W / VIEW;
+    this.ground = this.H - bottom - 26;
+    for (const cv of [this.canvas, this.bg]) {
+      cv.width = Math.round(this.W * dpr);
+      cv.height = Math.round(this.H * dpr);
+    }
+    this.c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const b = this.bg.getContext('2d')!;
+    b.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.paintBackground(b);
+  }
+
+  worldX(px: number): number { return (px - this.W / 2) / this.S; }
+  screenX(x: number): number { return this.W / 2 + x * this.S; }
+
+  /** Strana (a případně hradba), na kterou hráč ukazuje. */
+  targetAt(px: number, game: Game): Target {
+    const x = this.worldX(px);
+    const side: Side = x < 0 ? 0 : 1;
+    const two = game.walls[side].filter((w) => w.up).length > 1;
+    return two ? { side, outer: Math.abs(x) > (GEO.wall + GEO.outerWall) / 2 } : { side };
+  }
+
+  unitAt(px: number, py: number, game: Game): Unit | null {
+    let best: Unit | null = null;
+    let dist = 30 * this.S + 8;
+    for (const u of game.units) {
+      const d = Math.hypot(this.screenX(u.x) - px, this.ground + this.depth(u) * this.S - 40 * this.S - py);
+      if (d < dist) { dist = d; best = u; }
+    }
+    return best;
+  }
+
+  /** Šipka nad hradbou přesune všechny obránkyně na druhou stranu. */
+  arrowAt(px: number, py: number, game: Game): Wall | null {
+    return this.arrows(game).find((a) => Math.hypot(a.x - px, a.y - py) < 20)?.wall ?? null;
+  }
+
+  private arrows(game: Game): { wall: Wall; x: number; y: number }[] {
+    return game.walls.flat()
+      .filter((w) => w.up && game.units.some((u) => u.wall === w) && game.frontWall((1 - w.side) as Side))
+      .map((wall) => ({ wall, x: this.screenX(wallX(wall)), y: this.ground - 158 * this.S }));
+  }
+
+  private depth(o: { id: number }): number { return (o.id % 3) * 7 - 3; }
+
+  // ---------- Události ----------
+
+  consume(events: GameEvent[]): void {
+    for (const e of events) {
+      switch (e.k) {
+        case 'shot':
+          this.shots.push({
+            x0: e.from, x1: e.to, y0: e.who === 'vez' ? -105 : -38, y1: -20, age: 0, who: e.who,
+            dur: e.who === 'bomberka' ? 0.4 : 0.2,
+          });
+          break;
+        case 'hit':
+          this.say(e.x, -e.r * 1.7 - 8, num(e.n), '#fff', 15 + Math.min(9, e.n));
+          this.spray(e.x, -e.r, 3, '#ffffff', 60);
+          break;
+        case 'splat': {
+          const r = ENEMIES[e.key].radius;
+          this.spray(e.x, -r, 8 + r / 3, slimeColor(e.key), 150 + r * 2);
+          this.puddles.push({ x: e.x, r: r * 1.2, color: slimeColor(e.key), age: 0 });
+          if (r > 40) this.shake = 10;
+          break;
+        }
+        case 'flee': this.runners.push({ x: e.x, dir: e.x > 0 ? -1 : 1, key: e.key, age: 0 }); break;
+        case 'heal': this.say(e.x, -88, `+${num(e.n)}`, '#8ff0c0', 17); break;
+        case 'gold': this.say(0, -212, `+${num(e.n)}`, '#ffd24d', e.why === 'tax' ? 24 : 28, true); break;
+        case 'wallHit':
+          this.spray(e.x, -40, 3, '#cfc6d6', 80);
+          this.shake = Math.max(this.shake, 2);
+          break;
+        case 'wallFall':
+          this.spray(e.x, -60, 26, '#a89db3', 190);
+          this.shake = 14;
+          this.say(e.x, -130, 'Hradba padla!', '#ff8a76', 30);
+          break;
+        case 'hallHit': this.shake = Math.max(this.shake, 6); this.flash = 0.35; break;
+        case 'build': this.spray(e.x, -10, 14, '#f3dcb4', 110); break;
+        case 'yarn':
+        case 'salt': this.sweeps.push({ k: e.k, side: e.side, age: 0 }); break;
+        case 'meow': this.rings.push({ x: e.x, color: '#ffd24d', age: 0 }); break;
+        case 'repair': this.rings.push({ x: e.x, color: '#8ff0c0', age: 0 }); break;
+        default: break;
+      }
+    }
+  }
+
+  private say(x: number, y: number, text: string, color: string, size: number, icon = false): void {
+    this.texts.push({ x: x + (Math.random() - 0.5) * 18, y, text, color, size, age: 0, icon });
+  }
+
+  private spray(x: number, y: number, n: number, color: string, v: number): void {
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI * Math.random();
+      const s = v * (0.4 + Math.random());
+      this.blobs.push({
+        x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s * 1.2, r: 2 + Math.random() * 5, color, age: 0,
+        life: 0.4 + Math.random() * 0.5,
+      });
+    }
+  }
+
+  // ---------- Snímek ----------
+
+  draw(game: Game, alpha: number, dt: number, aim: Aim): void {
+    this.t += dt;
+    const c = this.c;
+    c.save();
+    c.drawImage(this.bg, 0, 0, this.W, this.H);
+    if (this.shake > 0.2 && !this.calm) {
+      c.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake);
+    }
+    this.shake *= Math.pow(0.02, dt);
+    this.drawClouds(c);
+
+    c.translate(this.W / 2, this.ground);
+    c.scale(this.S, this.S);
+    this.age(dt);
+
+    this.drawAim(c, game, aim);
+    for (const p of this.puddles) {
+      c.globalAlpha = 0.5 * (1 - p.age / 7);
+      c.fillStyle = p.color;
+      c.beginPath();
+      c.ellipse(p.x, 4, p.r, p.r * 0.2, 0, 0, 7);
+      c.fill();
+    }
+    c.globalAlpha = 1;
+
+    this.drawTown(c, game);
+    this.drawUnits(c, game, alpha, aim, false);
+    for (const w of game.walls.flat()) this.at(wallX(w), 4, 1, () => {
+      drawWall(c, w.up ? w.hp / w.max : 0, w.outer);
+      if (w.up) this.bar(c, -126 + (w.outer ? 14 : 0), 52, w.hp / w.max, '#9fd8ff', `${Math.ceil(w.hp)}`);
+    });
+    this.drawUnits(c, game, alpha, aim, true);
+    this.drawEnemies(c, game, alpha);
+    this.drawEffects(c);
+    c.restore();
+
+    this.drawArrows(c, game);
+    if (this.flash > 0) {
+      c.fillStyle = `rgba(214,52,52,${this.flash * 0.6})`;
+      c.fillRect(0, 0, this.W, this.H);
+      this.flash -= dt;
+    }
+  }
+
+  private at(x: number, y: number, dir: number, f: () => void): void {
+    this.c.save();
+    this.c.translate(x, y);
+    if (dir < 0) this.c.scale(-1, 1);
+    f();
+    this.c.restore();
+  }
+
+  private bar(c: CanvasRenderingContext2D, y: number, w: number, f: number, color: string, label?: string): void {
+    const h = label ? 12 : 7;
+    c.fillStyle = INK;
+    c.beginPath();
+    c.roundRect(-w / 2 - 2, y - 2, w + 4, h + 4, 5);
+    c.fill();
+    c.fillStyle = color;
+    c.beginPath();
+    c.roundRect(-w / 2, y, Math.max(2, w * Math.max(0, f)), h, 3);
+    c.fill();
+    if (label) {
+      c.fillStyle = INK;
+      c.font = `800 15px ${FONT}`;
+      c.textAlign = 'center';
+      c.lineWidth = 3;
+      c.strokeStyle = 'rgba(255,255,255,.75)';
+      c.strokeText(label, 0, y + 11.5);
+      c.fillText(label, 0, y + 11.5);
+    }
+  }
+
+  private drawTown(c: CanvasRenderingContext2D, game: Game): void {
+    const used = new Map(game.buildings.map((b) => [b.x, b]));
+    for (const x of game.slots) {
+      const b = used.get(x);
+      this.at(x, 0, 1, () => {
+        if (!b) {
+          c.setLineDash([7, 6]);
+          c.lineWidth = 2.5;
+          c.strokeStyle = 'rgba(58,34,56,.35)';
+          c.beginPath();
+          c.roundRect(-28, -12, 56, 18, 8);
+          c.stroke();
+          c.setLineDash([]);
+          return;
+        }
+        const pop = Math.min(1, (game.time - b.builtAt) / 0.35);
+        const k = pop < 1 ? 0.6 + 0.4 * pop + Math.sin(pop * Math.PI) * 0.2 : 1;
+        shadow(c, 36);
+        c.scale(k, k);
+        if (b.key === 'vez' && b.side === 0) c.scale(-1, 1);
+        drawBuilding(c, b.key, this.t, b.up);
+      });
+    }
+    this.at(0, 2, 1, () => {
+      shadow(c, 72);
+      drawHall(c, this.t, game.hall / 100);
+      if (game.hall < 100) this.bar(c, -212, 96, game.hall / 100, '#ff9a86', `${Math.ceil(game.hall)}`);
+    });
+  }
+
+  private drawUnits(c: CanvasRenderingContext2D, game: Game, alpha: number, aim: Aim, front: boolean): void {
+    const list = game.units.filter((u) => UNITS[u.key].front === front).sort((a, b) => this.depth(a) - this.depth(b));
+    for (const u of list) {
+      const x = u.px + (u.x - u.px) * alpha;
+      const walk = !u.atPost || Math.abs(u.x - u.px) > 0.5;
+      const home = u.wall.side === 0 ? -1 : 1;
+      const dir = Math.abs(u.x - u.px) > 0.5 ? Math.sign(u.x - u.px) : home;
+      this.at(x, this.depth(u), dir, () => {
+        if (aim.selected.has(u.id)) {
+          c.beginPath();
+          c.ellipse(0, 1, 24, 8, 0, 0, 7);
+          c.fillStyle = 'rgba(255,210,77,.55)';
+          c.fill();
+          c.lineWidth = 2.5;
+          c.strokeStyle = '#fff6e0';
+          c.stroke();
+        } else shadow(c, 18);
+        drawCat(c, UNIT_LOOKS[u.key], {
+          t: this.t + u.id * 1.37, walk, up: u.card,
+          swing: (game.time - u.atkAt) / 0.28,
+          hurt: game.time - u.hurtAt < 0.18,
+        });
+        if (u.hp < u.max - 0.5) this.bar(c, -100, 34, u.hp / u.max, '#8ff0a0');
+      });
+    }
+  }
+
+  private drawEnemies(c: CanvasRenderingContext2D, game: Game, alpha: number): void {
+    const list = [...game.enemies].sort((a, b) => ENEMIES[b.key].radius - ENEMIES[a.key].radius || this.depth(a) - this.depth(b));
+    for (const e of list) {
+      const r = ENEMIES[e.key].radius;
+      // Rozestup, aby se slizy u hradby úplně nepřekrývaly.
+      const gap = e.jumped ? 0 : ((e.id * 7) % 5) * 9 + r * 0.6;
+      const d = e.pd + (e.d - e.pd) * alpha + gap;
+      const s = e.side === 0 ? -1 : 1;
+      this.at(s * d, this.depth(e) + 4, s, () => {
+        shadow(c, r);
+        drawSlime(c, e.key, {
+          t: this.t + e.id * 0.83, moving: Math.abs(e.d - e.pd) > 0.01,
+          swing: (game.time - e.atkAt) / 0.3,
+          hurt: game.time - e.hurtAt < 0.14,
+        });
+      });
+      if (e.hp < e.max - 0.1) {
+        this.at(s * d, 0, 1, () => this.bar(c, -r * 1.75 - (e.key === 'kral' ? 52 : 12), Math.max(30, r * 1.3), e.hp / e.max, '#ffb35c'));
+      }
+    }
+  }
+
+  private drawAim(c: CanvasRenderingContext2D, game: Game, aim: Aim): void {
+    if (!aim.kind) return;
+    const hover = aim.hover === null ? null : this.targetAt(aim.hover, game);
+    for (const side of [0, 1] as const) {
+      const s = side === 0 ? -1 : 1;
+      const walls = aim.kind === 'side' ? [undefined] : game.walls[side].filter((w) => w.up);
+      for (const w of walls) {
+        const target: Target = w && walls.length > 1 ? { side, outer: w.outer } : { side };
+        const ok = aim.valid(target);
+        const hot = hover?.side === side && (hover.outer === undefined || !w || hover.outer === w.outer);
+        const color = ok ? '255,226,130' : '214,90,80';
+        const x = w ? s * w.d : s * 480;
+        const half = w ? 85 : 380;
+        const g = c.createLinearGradient(0, -260, 0, 10);
+        g.addColorStop(0, `rgba(${color},0)`);
+        g.addColorStop(1, `rgba(${color},${hot ? 0.75 : 0.28})`);
+        c.fillStyle = g;
+        c.fillRect(x - half, -260, half * 2, 290);
+        if (ok) {
+          const y = -205 - Math.abs(Math.sin(this.t * 4)) * 10;
+          c.fillStyle = hot ? '#fff6e0' : 'rgba(255,246,224,.6)';
+          c.strokeStyle = INK;
+          c.lineWidth = 3;
+          c.beginPath();
+          for (const [dx, dy] of [[-9, -24], [9, -24], [9, -4], [20, -4], [0, 18], [-20, -4], [-9, -4]]) c.lineTo(x + dx, y + dy);
+          c.closePath();
+          c.fill();
+          c.stroke();
+        }
+      }
+    }
+  }
+
+  private drawArrows(c: CanvasRenderingContext2D, game: Game): void {
+    if (game.phase !== 'play') return;
+    for (const { wall, x, y } of this.arrows(game)) {
+      c.save();
+      c.translate(x, y);
+      if (wall.side === 1) c.scale(-1, 1);
+      c.fillStyle = '#fff3dc';
+      c.strokeStyle = INK;
+      c.lineWidth = 2.5;
+      c.lineJoin = 'round';
+      c.beginPath();
+      c.arc(0, 0, 15, 0, 7);
+      c.fill();
+      c.stroke();
+      c.fillStyle = INK;
+      c.beginPath();
+      for (const [dx, dy] of [[-8, -3], [1, -3], [1, -8], [9, 0], [1, 8], [1, 3], [-8, 3]]) c.lineTo(dx, dy);
+      c.closePath();
+      c.fill();
+      c.restore();
+    }
+  }
+
+  // ---------- Efekty ----------
+
+  private age(dt: number): void {
+    const live = <T extends { age: number }>(a: T[], max: (o: T) => number) => {
+      for (const o of a) o.age += dt;
+      return a.filter((o) => o.age < max(o));
+    };
+    for (const b of this.blobs) {
+      b.vy += 620 * dt;
+      b.x += b.vx * dt;
+      b.y = Math.min(2, b.y + b.vy * dt);
+    }
+    for (const r of this.runners) r.x += r.dir * 260 * dt;
+    this.blobs = live(this.blobs, (o) => o.life);
+    this.texts = live(this.texts, () => 1.1);
+    this.shots = live(this.shots, (o) => o.dur);
+    this.puddles = live(this.puddles, () => 7);
+    this.runners = live(this.runners, (o) => (Math.abs(o.x) < 25 ? 0 : 4));
+    this.sweeps = live(this.sweeps, () => 0.9);
+    this.rings = live(this.rings, () => 0.8);
+  }
+
+  private drawEffects(c: CanvasRenderingContext2D): void {
+    for (const r of this.runners) {
+      this.at(r.x, 8, r.dir, () => {
+        shadow(c, 18);
+        drawCat(c, UNIT_LOOKS[r.key], { t: this.t, walk: true, hurt: true });
+        c.fillStyle = 'rgba(140,220,110,.85)';
+        for (const [x, y, q] of [[-8, -72, 7], [6, -30, 6], [-10, -24, 5], [12, -62, 4]]) {
+          c.beginPath();
+          c.ellipse(x, y, q, q * 1.3, 0, 0, 7);
+          c.fill();
+        }
+      });
+    }
+    for (const s of this.shots) {
+      const p = s.age / s.dur;
+      const x = s.x0 + (s.x1 - s.x0) * p;
+      const arc = s.who === 'bomberka' ? 70 : 12;
+      const y = s.y0 + (s.y1 - s.y0) * p - Math.sin(p * Math.PI) * arc;
+      if (s.who === 'bomberka') {
+        yarn(c, x, y, 9, '#e0567a', this.t * 14);
+        continue;
+      }
+      const a = Math.atan2(s.y1 - s.y0 - Math.cos(p * Math.PI) * arc * Math.PI, s.x1 - s.x0);
+      c.save();
+      c.translate(x, y);
+      c.rotate(a);
+      c.lineWidth = 3;
+      c.strokeStyle = INK;
+      c.beginPath();
+      c.moveTo(-16, 0);
+      c.lineTo(8, 0);
+      c.stroke();
+      c.fillStyle = '#fff3dc';
+      c.beginPath();
+      c.moveTo(6, -5);
+      c.lineTo(16, 0);
+      c.lineTo(6, 5);
+      c.fill();
+      c.restore();
+    }
+    for (const s of this.sweeps) {
+      const p = s.age / 0.9;
+      const dir = s.side === 0 ? -1 : 1;
+      if (s.k === 'yarn') {
+        yarn(c, dir * (120 + p * 800), -44 - Math.abs(Math.sin(p * 14)) * 12, 44, '#e0567a', dir * p * 22);
+      } else {
+        c.fillStyle = '#fff';
+        c.strokeStyle = 'rgba(58,34,56,.5)';
+        c.lineWidth = 1;
+        for (let i = 0; i < 70; i++) {
+          const y = -420 + p * 620 + ((i * 53) % 130);
+          if (y > 0) continue;
+          const x = dir * (230 + ((i * 97) % 660));
+          c.fillRect(x, y, 6, 6);
+          c.strokeRect(x, y, 6, 6);
+        }
+      }
+    }
+    for (const r of this.rings) {
+      const p = r.age / 0.8;
+      c.globalAlpha = 1 - p;
+      c.lineWidth = 7 * (1 - p) + 1;
+      c.strokeStyle = r.color;
+      for (const k of [0.6, 1]) {
+        c.beginPath();
+        c.arc(r.x, -50, 24 + p * 110 * k, 0, 7);
+        c.stroke();
+      }
+    }
+    for (const b of this.blobs) {
+      c.globalAlpha = 1 - b.age / b.life;
+      c.fillStyle = b.color;
+      c.beginPath();
+      c.arc(b.x, b.y, b.r, 0, 7);
+      c.fill();
+    }
+    c.textAlign = 'center';
+    c.lineJoin = 'round';
+    for (const t of this.texts) {
+      const p = t.age / 1.1;
+      c.globalAlpha = p > 0.6 ? (1 - p) / 0.4 : 1;
+      const y = t.y - 42 * (1 - Math.pow(1 - p, 3));
+      c.font = `800 ${t.size + 5}px ${FONT}`;
+      c.lineWidth = 5;
+      c.strokeStyle = INK;
+      c.strokeText(t.text, t.x, y);
+      c.fillStyle = t.color;
+      c.fillText(t.text, t.x, y);
+      if (t.icon) fish(c, t.x + c.measureText(t.text).width / 2 + 18, y - t.size * 0.3, 13, '#ffd24d');
+    }
+    c.globalAlpha = 1;
+  }
+
+  // ---------- Pozadí ----------
+
+  private drawClouds(c: CanvasRenderingContext2D): void {
+    c.fillStyle = 'rgba(255,240,222,.5)';
+    for (let i = 0; i < 5; i++) {
+      const w = 90 + (i % 3) * 40;
+      const x = ((this.t * (5 + i * 1.5) + i * 390) % (this.W + 400)) - 200;
+      const y = this.ground * (0.2 + ((i * 37) % 40) / 120);
+      c.beginPath();
+      c.ellipse(x, y, w, w * 0.13, 0, 0, 7);
+      c.ellipse(x - w * 0.25, y - w * 0.09, w * 0.4, w * 0.14, 0, 0, 7);
+      c.ellipse(x + w * 0.25, y - w * 0.06, w * 0.32, w * 0.12, 0, 0, 7);
+      c.fill();
+    }
+  }
+
+  private paintBackground(b: CanvasRenderingContext2D): void {
+    const { W, H, S, ground: G } = this;
+    const sky = b.createLinearGradient(0, 0, 0, G);
+    sky.addColorStop(0, '#4b4a86');
+    sky.addColorStop(0.45, '#b86a92');
+    sky.addColorStop(0.8, '#f39a78');
+    sky.addColorStop(1, '#ffcf8f');
+    b.fillStyle = sky;
+    b.fillRect(0, 0, W, H);
+
+    // slunce za radnicí
+    const sun = b.createRadialGradient(W / 2, G - 90 * S, 10, W / 2, G - 90 * S, 420 * S);
+    sun.addColorStop(0, 'rgba(255,244,200,.95)');
+    sun.addColorStop(0.32, 'rgba(255,226,150,.5)');
+    sun.addColorStop(1, 'rgba(255,200,140,0)');
+    b.fillStyle = sun;
+    b.fillRect(0, 0, W, G);
+
+    const ridge = (base: number, amp: number, step: number, color: string, seed: number) => {
+      b.fillStyle = color;
+      b.beginPath();
+      b.moveTo(0, G + 5);
+      for (let x = 0; x <= W + step; x += 8) {
+        const u = x / (step * S) + seed;
+        b.lineTo(x, G - (base + Math.sin(u) * amp + Math.sin(u * 2.3 + 1) * amp * 0.45) * S);
+      }
+      b.lineTo(W + 10, G + 5);
+      b.fill();
+    };
+    ridge(150, 46, 170, '#c9748a', 1);
+    ridge(88, 30, 110, '#a55a80', 4);
+
+    // stromy v dálce
+    for (let i = 0; i < 46; i++) {
+      const x = ((i * 137.5) % 1760) * S;
+      if (Math.abs(x - W / 2) < 250 * S) continue;
+      const h = (44 + ((i * 29) % 34)) * S;
+      b.fillStyle = i % 2 ? '#7d4370' : '#8b4c77';
+      b.beginPath();
+      b.ellipse(x, G - h * 0.62, h * 0.34, h * 0.56, 0, 0, 7);
+      b.fill();
+      b.fillRect(x - 2 * S, G - h * 0.4, 4 * S, h * 0.4);
+    }
+
+    const soil = b.createLinearGradient(0, G - 14, 0, H);
+    soil.addColorStop(0, '#d9a25f');
+    soil.addColorStop(0.18, '#b97a4c');
+    soil.addColorStop(1, '#5b3346');
+    b.fillStyle = soil;
+    b.fillRect(0, G - 10 * S, W, H);
+    b.fillStyle = '#efc27c';
+    b.fillRect(0, G - 10 * S, W, 5 * S);
+
+    // dlažba ve městě
+    for (let x = -250; x < 250; x += 25) {
+      b.fillStyle = (x / 25) % 2 ? '#d3bda2' : '#c4ab90';
+      b.beginPath();
+      b.roundRect(W / 2 + x * S + 1, G - 8 * S, 23 * S, 15 * S, 4 * S);
+      b.fill();
+    }
+    // trsy trávy a kamínky
+    for (let i = 0; i < 70; i++) {
+      const x = ((i * 211.3) % 1760) * S;
+      if (Math.abs(x - W / 2) < 265 * S) continue;
+      const y = G + (((i * 17) % 22) - 6) * S;
+      b.strokeStyle = i % 3 ? '#a8743f' : '#93602f';
+      b.lineWidth = 2 * S;
+      b.beginPath();
+      for (const k of [-5, 0, 5]) {
+        b.moveTo(x + k * 0.5 * S, y);
+        b.lineTo(x + k * S, y - (9 + (i % 4) * 2) * S);
+      }
+      b.stroke();
+    }
+  }
+}
+
+const num = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
+
+/** Malý obrázek slizu pro ohlášení vlny. */
+export function slimeIcon(key: EnemyKey, size: number): HTMLCanvasElement {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = size * 2;
+  cv.style.width = cv.style.height = `${size}px`;
+  const c = cv.getContext('2d')!;
+  const r = ENEMIES[key].radius;
+  const k = (size * 2) / (r * (key === 'kral' ? 3.1 : key === 'skokan' ? 2.9 : 2.5));
+  c.translate(size, size * 2 - 3);
+  c.scale(k, k);
+  drawSlime(c, key, { t: 0, moving: false });
+  return cv;
+}

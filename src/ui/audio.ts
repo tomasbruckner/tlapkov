@@ -1,0 +1,74 @@
+// Jednoduché zvuky syntetizované za běhu, bez zvukových souborů.
+import type { GameEvent } from '../sim/game.ts';
+
+type Wave = OscillatorType;
+
+export class Audio {
+  muted = localStorage.getItem('tlapkov.muted') === '1';
+  private ctx: AudioContext | null = null;
+  private last = new Map<string, number>();
+
+  /** Prohlížeč dovolí zvuk až po kliknutí. */
+  unlock(): void {
+    this.ctx ??= new AudioContext();
+    if (this.ctx.state === 'suspended') void this.ctx.resume();
+  }
+
+  toggle(): void {
+    this.muted = !this.muted;
+    localStorage.setItem('tlapkov.muted', this.muted ? '1' : '0');
+  }
+
+  private tone(from: number, to: number, dur: number, vol: number, wave: Wave = 'sine', delay = 0): void {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime + delay;
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    o.type = wave;
+    o.frequency.setValueAtTime(from, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(30, to), t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(this.ctx.destination);
+    o.start(t);
+    o.stop(t + dur + 0.02);
+  }
+
+  private meow(delay = 0): void {
+    this.tone(520, 880, 0.12, 0.07, 'triangle', delay);
+    this.tone(880, 430, 0.24, 0.07, 'triangle', delay + 0.11);
+  }
+
+  click(): void { this.tone(700, 900, 0.05, 0.05, 'triangle'); }
+  deny(): void { this.tone(220, 150, 0.14, 0.06, 'square'); }
+
+  consume(events: GameEvent[]): void {
+    const now = performance.now();
+    for (const e of events) {
+      // Stejný zvuk nejvýš jednou za 70 ms, ať se bitva neslije v hluk.
+      if (now - (this.last.get(e.k) ?? 0) < 70) continue;
+      this.last.set(e.k, now);
+      switch (e.k) {
+        case 'shot': this.tone(900, 320, 0.08, 0.018, 'triangle'); break;
+        case 'hit': this.tone(260, 160, 0.06, 0.025); break;
+        case 'splat': this.tone(420, 70, 0.2, 0.08); break;
+        case 'flee': this.tone(700, 330, 0.28, 0.05, 'triangle'); break;
+        case 'gold': this.tone(880, 1320, 0.09, 0.035, 'triangle'); break;
+        case 'wallHit': this.tone(130, 70, 0.1, 0.06, 'square'); break;
+        case 'wallFall': this.tone(160, 35, 0.6, 0.14, 'sawtooth'); break;
+        case 'hallHit': this.tone(110, 50, 0.22, 0.1, 'sawtooth'); break;
+        case 'wave': this.tone(196, 196, 0.3, 0.07, 'square'); this.tone(262, 262, 0.45, 0.07, 'square', 0.28); break;
+        case 'cleared': [523, 659, 784, 1047].forEach((f, i) => this.tone(f, f, 0.2, 0.06, 'triangle', i * 0.09)); break;
+        case 'build': this.tone(180, 320, 0.12, 0.08, 'square'); break;
+        case 'recruit': this.meow(); break;
+        case 'meow': this.meow(); this.meow(0.16); this.meow(0.32); break;
+        case 'yarn': this.tone(120, 480, 0.6, 0.08); break;
+        case 'salt': this.tone(2400, 900, 0.5, 0.025, 'triangle'); break;
+        case 'repair': this.tone(330, 660, 0.2, 0.06, 'triangle'); break;
+        case 'draw': this.tone(500, 760, 0.07, 0.04, 'triangle'); break;
+        case 'heal': break;
+      }
+    }
+  }
+}

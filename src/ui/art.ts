@@ -1,0 +1,722 @@
+// Všechny obrázky se kreslí kódem. Počátek souřadnic je vždy u nohou, nahoru je záporné y.
+import { ENEMIES, isUnit } from '../sim/data.ts';
+import type { AdvisorKey, CardKey, EnemyKey, UnitKey } from '../sim/data.ts';
+
+type Ctx = CanvasRenderingContext2D;
+
+export const INK = '#3a2238';
+
+function shape(c: Ctx, fill: string | CanvasGradient, path: () => void, line = 2.2): void {
+  c.beginPath();
+  path();
+  c.fillStyle = fill;
+  c.fill();
+  if (line) {
+    c.lineWidth = line;
+    c.strokeStyle = INK;
+    c.stroke();
+  }
+}
+
+function stroke(c: Ctx, color: string, width: number, path: () => void): void {
+  c.beginPath();
+  path();
+  c.lineWidth = width;
+  c.strokeStyle = color;
+  c.stroke();
+}
+
+const ellipse = (c: Ctx, x: number, y: number, rx: number, ry = rx) => () => c.ellipse(x, y, rx, ry, 0, 0, 7);
+const poly = (c: Ctx, ...p: number[]) => () => {
+  c.moveTo(p[0], p[1]);
+  for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]);
+  c.closePath();
+};
+
+export function shadow(c: Ctx, w: number): void {
+  c.beginPath();
+  c.ellipse(0, 1, w, w * 0.2, 0, 0, 7);
+  c.fillStyle = 'rgba(58,34,56,.24)';
+  c.fill();
+}
+
+// ---------- Kočko-holky ----------
+
+type Gear = 'claws' | 'bow' | 'shield' | 'staff' | 'bomb' | 'ledger' | 'hammer' | 'ladle' | 'letter' | 'sash';
+type Hair = 'short' | 'pony' | 'bob' | 'long' | 'twins';
+
+export interface Look {
+  hair: string;
+  eye: string;
+  outfit: string;
+  trim: string;
+  gear: Gear;
+  style: Hair;
+}
+
+export const UNIT_LOOKS: Record<UnitKey, Look> = {
+  drapalka: { hair: '#f0883e', eye: '#4f9d45', outfit: '#c9433f', trim: '#ffd27a', gear: 'claws', style: 'short' },
+  lucistnice: { hair: '#8a5a3c', eye: '#d98f1f', outfit: '#3f8f63', trim: '#e9d8a6', gear: 'bow', style: 'pony' },
+  stitonoska: { hair: '#c9cede', eye: '#3f74c4', outfit: '#4a69a8', trim: '#dfe6f5', gear: 'shield', style: 'bob' },
+  lecitelka: { hair: '#fff0dc', eye: '#c2569a', outfit: '#eef6f4', trim: '#3fb0a5', gear: 'staff', style: 'long' },
+  bomberka: { hair: '#4a3f5e', eye: '#e0a92b', outfit: '#f0b63a', trim: '#7a4b2a', gear: 'bomb', style: 'twins' },
+};
+
+export const MAYOR: Look = {
+  hair: '#e9a25c', eye: '#3f8f63', outfit: '#6d4aa0', trim: '#ffc94d', gear: 'sash', style: 'bob',
+};
+
+export const ADVISOR_LOOKS: Record<AdvisorKey, Look> = {
+  ucetni: { hair: '#5b5f78', eye: '#4f9d45', outfit: '#4d5a7a', trim: '#f3ead7', gear: 'ledger', style: 'bob' },
+  stavitelka: { hair: '#c8763a', eye: '#3f74c4', outfit: '#d98a2b', trim: '#5a3b28', gear: 'hammer', style: 'pony' },
+  kucharka: { hair: '#f5dcc0', eye: '#8a5a3c', outfit: '#ffffff', trim: '#d9534a', gear: 'ladle', style: 'twins' },
+  postovni: { hair: '#3f3650', eye: '#d98f1f', outfit: '#3f7fb5', trim: '#ffd27a', gear: 'letter', style: 'short' },
+};
+
+export interface Pose {
+  t: number;
+  walk?: boolean;
+  /** 0 = právě udeřila, 1 = klid. */
+  swing?: number;
+  hurt?: boolean;
+  up?: boolean;
+}
+
+const SKIN = '#ffe3cd';
+
+/** Postava je asi 80 jednotek vysoká a dívá se doprava. */
+export function drawCat(c: Ctx, look: Look, pose: Pose): void {
+  const { t } = pose;
+  const swing = 1 - Math.min(1, pose.swing ?? 1);
+  const step = pose.walk ? Math.sin(t * 16) : 0;
+  const bob = pose.walk ? Math.abs(step) * 3 : Math.sin(t * 2.6) * 1.1;
+  c.save();
+  c.lineJoin = c.lineCap = 'round';
+  c.translate(swing * 5, 0);
+
+  // ocásek
+  const wag = Math.sin(t * 3.2) * 5;
+  const tail = () => {
+    c.moveTo(-8, -16);
+    c.bezierCurveTo(-25, -12, -29 + wag * 0.5, -34, -21 + wag, -45);
+  };
+  stroke(c, INK, 9.5, tail);
+  stroke(c, look.hair, 5.5, tail);
+
+  // nohy
+  for (const s of [-1, 1]) {
+    const lift = pose.walk ? Math.max(0, step * s) * 4 : 0;
+    shape(c, look.trim, () => c.roundRect(s * 6 - 4.5 + step * s * 2, -11 - lift, 10, 11, 4), 2);
+  }
+
+  c.translate(0, -bob);
+  if (look.style === 'long') {
+    shape(c, look.hair, () => c.roundRect(-20, -62, 38, 42, 14));
+  }
+  if (look.style === 'pony') {
+    shape(c, look.hair, () => {
+      c.moveTo(-12, -64);
+      c.bezierCurveTo(-36, -68, -36 - step * 3, -38, -25, -33);
+      c.bezierCurveTo(-25, -44, -18, -48, -10, -50);
+    });
+  }
+  if (look.style === 'twins') {
+    for (const s of [-1, 1]) {
+      shape(c, look.hair, () => c.ellipse(s * 21, -46 + step * s, 6.5, 13, s * -0.25, 0, 7));
+    }
+  }
+
+  // oblečení
+  shape(c, look.outfit, () => {
+    c.moveTo(-8, -37);
+    c.lineTo(8, -37);
+    c.quadraticCurveTo(13, -20, 15, -9);
+    c.quadraticCurveTo(0, -5, -15, -9);
+    c.quadraticCurveTo(-13, -20, -8, -37);
+  });
+  stroke(c, look.trim, 3, () => { c.moveTo(-13, -12.5); c.quadraticCurveTo(0, -8.5, 13, -12.5); });
+  if (look.gear === 'sash') stroke(c, look.trim, 5, () => { c.moveTo(-8, -34); c.lineTo(11, -16); });
+
+  if (look.gear === 'shield' || look.gear === 'bow') drawArm(c, look, -1, swing);
+
+  // hlava
+  for (const s of [-1, 1]) {
+    const twitch = Math.sin(t * 1.7 + s) > 0.97 ? 2 : 0;
+    shape(c, look.hair, poly(c, s * 4, -70, s * 14, -86 + twitch, s * 18, -63));
+    shape(c, '#f7a8a8', poly(c, s * 9, -71, s * 13.2, -79 + twitch, s * 15, -67), 0);
+  }
+  shape(c, SKIN, ellipse(c, 0, -54, 18, 16.5));
+
+  // obličej
+  const blink = (t * 0.31) % 1 > 0.965 || pose.hurt;
+  for (const x of [-4, 9]) {
+    if (blink) {
+      stroke(c, INK, 2, () => { c.moveTo(x - 3, -53); c.quadraticCurveTo(x, -50, x + 3, -53); });
+    } else {
+      shape(c, INK, ellipse(c, x, -53, 3.5, 4.8), 0);
+      shape(c, look.eye, ellipse(c, x, -51.8, 2.4, 3), 0);
+      shape(c, '#fff', ellipse(c, x + 1, -55, 1.35), 0);
+    }
+  }
+  c.globalAlpha = 0.5;
+  shape(c, '#ff9a94', ellipse(c, -9, -46.5, 3, 1.7), 0);
+  shape(c, '#ff9a94', ellipse(c, 13, -46.5, 2.6, 1.7), 0);
+  c.globalAlpha = 1;
+  stroke(c, INK, 1.5, () => {
+    c.moveTo(-0.5, -46.5);
+    c.quadraticCurveTo(1, -44.5, 2.5, -46.5);
+    c.quadraticCurveTo(4, -44.5, 5.5, -46.5);
+  });
+
+  // ofina
+  shape(c, look.hair, () => {
+    c.moveTo(-18.5, -50);
+    c.bezierCurveTo(-21, -76, 20, -78, 18.5, -54);
+    c.quadraticCurveTo(14, -58, 13, -63);
+    c.quadraticCurveTo(9, -58, 5, -63);
+    c.quadraticCurveTo(0, -57, -5, -63);
+    c.quadraticCurveTo(-8, -56, -12, -57);
+    c.quadraticCurveTo(-13, -50, -18.5, look.style === 'short' ? -48 : -42);
+    c.closePath();
+  });
+  if (look.gear === 'ladle') {
+    shape(c, '#fff', () => { c.roundRect(-11, -84, 24, 12, 4); c.ellipse(1, -87, 15, 8, 0, 0, 7); });
+  }
+  if (look.gear === 'ledger') {
+    stroke(c, INK, 1.6, () => { c.ellipse(-4, -53, 5.8, 5.8, 0, 0, 7); c.moveTo(14.8, -53); c.ellipse(9, -53, 5.8, 5.8, 0, 0, 7); });
+  }
+  if (look.gear === 'sash') {
+    shape(c, '#4d3379', () => { c.roundRect(-8, -90, 18, 16, 2); });
+    shape(c, '#4d3379', ellipse(c, 1, -74, 15, 3.4));
+    stroke(c, look.trim, 3, () => { c.moveTo(-7, -78); c.lineTo(9, -78); });
+  }
+
+  if (look.gear !== 'shield' && look.gear !== 'bow') drawArm(c, look, -1, 0);
+  drawArm(c, look, 1, swing);
+  drawGear(c, look, swing, t);
+  if (pose.up) {
+    c.fillStyle = '#ffd24d';
+    c.strokeStyle = INK;
+    c.lineWidth = 1.6;
+    star(c, -17, -72, 6.5);
+    c.fill();
+    c.stroke();
+  }
+  c.restore();
+}
+
+function drawArm(c: Ctx, look: Look, s: number, swing: number): void {
+  const hx = s > 0 ? 15 + swing * 7 : -12;
+  const hy = s > 0 ? -24 - swing * 6 : -21;
+  const arm = () => { c.moveTo(s * 7, -33); c.quadraticCurveTo(s * 12, -29, hx, hy); };
+  stroke(c, INK, 8.5, arm);
+  stroke(c, look.outfit, 5, arm);
+  shape(c, SKIN, ellipse(c, hx, hy, 3.6), 1.8);
+}
+
+function drawGear(c: Ctx, look: Look, swing: number, t: number): void {
+  const hx = 15 + swing * 7;
+  const hy = -24 - swing * 6;
+  switch (look.gear) {
+    case 'claws':
+      for (let i = -1; i <= 1; i++) {
+        stroke(c, INK, 4, () => { c.moveTo(hx + 1, hy + i * 4); c.lineTo(hx + 12, hy + i * 5 - 2); });
+        stroke(c, '#f4f7ff', 2, () => { c.moveTo(hx + 1, hy + i * 4); c.lineTo(hx + 12, hy + i * 5 - 2); });
+      }
+      if (swing > 0.3) {
+        c.globalAlpha = swing;
+        for (let i = 0; i < 3; i++) stroke(c, '#fff', 3, () => c.arc(hx - 6, hy + 4, 30 + i * 6, -0.9, 0.7));
+        c.globalAlpha = 1;
+      }
+      break;
+    case 'bow': {
+      const pull = swing > 0 ? 0 : 6;
+      const bow = () => { c.moveTo(hx - 2, hy - 20); c.quadraticCurveTo(hx + 15, hy, hx - 2, hy + 20); };
+      stroke(c, '#fff6e0', 1.4, () => { c.moveTo(hx - 2, hy - 20); c.lineTo(hx - 2 - pull, hy); c.lineTo(hx - 2, hy + 20); });
+      stroke(c, INK, 6, bow);
+      stroke(c, '#b5793f', 3, bow);
+      if (!swing) stroke(c, INK, 2, () => { c.moveTo(hx - 8, hy); c.lineTo(hx + 16, hy); });
+      break;
+    }
+    case 'shield':
+      shape(c, '#86a4dc', ellipse(c, hx + 3, hy + 1, 15, 18), 2.6);
+      stroke(c, look.trim, 3, ellipse(c, hx + 3, hy + 1, 10.5, 13.5));
+      fish(c, hx + 3, hy + 1, 7, '#ffd27a');
+      break;
+    case 'staff': {
+      stroke(c, INK, 5.5, () => { c.moveTo(hx, hy + 18); c.lineTo(hx + 3, hy - 30); });
+      stroke(c, '#c99a5b', 2.6, () => { c.moveTo(hx, hy + 18); c.lineTo(hx + 3, hy - 30); });
+      c.globalAlpha = 0.35 + swing * 0.5;
+      shape(c, '#b9fff0', ellipse(c, hx + 3, hy - 34, 13 + Math.sin(t * 4) * 1.5), 0);
+      c.globalAlpha = 1;
+      shape(c, '#58d3c0', () => heart(c, hx + 3, hy - 33, 8));
+      break;
+    }
+    case 'bomb':
+      if (swing < 0.5) yarn(c, hx + 4, hy - 5, 9, '#e0567a');
+      break;
+    case 'ledger':
+      shape(c, '#b5533f', () => c.roundRect(hx - 4, hy - 10, 18, 20, 2));
+      shape(c, '#fff8e8', () => c.roundRect(hx - 1, hy - 7, 13, 14, 1), 1.2);
+      break;
+    case 'hammer':
+      stroke(c, INK, 5.5, () => { c.moveTo(hx, hy + 8); c.lineTo(hx + 3, hy - 22); });
+      stroke(c, '#c99a5b', 2.6, () => { c.moveTo(hx, hy + 8); c.lineTo(hx + 3, hy - 22); });
+      shape(c, '#aab2c5', () => c.roundRect(hx - 8, hy - 31, 22, 11, 3));
+      break;
+    case 'ladle':
+      stroke(c, INK, 4.5, () => { c.moveTo(hx, hy + 6); c.lineTo(hx + 4, hy - 20); });
+      shape(c, '#c3cad8', () => c.arc(hx + 8, hy - 22, 7, 0, Math.PI));
+      break;
+    case 'letter':
+      shape(c, '#fff8e8', () => c.roundRect(hx - 4, hy - 9, 22, 15, 2));
+      stroke(c, INK, 1.5, () => { c.moveTo(hx - 3, hy - 8); c.lineTo(hx + 7, hy); c.lineTo(hx + 17, hy - 8); });
+      break;
+    case 'sash':
+      break;
+  }
+}
+
+// ---------- Slizy ----------
+
+const SLIME: Record<EnemyKey, [string, string, string]> = {
+  zeleny: ['#a5e67c', '#58b548', '#2f7a35'],
+  skokan: ['#8fe6ec', '#35a9c4', '#1b6a8a'],
+  delivy: ['#ffb3d4', '#e2619f', '#9c2f6c'],
+  maly: ['#ffc8de', '#ec83b2', '#a84478'],
+  kysely: ['#f7f39a', '#d2c828', '#8c7f12'],
+  velky: ['#7fd08a', '#2f8f5b', '#17593b'],
+  kral: ['#c9a2f5', '#8550c9', '#4c2686'],
+};
+
+export const slimeColor = (k: EnemyKey): string => SLIME[k][1];
+
+export interface SlimePose {
+  t: number;
+  moving: boolean;
+  swing?: number;
+  hurt?: boolean;
+}
+
+/** Dívá se doleva (k městu na pravé straně); pro levou stranu se zrcadlí. */
+export function drawSlime(c: Ctx, key: EnemyKey, pose: SlimePose): void {
+  const r = ENEMIES[key].radius;
+  const [light, mid, dark] = SLIME[key];
+  const speed = key === 'skokan' ? 9 : r > 40 ? 3.2 : 6;
+  const wave = Math.sin(pose.t * speed);
+  const swing = 1 - Math.min(1, pose.swing ?? 1);
+  const hop = pose.moving ? Math.max(0, wave) * (key === 'skokan' ? 26 : r > 40 ? 4 : 8) : 0;
+  const sq = pose.moving ? 1 + (wave > 0 ? -0.1 : 0.12) * Math.abs(wave) : 1 + Math.sin(pose.t * 3) * 0.035;
+  const w = r * 1.12 * sq * (1 + swing * 0.12);
+  const h = r * 1.62 / sq;
+
+  c.save();
+  c.lineJoin = c.lineCap = 'round';
+  c.translate(-swing * 9, -hop);
+
+  const g = c.createRadialGradient(-w * 0.25, -h * 0.72, r * 0.1, 0, -h * 0.4, r * 1.5);
+  g.addColorStop(0, light);
+  g.addColorStop(0.65, mid);
+  g.addColorStop(1, dark);
+  c.globalAlpha = 0.95;
+  shape(c, g, () => {
+    c.moveTo(-w, -h * 0.14);
+    c.bezierCurveTo(-w * 0.98, -h * 0.72, -w * 0.55, -h, 0, -h);
+    c.bezierCurveTo(w * 0.55, -h, w * 0.98, -h * 0.72, w, -h * 0.14);
+    c.quadraticCurveTo(w * 1.02, 0, w * 0.82, 0);
+    c.quadraticCurveTo(w * 0.5, 3, 0, 1);
+    c.quadraticCurveTo(-w * 0.5, 3, -w * 0.82, 0);
+    c.quadraticCurveTo(-w * 1.02, 0, -w, -h * 0.14);
+  }, Math.max(2.2, r * 0.07));
+  c.globalAlpha = 1;
+
+  if (key === 'delivy') {
+    c.setLineDash([4, 5]);
+    stroke(c, dark, 2, () => { c.moveTo(w * 0.22, -h * 0.94); c.quadraticCurveTo(w * 0.1, -h * 0.5, w * 0.22, -3); });
+    c.setLineDash([]);
+    c.globalAlpha = 0.45;
+    shape(c, dark, ellipse(c, w * 0.6, -h * 0.35, r * 0.2), 0);
+    c.globalAlpha = 1;
+  }
+  if (key === 'kysely') {
+    for (let i = 0; i < 4; i++) {
+      const p = (pose.t * 0.6 + i * 0.27) % 1;
+      c.globalAlpha = 1 - p;
+      shape(c, '#fdfcc8', ellipse(c, Math.sin(i * 2.4) * w * 0.6, -h * (0.5 + p * 0.85), r * 0.1 + i * 0.5), 1);
+    }
+    c.globalAlpha = 1;
+  }
+  if (key === 'velky') {
+    c.globalAlpha = 0.5;
+    c.save();
+    c.translate(w * 0.36, -h * 0.28);
+    c.rotate(0.4);
+    stroke(c, '#eafbe6', 3.2, () => {
+      c.moveTo(-15, 0); c.lineTo(13, 0);
+      for (const x of [-7, 0, 7]) { c.moveTo(x, -6); c.lineTo(x, 6); }
+      c.moveTo(13, 0); c.lineTo(20, -6); c.moveTo(13, 0); c.lineTo(20, 6);
+    });
+    c.restore();
+    c.globalAlpha = 1;
+  }
+
+  // lesk
+  c.globalAlpha = 0.75;
+  shape(c, '#fff', () => c.ellipse(-w * 0.45, -h * 0.76, r * 0.2, r * 0.1, -0.6, 0, 7), 0);
+  c.globalAlpha = 1;
+
+  // obličej
+  const ey = -h * 0.46;
+  const es = r * 0.13 + 1.4;
+  for (const x of [-w * 0.46, w * 0.06]) {
+    if (pose.hurt) {
+      stroke(c, INK, 2.4, () => {
+        c.moveTo(x - es, ey - es); c.lineTo(x + es, ey + es);
+        c.moveTo(x + es, ey - es); c.lineTo(x - es, ey + es);
+      });
+    } else {
+      shape(c, INK, ellipse(c, x, ey, es, es * 1.35), 0);
+      shape(c, '#fff', ellipse(c, x - es * 0.25, ey - es * 0.5, es * 0.36), 0);
+    }
+  }
+  if (r > 25) {
+    for (const s of [-1, 1]) {
+      const x = s < 0 ? -w * 0.46 : w * 0.06;
+      stroke(c, INK, 2.6, () => { c.moveTo(x - s * es * 1.2, ey - es * 1.6); c.lineTo(x + s * es * 1.2, ey - es * 2.4); });
+    }
+  }
+  const mx = -w * 0.2;
+  shape(c, '#7a2346', () => {
+    const o = r * (0.09 + swing * 0.2);
+    c.moveTo(mx - r * 0.2, ey + r * 0.28);
+    c.quadraticCurveTo(mx, ey + r * 0.3 + o * 2.4, mx + r * 0.2, ey + r * 0.28);
+    c.closePath();
+  }, 1.8);
+
+  if (key === 'skokan') {
+    stroke(c, INK, 5, () => { c.moveTo(0, -h); c.quadraticCurveTo(3, -h - 9, 9, -h - 11); });
+    stroke(c, '#59a94a', 2.6, () => { c.moveTo(0, -h); c.quadraticCurveTo(3, -h - 9, 9, -h - 11); });
+    shape(c, '#78c95c', () => c.ellipse(13, -h - 12, 7, 4, -0.3, 0, 7), 1.8);
+  }
+  if (key === 'kral') {
+    c.save();
+    c.translate(0, -h + 8);
+    shape(c, '#ffc83d', poly(c, -34, 4, -40, -34, -20, -16, 0, -44, 20, -16, 40, -34, 34, 4), 3.4);
+    for (const [x, y, col] of [[-40, -36, '#e0567a'], [0, -46, '#58d3c0'], [40, -36, '#e0567a']] as const) {
+      shape(c, col, ellipse(c, x, y, 6), 2.4);
+    }
+    stroke(c, '#e09a1a', 4, () => { c.moveTo(-32, -2); c.lineTo(32, -2); });
+    c.restore();
+  }
+  c.restore();
+}
+
+// ---------- Budovy ----------
+
+const WOOD = '#b5793f';
+const WOOD_DARK = '#8a5730';
+const PLASTER = '#f7e3c4';
+
+function windowAt(c: Ctx, x: number, y: number, r = 7): void {
+  shape(c, '#ffd977', ellipse(c, x, y, r), 2);
+  stroke(c, INK, 1.6, () => { c.moveTo(x - r, y); c.lineTo(x + r, y); c.moveTo(x, y - r); c.lineTo(x, y + r); });
+}
+
+function door(c: Ctx, x: number, w: number, h: number): void {
+  shape(c, WOOD_DARK, () => { c.moveTo(x - w / 2, 0); c.lineTo(x - w / 2, -h + w / 2); c.arc(x, -h + w / 2, w / 2, Math.PI, 0); c.lineTo(x + w / 2, 0); });
+  shape(c, '#ffc94d', ellipse(c, x + w * 0.25, -h * 0.4, 1.8), 0);
+}
+
+/** Střecha s kočičíma ušima. */
+function earRoof(c: Ctx, w: number, y: number, h: number, color: string): void {
+  shape(c, color, () => {
+    c.moveTo(-w, y);
+    c.lineTo(-w * 0.86, y - h * 1.25);
+    c.lineTo(-w * 0.36, y - h * 0.78);
+    c.quadraticCurveTo(0, y - h * 0.9, w * 0.36, y - h * 0.78);
+    c.lineTo(w * 0.86, y - h * 1.25);
+    c.lineTo(w, y);
+    c.quadraticCurveTo(0, y + 5, -w, y);
+  });
+  c.globalAlpha = 0.45;
+  shape(c, '#ffd9c9', poly(c, -w * 0.78, y - h * 0.5, -w * 0.78, y - h * 0.98, -w * 0.5, y - h * 0.66), 0);
+  shape(c, '#ffd9c9', poly(c, w * 0.78, y - h * 0.5, w * 0.78, y - h * 0.98, w * 0.5, y - h * 0.66), 0);
+  c.globalAlpha = 1;
+}
+
+export function drawHall(c: Ctx, t: number, health: number): void {
+  c.save();
+  c.lineJoin = c.lineCap = 'round';
+  shape(c, PLASTER, () => c.roundRect(-58, -84, 116, 84, 4), 2.8);
+  shape(c, '#e2c193', () => c.rect(-58, -14, 116, 14), 2.2);
+  shape(c, PLASTER, () => c.roundRect(-27, -138, 54, 60, 3), 2.8);
+  earRoof(c, 70, -82, 34, '#d3573f');
+  shape(c, PLASTER, () => c.roundRect(-25, -140, 50, 44, 3), 2.8);
+  earRoof(c, 35, -136, 27, '#b8412f');
+  shape(c, '#fffaf0', ellipse(c, 0, -118, 13), 2.4);
+  stroke(c, INK, 2.2, () => {
+    c.moveTo(0, -118); c.lineTo(Math.sin(t * 0.5) * 9, -118 - Math.cos(t * 0.5) * 9);
+    c.moveTo(0, -118); c.lineTo(5, -114);
+  });
+  door(c, 0, 30, 46);
+  for (const x of [-38, 38]) windowAt(c, x, -42, 10);
+  // vlajka
+  stroke(c, INK, 3, () => { c.moveTo(0, -156); c.lineTo(0, -192); });
+  const f = Math.sin(t * 4) * 4;
+  shape(c, '#ffc94d', () => {
+    c.moveTo(0, -192);
+    c.quadraticCurveTo(14, -196 + f, 30, -190 + f);
+    c.lineTo(22, -182 + f * 0.6);
+    c.lineTo(30, -174 + f);
+    c.quadraticCurveTo(14, -178 + f, 0, -174);
+  }, 2);
+  if (health < 0.67) stroke(c, INK, 2.2, () => { c.moveTo(-50, -70); c.lineTo(-40, -60); c.lineTo(-46, -52); c.lineTo(-34, -24); });
+  if (health < 0.34) stroke(c, INK, 2.2, () => { c.moveTo(50, -74); c.lineTo(42, -58); c.lineTo(50, -48); c.lineTo(22, -18); });
+  c.restore();
+}
+
+export function drawBuilding(c: Ctx, key: CardKey, t: number, up = false): void {
+  c.save();
+  c.lineJoin = c.lineCap = 'round';
+  switch (key) {
+    case 'domek':
+      shape(c, PLASTER, () => c.roundRect(-25, -42, 50, 42, 3));
+      earRoof(c, 33, -40, 26, '#5b8fc7');
+      door(c, -8, 15, 25);
+      windowAt(c, 13, -23, 6.5);
+      break;
+    case 'rybarna':
+      shape(c, '#cfe5e6', () => c.roundRect(-28, -40, 56, 40, 3));
+      for (let i = 0; i < 4; i++) {
+        shape(c, i % 2 ? '#fff6e6' : '#2f9aa0', () => {
+          c.moveTo(-32 + i * 16, -44); c.lineTo(-16 + i * 16, -44);
+          c.lineTo(-16 + i * 16, -32); c.arc(-24 + i * 16, -32, 8, 0, Math.PI);
+          c.closePath();
+        }, 1.8);
+      }
+      shape(c, WOOD, () => c.rect(-30, -14, 60, 14));
+      fish(c, -10, -18, 9, '#8fb7d9');
+      fish(c, 12, -18, 9, '#f2a25c');
+      shape(c, '#fff6e6', () => c.roundRect(-18, -68, 36, 19, 5));
+      fish(c, 0, -58, 10, '#2f9aa0');
+      break;
+    case 'dvorek':
+      shape(c, '#c9a06a', () => c.roundRect(-31, -7, 62, 7, 2));
+      shape(c, WOOD, () => c.rect(-20, -58, 11, 52));
+      for (let y = -52; y < -10; y += 6) stroke(c, '#f2d9a8', 2.6, () => { c.moveTo(-20, y); c.lineTo(-9, y + 3); });
+      shape(c, '#c9433f', () => c.roundRect(-29, -66, 29, 10, 4));
+      shape(c, '#f2e2c0', ellipse(c, 15, -38, 13), 2.2);
+      shape(c, '#e0567a', ellipse(c, 15, -38, 8), 1.6);
+      shape(c, '#fff', ellipse(c, 15, -38, 3), 1.2);
+      stroke(c, INK, 3.5, () => { c.moveTo(8, -26); c.lineTo(4, -7); c.moveTo(22, -26); c.lineTo(26, -7); });
+      break;
+    case 'vez':
+      shape(c, '#b9aec2', poly(c, -19, 0, -14, -76, 14, -76, 19, 0));
+      stroke(c, '#8f839b', 2, () => {
+        for (const [x, y] of [[-10, -18], [4, -32], [-8, -50], [5, -62], [6, -10]]) { c.moveTo(x, y); c.lineTo(x + 8, y); }
+      });
+      shape(c, WOOD, () => c.roundRect(-22, -90, 44, 17, 2));
+      c.save();
+      c.translate(0, -84);
+      c.scale(0.5, 0.5);
+      drawCat(c, UNIT_LOOKS.lucistnice, { t });
+      c.restore();
+      shape(c, WOOD, () => c.roundRect(-22, -88, 44, 14, 2));
+      break;
+    case 'palisada':
+      drawWall(c, 1, true);
+      break;
+    default:
+      break;
+  }
+  if (up) {
+    c.fillStyle = '#ffd24d';
+    c.strokeStyle = INK;
+    c.lineWidth = 1.8;
+    star(c, 24, key === 'vez' ? -104 : -76, 8);
+    c.fill();
+    c.stroke();
+  }
+  c.restore();
+}
+
+/** Hradba; health 0 = trosky. */
+export function drawWall(c: Ctx, health: number, outer: boolean): void {
+  c.save();
+  c.lineJoin = c.lineCap = 'round';
+  if (health <= 0) {
+    for (const [x, y, r] of [[-16, 0, 0.5], [4, -2, -0.3], [16, 1, 1.1], [-4, -8, 0.1]]) {
+      c.save();
+      c.translate(x, y);
+      c.rotate(r);
+      shape(c, outer ? WOOD : '#a89db3', () => c.roundRect(-14, -9, 28, 10, 2));
+      c.restore();
+    }
+    c.restore();
+    return;
+  }
+  if (outer) {
+    for (let i = -2; i <= 2; i++) {
+      const tall = -78 - (i % 2 ? 6 : 0);
+      shape(c, i % 2 ? WOOD : '#c68a4d', poly(c, i * 9 - 5, 0, i * 9 - 5, tall, i * 9, tall - 13, i * 9 + 5, tall, i * 9 + 5, 0));
+    }
+    for (const y of [-24, -58]) shape(c, WOOD_DARK, () => c.roundRect(-25, y - 4, 50, 8, 2));
+  } else {
+    shape(c, '#b9aec2', poly(c, -18, 0, -15, -92, 15, -92, 18, 0), 2.6);
+    shape(c, '#cfc6d6', () => c.roundRect(-21, -104, 42, 16, 2), 2.4);
+    for (const x of [-21, -6, 9]) shape(c, '#cfc6d6', () => c.roundRect(x, -115, 12, 13, 2), 2.2);
+    stroke(c, '#8f839b', 2, () => {
+      for (const [x, y] of [[-12, -18], [2, -34], [-10, -52], [3, -70], [4, -12], [-9, -80]]) { c.moveTo(x, y); c.lineTo(x + 9, y); }
+    });
+    shape(c, '#ffc94d', () => { c.moveTo(-8, -86); c.lineTo(8, -86); c.lineTo(8, -62); c.lineTo(0, -54); c.lineTo(-8, -62); c.closePath(); }, 1.8);
+    paw(c, 0, -72, 4.4, '#b8412f');
+  }
+  if (health < 0.67) stroke(c, INK, 2.2, () => { c.moveTo(-12, -86); c.lineTo(-4, -72); c.lineTo(-10, -62); c.lineTo(2, -44); });
+  if (health < 0.34) stroke(c, INK, 2.2, () => { c.moveTo(13, -60); c.lineTo(3, -42); c.lineTo(10, -30); c.lineTo(-6, -8); });
+  c.restore();
+}
+
+// ---------- Drobnosti ----------
+
+function star(c: Ctx, x: number, y: number, r: number): void {
+  c.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const q = i % 2 ? r * 0.45 : r;
+    c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q);
+  }
+  c.closePath();
+}
+
+function heart(c: Ctx, x: number, y: number, r: number): void {
+  c.moveTo(x, y + r);
+  c.bezierCurveTo(x - r * 1.7, y - r * 0.2, x - r * 0.7, y - r * 1.4, x, y - r * 0.4);
+  c.bezierCurveTo(x + r * 0.7, y - r * 1.4, x + r * 1.7, y - r * 0.2, x, y + r);
+}
+
+export function fish(c: Ctx, x: number, y: number, r: number, color: string): void {
+  shape(c, color, () => {
+    c.moveTo(x + r, y);
+    c.quadraticCurveTo(x + r * 0.1, y - r * 0.95, x - r * 0.65, y - r * 0.1);
+    c.lineTo(x - r * 1.25, y - r * 0.55);
+    c.lineTo(x - r * 1.25, y + r * 0.55);
+    c.lineTo(x - r * 0.65, y + r * 0.1);
+    c.quadraticCurveTo(x + r * 0.1, y + r * 0.95, x + r, y);
+  }, Math.max(1.2, r * 0.17));
+  shape(c, INK, ellipse(c, x + r * 0.5, y - r * 0.14, r * 0.12), 0);
+}
+
+export function paw(c: Ctx, x: number, y: number, r: number, color: string): void {
+  shape(c, color, ellipse(c, x, y + r * 0.35, r * 0.85, r * 0.7), 0);
+  for (const [dx, dy] of [[-0.95, -0.35], [-0.35, -0.85], [0.35, -0.85], [0.95, -0.35]]) {
+    shape(c, color, ellipse(c, x + dx * r, y + dy * r, r * 0.3, r * 0.38), 0);
+  }
+}
+
+export function yarn(c: Ctx, x: number, y: number, r: number, color: string, spin = 0): void {
+  shape(c, color, ellipse(c, x, y, r), Math.max(2, r * 0.12));
+  c.save();
+  c.translate(x, y);
+  c.rotate(spin);
+  c.globalAlpha = 0.55;
+  for (const k of [-0.5, 0, 0.5]) stroke(c, '#fff', Math.max(1.2, r * 0.09), () => c.ellipse(k * r * 0.4, 0, r * 0.75, r * 0.4, 0.8 + k, 0, 3.4));
+  c.restore();
+}
+
+const ICON: Partial<Record<CardKey, (c: Ctx) => void>> = {
+  brigada(c) {
+    stroke(c, INK, 8, () => { c.moveTo(22, -76); c.lineTo(-8, -30); });
+    stroke(c, '#c99a5b', 4.5, () => { c.moveTo(22, -76); c.lineTo(-8, -30); });
+    shape(c, '#f2c14e', poly(c, -18, -40, 2, -26, -8, -2, -38, -18));
+    stroke(c, '#b5793f', 2, () => { c.moveTo(-14, -30); c.lineTo(-27, -13); c.moveTo(-7, -26); c.lineTo(-17, -8); });
+    fish(c, 24, -20, 13, '#8fb7d9');
+  },
+  trh(c) {
+    c.translate(0, -2);
+    c.scale(1.2, 1.2);
+    drawBuilding(c, 'rybarna', 0);
+  },
+  dane(c) {
+    shape(c, '#c99a5b', () => { c.moveTo(-11, -56); c.bezierCurveTo(-46, -34, -40, -2, 0, -2); c.bezierCurveTo(40, -2, 46, -34, 11, -56); c.closePath(); });
+    shape(c, '#c99a5b', poly(c, -11, -56, -18, -72, 0, -66, 18, -72, 11, -56));
+    stroke(c, '#b8412f', 5, () => { c.moveTo(-12, -56); c.lineTo(12, -56); });
+    fish(c, 2, -28, 17, '#ffd24d');
+  },
+  slofik(c) {
+    shape(c, '#e0567a', () => c.ellipse(0, -10, 42, 12, 0, 0, 7));
+    shape(c, '#f0883e', () => c.ellipse(0, -24, 30, 17, 0, 0, 7));
+    shape(c, '#f0883e', poly(c, -28, -34, -27, -50, -16, -41));
+    shape(c, '#f0883e', poly(c, -14, -42, -6, -54, -3, -39));
+    stroke(c, INK, 2, () => { c.moveTo(-23, -27); c.quadraticCurveTo(-20, -24, -17, -27); c.moveTo(-11, -27); c.quadraticCurveTo(-8, -24, -5, -27); });
+    c.fillStyle = '#fff6e6';
+    c.font = '800 22px "Baloo 2 Variable", sans-serif';
+    c.fillText('Z', 10, -50);
+    c.font = '800 15px "Baloo 2 Variable", sans-serif';
+    c.fillText('z', 27, -62);
+  },
+  santa(c) {
+    stroke(c, INK, 6, () => { c.moveTo(0, -2); c.quadraticCurveTo(3, -36, 0, -60); });
+    stroke(c, '#59a94a', 3, () => { c.moveTo(0, -2); c.quadraticCurveTo(3, -36, 0, -60); });
+    for (const [x, y, a] of [[-16, -22, -0.5], [17, -28, 0.5], [-14, -46, -0.6], [15, -50, 0.6]]) {
+      shape(c, '#78c95c', () => c.ellipse(x, y, 16, 8, a, 0, 7));
+    }
+    for (const [x, y] of [[0, -64], [-6, -72], [6, -73], [0, -82]]) shape(c, '#b794e8', ellipse(c, x, y, 5.5), 1.8);
+  },
+  klubicko(c) {
+    stroke(c, '#e0567a', 4, () => { c.moveTo(20, -8); c.bezierCurveTo(50, -2, 30, 4, -44, -2); });
+    yarn(c, 0, -36, 30, '#e0567a');
+  },
+  mnau(c) {
+    c.save();
+    c.translate(-18, 2);
+    drawCat(c, UNIT_LOOKS.drapalka, { t: 0 });
+    c.restore();
+    for (let i = 0; i < 3; i++) stroke(c, '#ffd24d', 4.5, () => c.arc(-2, -46, 18 + i * 11, -0.6, 0.6));
+  },
+  oprava(c) {
+    c.save();
+    c.translate(-12, 0);
+    c.scale(0.72, 0.72);
+    drawWall(c, 0.5, false);
+    c.restore();
+    c.translate(22, -30);
+    c.rotate(0.5);
+    stroke(c, INK, 8, () => { c.moveTo(0, 26); c.lineTo(0, -16); });
+    stroke(c, '#c99a5b', 4.5, () => { c.moveTo(0, 26); c.lineTo(0, -16); });
+    shape(c, '#aab2c5', () => c.roundRect(-16, -28, 32, 15, 3));
+  },
+  rozkaz(c) {
+    shape(c, '#fff3d6', () => c.roundRect(-28, -72, 56, 64, 3));
+    shape(c, '#e9d3a2', () => c.roundRect(-34, -80, 68, 12, 6));
+    shape(c, '#e9d3a2', () => c.roundRect(-34, -12, 68, 12, 6));
+    paw(c, 0, -42, 15, '#b8412f');
+  },
+  sul(c) {
+    c.save();
+    c.translate(6, -44);
+    c.rotate(2.5);
+    shape(c, '#dcecf4', poly(c, -15, 24, -12, -14, 12, -14, 15, 24));
+    shape(c, '#aab2c5', () => { c.moveTo(-13, -14); c.quadraticCurveTo(0, -34, 13, -14); c.closePath(); });
+    c.restore();
+    for (const [x, y] of [[-20, -18], [-28, -8], [-12, -6], [-8, -18], [-32, -22], [-20, -4], [0, -8]]) {
+      shape(c, '#fff', () => c.rect(x - 2.5, y - 2.5, 5, 5), 1.4);
+    }
+  },
+};
+
+/** Obrázek karty doprostřed plochy w × h. */
+export function drawCardArt(c: Ctx, key: CardKey, w: number, h: number, up = false): void {
+  c.save();
+  c.lineJoin = c.lineCap = 'round';
+  c.translate(w / 2, h - 5);
+  const k = (h - 10) / 92;
+  c.scale(k, k);
+  if (isUnit(key)) drawCat(c, UNIT_LOOKS[key], { t: 0.4, up });
+  else if (ICON[key]) ICON[key]!(c);
+  else {
+    const s = key === 'vez' ? 0.68 : key === 'palisada' ? 0.9 : 1.2;
+    c.scale(s, s);
+    drawBuilding(c, key, 0.4);
+  }
+  c.restore();
+}

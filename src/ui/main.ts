@@ -1,0 +1,619 @@
+import '@fontsource-variable/baloo-2';
+import './style.css';
+import { STEP } from '../sim/bot.ts';
+import { ADVISORS, CARDS, RULES, WAVES, cardText, plural } from '../sim/data.ts';
+import type { CardKey, EnemyKey, Side } from '../sim/data.ts';
+import { Game } from '../sim/game.ts';
+import type { Card, Choice, GameEvent, Target } from '../sim/game.ts';
+import { ADVISOR_LOOKS, MAYOR, UNIT_LOOKS, drawCardArt, drawCat, drawSlime, fish } from './art.ts';
+import type { Look } from './art.ts';
+import { Audio } from './audio.ts';
+import { Scene, slimeIcon } from './scene.ts';
+
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+
+function el(tag: string, cls = '', text = ''): HTMLElement {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text) e.textContent = text;
+  return e;
+}
+
+function button(label: string, cls: string, onClick: () => void): HTMLButtonElement {
+  const b = el('button', cls, label) as HTMLButtonElement;
+  b.type = 'button';
+  b.onclick = onClick;
+  return b;
+}
+
+/** Zapíše text jen při změně, ať se zbytečně nepřekresluje stránka. */
+function put(e: HTMLElement, text: string): void {
+  if (e.textContent !== text) e.textContent = text;
+}
+
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+const scene = new Scene($<HTMLCanvasElement>('stage'));
+const audio = new Audio();
+
+// Číslo z adresy platí jen pro první hru, „Nová hra“ má být opravdu nová.
+let game = newGame(Number(new URLSearchParams(location.search).get('seed')) || undefined);
+let running = false; // hra začala (úvodní okno je zavřené)
+let paused = false;
+let browsing = false; // prohlíží balíček
+let chosen: number | null = null; // vybraná karta
+let picked = new Set<number>(); // vybrané obránkyně
+let hover: number | null = null;
+let shownChoice: Choice | null = null;
+let ended = false;
+
+function newGame(seed = Math.floor(Math.random() * 1e6) + 1): Game {
+  return new Game(seed);
+}
+
+const live = () => running && !paused && !browsing && game.phase === 'play';
+
+// ---------- Karty ----------
+
+function cardFace(key: CardKey, up: boolean, hint = ''): HTMLButtonElement {
+  const def = CARDS[key];
+  const b = el('button', `card ${def.type}${up ? ' up' : ''}`) as HTMLButtonElement;
+  b.type = 'button';
+  const face = el('span', 'face');
+  const art = document.createElement('canvas');
+  art.width = 262;
+  art.height = 172;
+  const c = art.getContext('2d')!;
+  c.scale(2, 2);
+  drawCardArt(c, key, 131, 86, up);
+  face.append(art, el('span', 'name', def.name + (up ? ' +' : '')), el('span', 'text', cardText(key, up)));
+  b.append(face, el('span', 'cost', String(def.cost)));
+  if (hint) b.append(el('span', 'key', hint));
+  return b;
+}
+
+function portrait(look: Look, size: number, k: number, y: number): HTMLCanvasElement {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = size * 2;
+  const c = cv.getContext('2d')!;
+  c.translate(size * 0.98, y * 2);
+  c.scale(k * 2, k * 2);
+  drawCat(c, look, { t: 0.4 });
+  return cv;
+}
+
+const handEls = new Map<number, HTMLButtonElement>();
+
+function syncHand(): void {
+  const box = $('hand');
+  const ids = game.hand.map((c) => c.id);
+  for (const [id, e] of handEls) {
+    if (ids.includes(id)) continue;
+    e.remove();
+    handEls.delete(id);
+    if (chosen === id) chosen = null;
+  }
+  game.hand.forEach((card, i) => {
+    let e = handEls.get(card.id);
+    if (!e) {
+      e = cardFace(card.key, card.up, String(i + 1));
+      e.classList.add('new');
+      e.style.animationDelay = `${i * 35}ms`;
+      e.addEventListener('pointerdown', (ev) => startDrag(ev, card));
+      // Klávesnice: Enter na kartě. Myš řeší startDrag.
+      e.addEventListener('click', (ev) => { if (ev.detail === 0) useCard(card); });
+      handEls.set(card.id, e);
+    }
+    // Karta se mohla při dobrání hned vrátit, pořadí proto hlídáme u každé.
+    if (box.children[i] !== e) box.insertBefore(e, box.children[i] ?? null);
+    put(e.querySelector('.key')!, String(i + 1));
+    const no = game.whyNot(card);
+    e.classList.toggle('off', no !== null && game.phase === 'play');
+    e.classList.toggle('sel', chosen === card.id);
+    e.title = no && game.phase === 'play' ? no : '';
+  });
+}
+
+/** Zahraje kartu bez cíle, nebo ji vybere a čeká na cíl. */
+function useCard(card: Card): void {
+  picked.clear();
+  if (!live()) return paused ? toast('Hra stojí. Karty můžeš jen číst') : undefined;
+  if (chosen === card.id) {
+    chosen = null;
+    return;
+  }
+  const no = game.whyNot(card);
+  if (no) return refuse(no);
+  if (CARDS[card.key].target === 'none') {
+    chosen = null;
+    report(game.play(card.id));
+  } else chosen = card.id;
+}
+
+function playAt(target: Target): void {
+  if (chosen === null) return;
+  const no = game.play(chosen, target);
+  if (!no) chosen = null;
+  report(no);
+}
+
+function report(no: string | null): void {
+  if (no) refuse(no);
+  else audio.click();
+}
+
+function refuse(text: string): void {
+  audio.deny();
+  toast(text);
+}
+
+let toastTimer: ReturnType<typeof setTimeout> | undefined;
+function toast(text: string): void {
+  const t = $('toast');
+  t.textContent = text;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1500);
+}
+
+function banner(text: string): void {
+  const b = $('banner');
+  b.textContent = text;
+  b.classList.remove('show');
+  void b.offsetWidth; // restart animace
+  b.classList.add('show');
+}
+
+// ---------- Ovládání myší ----------
+
+let drag: { card: Card; x: number; y: number; moved: boolean } | null = null;
+
+function startDrag(ev: PointerEvent, card: Card): void {
+  if (ev.button !== 0) return;
+  drag = { card, x: ev.clientX, y: ev.clientY, moved: false };
+}
+
+const overField = (y: number) => y < innerHeight - $('bottom').offsetHeight - 4;
+
+addEventListener('pointermove', (ev) => {
+  hover = overField(ev.clientY) ? ev.clientX : null;
+  if (!drag || drag.moved || Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) < 12) return;
+  drag.moved = true;
+  if (chosen !== drag.card.id && CARDS[drag.card.key].target !== 'none') useCard(drag.card);
+});
+
+addEventListener('pointerup', (ev) => {
+  if (!drag) return;
+  const { card, moved } = drag;
+  drag = null;
+  if (!moved) return useCard(card);
+  if (!overField(ev.clientY)) {
+    chosen = null;
+    return;
+  }
+  if (CARDS[card.key].target === 'none') useCard(card);
+  else if (chosen === card.id) playAt(scene.targetAt(ev.clientX, game));
+});
+addEventListener('pointercancel', () => { drag = null; });
+
+scene.canvas.addEventListener('click', (ev) => {
+  if (!live()) return;
+  const [x, y] = [ev.clientX, ev.clientY];
+  if (chosen !== null) return playAt(scene.targetAt(x, game));
+
+  const wall = scene.arrowAt(x, y, game);
+  if (wall) {
+    picked.clear();
+    const ids = game.units.filter((u) => u.wall === wall).map((u) => u.id);
+    return report(game.moveUnits(ids, { side: (1 - wall.side) as Side }));
+  }
+  const unit = scene.unitAt(x, y, game);
+  if (unit) {
+    // Dvojklik vybere všechny stejné u téže hradby.
+    if (ev.detail > 1) picked = new Set(game.units.filter((u) => u.key === unit.key && u.wall === unit.wall).map((u) => u.id));
+    else if (ev.shiftKey) picked.add(unit.id);
+    else picked = new Set([unit.id]);
+    audio.click();
+    return;
+  }
+  if (picked.size) {
+    report(game.moveUnits([...picked], scene.targetAt(x, game)));
+    picked.clear();
+  }
+});
+scene.canvas.addEventListener('contextmenu', (ev) => {
+  ev.preventDefault();
+  cancel();
+});
+
+function cancel(): void {
+  chosen = null;
+  picked.clear();
+}
+
+// ---------- Tlačítka a klávesy ----------
+
+$('draw').onclick = () => { if (live()) report(game.redraw()); };
+$('leader').onclick = () => { if (live()) report(game.useLeader()); };
+$('call').onclick = () => { if (live()) report(game.callWave()); };
+$('pause').onclick = () => togglePause();
+$('mute').onclick = () => { audio.toggle(); };
+$('deck').onclick = () => showDeck();
+
+function togglePause(to = !paused): void {
+  if (!running || ended || game.phase !== 'play') return;
+  paused = to;
+  cancel();
+  const b = $('banner');
+  b.classList.remove('show');
+  b.classList.toggle('stay', paused);
+  if (paused) b.textContent = 'Pauza';
+}
+
+addEventListener('keydown', (ev) => {
+  if (ev.ctrlKey || ev.altKey || ev.metaKey || ev.repeat) return;
+  const digit = /^(?:Digit|Numpad)([1-9])$/.exec(ev.code);
+  const modal = $('modal');
+  if (!modal.hidden) {
+    if (digit) modal.querySelectorAll<HTMLButtonElement>('.pick')[Number(digit[1]) - 1]?.click();
+    if (ev.code === 'Escape') modal.querySelector<HTMLButtonElement>('[data-esc]')?.click();
+    return;
+  }
+  if (digit) {
+    const card = game.hand[Number(digit[1]) - 1];
+    if (card) useCard(card);
+    return;
+  }
+  switch (ev.code) {
+    case 'Space': ev.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); togglePause(); break;
+    case 'Escape': cancel(); break;
+    case 'KeyM': audio.toggle(); break;
+    case 'KeyR': $('draw').click(); break;
+    case 'KeyQ': $('leader').click(); break;
+    case 'KeyN': $('call').click(); break;
+    case 'KeyA': case 'ArrowLeft': aimKey(0); break;
+    case 'KeyD': case 'ArrowRight': aimKey(1); break;
+  }
+});
+
+function aimKey(side: Side): void {
+  if (!live()) return;
+  if (chosen !== null) playAt({ side });
+  else if (picked.size) {
+    report(game.moveUnits([...picked], { side }));
+    picked.clear();
+  }
+}
+
+document.addEventListener('visibilitychange', () => { if (document.hidden && live()) togglePause(true); });
+addEventListener('pointerdown', () => audio.unlock(), { capture: true });
+addEventListener('keydown', () => audio.unlock(), { capture: true });
+
+// ---------- Ukazatele ----------
+
+$('leader').append(portrait(MAYOR, 92, 0.94, 86), el('span', 'fill'), el('b', '', 'Výprodej'), el('small'));
+$('draw').append(el('span', 'fill'), el('span', 'big'), el('b', '', 'Nová ruka'), el('small'));
+$('leader').title = `Starostka Micka (Q): odhodí ruku, za každou kartu dá ${RULES.leaderGoldPerCard} rybky a dobere novou`;
+$('draw').title = 'Odhodí ruku a dobere novou (R). Dokud běží časovač, stojí rybku za každou zbývající sekundu';
+// Portrét nad výplní
+$('leader').append($('leader').querySelector('canvas')!);
+fish($<HTMLCanvasElement>('fish-icon').getContext('2d')!, 31, 22, 21, '#ffc94d');
+{
+  const c = $<HTMLCanvasElement>('cat-icon').getContext('2d')!;
+  c.translate(27, 91);
+  c.scale(1.02, 1.02);
+  drawCat(c, UNIT_LOOKS.drapalka, { t: 0.4 });
+}
+
+let hudKey = '';
+
+function syncHud(): void {
+  put($('gold'), String(Math.floor(game.gold)));
+  put($('tax'), `+${game.tax} za ${Math.ceil(game.taxTimer)} s`);
+  put($('people'), `${game.free} / ${game.citizens}`);
+
+  const more = game.wave < WAVES.length;
+  put($('wave-title'), `Vlna ${Math.min(game.wave + (more ? 1 : 0), WAVES.length)} z ${WAVES.length}`);
+  put($('wave-time'), more ? `za ${clock(game.waveTimer)}` : 'poslední boj');
+  const call = $('call');
+  call.hidden = !more;
+  put(call, `Zavolat hned (+${game.earlyBonus})`);
+  call.title = 'Zavolá vlnu dřív a dá rybku za každé 2 ušetřené sekundy (N)';
+
+  const draw = $('draw');
+  const cost = game.redrawCost;
+  draw.classList.toggle('ready', cost === 0);
+  draw.style.setProperty('--p', String(1 - game.drawTimer / game.drawPeriod));
+  put(draw.querySelector('.big')!, cost ? String(cost) : 'R');
+  put(draw.querySelector('small')!, cost ? `za ${cost} ${plural(cost, 'rybku', 'rybky', 'rybek')}` : 'zdarma');
+
+  const lead = $('leader');
+  const haul = game.hand.length * RULES.leaderGoldPerCard;
+  lead.classList.toggle('ready', game.leaderTimer <= 0);
+  lead.style.setProperty('--p', String(1 - game.leaderTimer / RULES.leaderPeriod));
+  put(lead.querySelector('small')!, game.leaderTimer > 0
+    ? `za ${Math.ceil(game.leaderTimer)} s`
+    : `+${haul} ${plural(haul, 'rybka', 'rybky', 'rybek')}`);
+
+  put($('deck'), `Balíček ${game.allCards().length}`);
+  put($('pause'), paused ? 'Pokračovat' : 'Pauza');
+  put($('mute'), audio.muted ? 'Zvuk vypnutý' : 'Zvuk');
+
+  for (const s of [0, 1]) $(`fore-${s}`).classList.toggle('soon', more && game.waveTimer < 12);
+  const key = `${game.wave}|${game.advisors.join()}`;
+  if (key !== hudKey) {
+    hudKey = key;
+    const next = WAVES[game.wave];
+    forecast($('fore-0'), next?.left ?? []);
+    forecast($('fore-1'), next?.right ?? []);
+    $('advisors').replaceChildren(...game.advisors.map((a) => {
+      const cv = portrait(ADVISOR_LOOKS[a], 48, 0.78, 66);
+      cv.title = `${ADVISORS[a].name}: ${ADVISORS[a].text}`;
+      return cv;
+    }));
+  }
+}
+
+function forecast(box: HTMLElement, groups: [EnemyKey, number][]): void {
+  box.replaceChildren();
+  if (!groups.length) return;
+  const list = el('div');
+  for (const [key, n] of groups) {
+    const item = el('span');
+    item.append(slimeIcon(key, key === 'kral' || key === 'velky' ? 44 : 30), `${n}×`);
+    list.append(item);
+  }
+  box.append('Další vlna', list);
+}
+
+// ---------- Okna ----------
+
+function open(...content: (Node | string)[]): HTMLElement {
+  const panel = el('div', 'panel');
+  panel.append(...content);
+  const modal = $('modal');
+  modal.replaceChildren(panel);
+  modal.hidden = false;
+  return panel;
+}
+
+function close(): void {
+  $('modal').hidden = true;
+  $('modal').replaceChildren();
+}
+
+function row(...items: Node[]): HTMLElement {
+  const r = el('div', 'row');
+  r.append(...items);
+  return r;
+}
+
+function pickable(e: HTMLButtonElement, onClick: () => void): HTMLButtonElement {
+  e.classList.add('pick');
+  e.onclick = onClick;
+  return e;
+}
+
+function esc(b: HTMLButtonElement): HTMLButtonElement {
+  b.dataset.esc = '';
+  return b;
+}
+
+function showChoice(c: Choice): void {
+  const done = (f: () => void) => () => { audio.click(); f(); };
+  if (c.kind === 'card') {
+    open(
+      el('h2', '', `Vlna ${c.wave} odražená`),
+      el('p', '', 'Vyber si kartu do balíčku. Menší balíček točí nejlepší karty častěji.'),
+      row(...c.options.map((k, i) => pickable(cardFace(k, false, String(i + 1)), done(() => game.pickCard(i))))),
+      esc(button('Nechci žádnou', 'btn', done(() => game.pickCard(null)))),
+    );
+  } else if (c.kind === 'advisor') {
+    open(
+      el('h2', '', 'Přišla ti pomoct rádkyně'),
+      el('p', '', 'Zůstane do konce hry.'),
+      row(...c.options.map((a, i) => {
+        const b = button('', 'person', () => undefined);
+        b.append(portrait(ADVISOR_LOOKS[a], 110, 1.12, 106), el('b', '', ADVISORS[a].name), el('span', '', ADVISORS[a].text));
+        return pickable(b, done(() => game.pickAdvisor(i)));
+      })),
+    );
+  } else if (c.kind === 'shop') {
+    open(
+      el('h2', '', 'Obchodnice vybalila zboží'),
+      el('p', '', `Každá karta stojí ${RULES.shopPrice} rybek. Máš jich ${Math.floor(game.gold)}.`),
+      row(...c.options.map((o, i) => {
+        const b = pickable(cardFace(o.key, false, String(i + 1)), () => {
+          report(game.buy(i));
+          showChoice(c);
+        });
+        b.disabled = o.sold || game.gold < RULES.shopPrice;
+        return b;
+      })),
+      esc(button('Jít dál', 'btn main', done(() => game.leaveShop()))),
+    );
+  } else showImprove(c.wave);
+}
+
+function showImprove(wave: number): void {
+  let sel: Card | null = null;
+  const info = el('p', '', 'Vyber kartu.');
+  const up = button('Vylepšit', 'btn main', () => { if (sel) { audio.click(); game.improve(sel.id, 'up'); } });
+  const rm = button('Odstranit', 'btn', () => { if (sel) { audio.click(); game.improve(sel.id, 'remove'); } });
+  up.disabled = rm.disabled = true;
+  const grid = cardGrid((card, e) => {
+    sel = card;
+    grid.querySelector('.sel')?.classList.remove('sel');
+    e.classList.add('sel');
+    up.disabled = card.up;
+    rm.disabled = !game.canRemove;
+    info.textContent = card.up ? 'Tahle karta už je vylepšená.' : `Po vylepšení: ${cardText(card.key, true)}`;
+  });
+  open(
+    el('h2', '', `Úprava balíčku po ${wave}. vlně`),
+    el('p', '', 'Jednu kartu můžeš vylepšit, nebo odstranit.'),
+    grid, info, up, rm,
+    esc(button('Nechat být', 'btn', () => game.improve(null))),
+  );
+}
+
+function cardGrid(onPick?: (c: Card, e: HTMLElement) => void): HTMLElement {
+  const grid = el('div', 'grid');
+  const order = Object.keys(CARDS);
+  for (const card of game.allCards().sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key))) {
+    const e = cardFace(card.key, card.up);
+    if (onPick) pickable(e, () => onPick(card, e));
+    grid.append(e);
+  }
+  return grid;
+}
+
+function showDeck(): void {
+  if (!running || game.phase !== 'play') return;
+  browsing = true;
+  cancel();
+  open(
+    el('h2', '', 'Tvůj balíček'),
+    el('p', '', `V ruce ${game.hand.length}, k dobrání ${game.deck.length}, odložené ${game.discard.length}.`),
+    cardGrid(),
+    esc(button('Zpět do hry', 'btn main', () => { browsing = false; close(); })),
+  );
+}
+
+function showStart(): void {
+  const art = document.createElement('canvas');
+  art.width = 460;
+  art.height = 540;
+  const c = art.getContext('2d')!;
+  c.translate(170, 500);
+  c.save();
+  c.scale(5, 5);
+  drawCat(c, UNIT_LOOKS.drapalka, { t: 0.4 });
+  c.restore();
+  c.translate(200, 16);
+  c.scale(3, 3);
+  drawSlime(c, 'zeleny', { t: 0.4, moving: false });
+
+  const how = el('ul', 'how');
+  for (const [b, t] of [
+    ['Hraj karty za rybky.', 'Klikni na kartu a pak na stranu, kam má jít, nebo ji tam přetáhni.'],
+    ['Nech někoho doma.', 'Volné obyvatelky platí daň, obránkyně ne.'],
+    ['Hlídej obě strany.', 'Nahoře vidíš, odkud přijde další vlna. Obránkyně můžeš kdykoli přesunout.'],
+    ['Mezerník hru zastaví,', 'když si chceš v klidu přečíst karty.'],
+  ]) {
+    const li = el('li');
+    li.append(el('b', '', b), ` ${t}`);
+    how.append(li);
+  }
+  const text = el('div');
+  text.append(
+    el('h1', '', 'Tlapkov'),
+    el('p', '', 'Slizy se valí na městečko kočko-holek. Ubraň radnici 10 vln a poraz Krále Sliza.'),
+    how,
+    button('Začít hru', 'btn main', () => { running = true; close(); audio.click(); banner('Připrav obranu'); }),
+  );
+  const box = el('div', 'start');
+  box.append(art, text);
+  open(box).querySelector('button')?.focus();
+}
+
+function showEnd(): void {
+  const won = game.phase === 'won';
+  const sums = el('div', 'sums');
+  for (const [n, label] of [
+    [String(game.cleared), plural(game.cleared, 'odražená vlna', 'odražené vlny', 'odražených vln')],
+    [String(game.stats.splats), 'rozpláclé slizy'],
+    [String(Math.floor(game.stats.earned)), 'vydělané rybky'],
+    [clock(game.time), 'délka hry'],
+  ]) {
+    const d = el('div');
+    d.append(el('b', '', n), label);
+    sums.append(d);
+  }
+  open(
+    el('h1', '', won ? 'Tlapkov je zachráněný!' : 'Radnice padla'),
+    el('p', '', won
+      ? 'Král Sliz je jen loužička na dlažbě.'
+      : `Slizy prorazily v ${game.wave}. vlně. Obyvatelky stihly utéct a město postaví znovu.`),
+    sums,
+    button('Nová hra', 'btn main', () => restart()),
+    button('Stejná hra znovu', 'btn', () => restart(game.seed)),
+  );
+}
+
+function restart(seed?: number): void {
+  game = newGame(seed);
+  handEls.forEach((e) => e.remove());
+  handEls.clear();
+  scene.reset();
+  cancel();
+  hudKey = '';
+  shownChoice = null;
+  ended = paused = browsing = false;
+  close();
+  banner('Připrav obranu');
+}
+
+// ---------- Smyčka ----------
+
+function resize(): void { scene.resize($('bottom').offsetHeight); }
+addEventListener('resize', resize);
+
+function handle(events: GameEvent[]): void {
+  scene.consume(events);
+  audio.consume(events);
+  for (const e of events) {
+    if (e.k === 'wave') banner(e.n === WAVES.length ? 'Přichází Král Sliz!' : `Vlna ${e.n}`);
+  }
+}
+
+let before = performance.now();
+let debt = 0;
+
+function frame(now: number): void {
+  const dt = Math.min(0.1, (now - before) / 1000);
+  before = now;
+
+  if (live()) {
+    debt += dt;
+    while (debt >= STEP && game.phase === 'play') {
+      game.step(STEP);
+      debt -= STEP;
+    }
+  }
+  if (game.events.length) handle(game.events.splice(0));
+  for (const id of picked) if (!game.units.some((u) => u.id === id)) picked.delete(id);
+
+  if (game.choice !== shownChoice) {
+    shownChoice = game.choice;
+    cancel();
+    if (shownChoice) showChoice(shownChoice);
+    else close();
+  }
+  if (!ended && (game.phase === 'won' || game.phase === 'lost')) {
+    ended = true;
+    showEnd();
+  }
+
+  syncHand();
+  syncHud();
+  const card = game.hand.find((c) => c.id === chosen);
+  const target = card ? CARDS[card.key].target : 'none';
+  scene.draw(game, live() ? debt / STEP : 1, paused || browsing ? 0 : dt, {
+    kind: target !== 'none' ? target : picked.size ? 'wall' : null,
+    hover,
+    selected: picked,
+    valid: (t) => (card ? game.whyNot(card, t) === null : !!game.frontWall(t.side)),
+  });
+  requestAnimationFrame(frame);
+}
+
+// Písmo musí být načtené, než se s ním začne kreslit na plátno.
+await document.fonts.load('800 20px "Baloo 2 Variable"', 'Žluťoučký').catch(() => undefined);
+resize();
+showStart();
+requestAnimationFrame(frame);
+
+if (import.meta.env.DEV) {
+  Object.assign(window, { tlapkov: { get game() { return game; } } });
+}

@@ -1,0 +1,145 @@
+// Jednoduchý automatický hráč pro ověřování obtížnosti.
+import { CARDS, RULES, WAVES, isUnit } from './data.ts';
+import type { CardKey, Side } from './data.ts';
+import type { Card, Game, Target } from './game.ts';
+
+export interface BotStyle {
+  name: string;
+  /** Sekundy mezi zahranými kartami; Infinity = nehraje. */
+  pace: number;
+  /** Bere a kupuje nové karty. */
+  rewards: boolean;
+  /** Používá i Starostku a vylepšování. */
+  full: boolean;
+}
+
+export const BOTS: BotStyle[] = [
+  { name: 'Nic nedělá', pace: Infinity, rewards: false, full: false },
+  { name: 'Jen startovní balíček', pace: 1.5, rewards: false, full: false },
+  { name: 'Bere nové karty', pace: 1.5, rewards: true, full: false },
+  { name: 'Využívá všechno', pace: 1.5, rewards: true, full: true },
+  { name: 'Využívá všechno, pomalu', pace: 4, rewards: true, full: true },
+];
+
+const TASTE: CardKey[] = [
+  'bomberka', 'lucistnice', 'rybarna', 'domek', 'stitonoska', 'vez', 'dvorek', 'trh', 'sul',
+  'lecitelka', 'drapalka', 'palisada', 'dane', 'santa', 'oprava', 'mnau', 'klubicko', 'rozkaz',
+  'slofik', 'brigada',
+];
+const taste = (k: CardKey) => TASTE.indexOf(k);
+
+export class Bot {
+  private wait = 0;
+  private game: Game;
+  private style: BotStyle;
+
+  constructor(game: Game, style: BotStyle) {
+    this.game = game;
+    this.style = style;
+  }
+
+  step(dt: number): void {
+    const g = this.game;
+    if (g.phase === 'choice') return this.choose();
+    if (g.phase !== 'play' || this.style.pace === Infinity) return;
+    this.wait -= dt;
+    if (this.wait > 0) return;
+    this.wait = this.style.pace;
+
+    let best: { card: Card; target: Target; score: number } | undefined;
+    for (const card of g.hand) {
+      const { target, score } = this.rate(card);
+      if (score > (best?.score ?? 0) && !g.whyNot(card, target)) best = { card, target, score };
+    }
+    if (best) g.play(best.card.id, best.target);
+    else if (this.style.full && g.leaderTimer <= 0 && g.hand.length >= 3) g.useLeader();
+    else if (g.drawTimer <= 0 || g.gold >= g.redrawCost + 30) g.redraw();
+  }
+
+  private threat(s: Side): number {
+    const next = WAVES[Math.min(this.game.wave, WAVES.length - 1)];
+    const soon = (s === 0 ? next.left : next.right).reduce((n, [, c]) => n + c, 0);
+    return this.game.enemies.filter((e) => e.side === s).length + soon / 2;
+  }
+
+  private weakSide(): Side {
+    const g = this.game;
+    const need = (s: Side) => {
+      const power = g.units.filter((u) => u.wall.side === s).length
+        + g.buildings.filter((b) => b.key === 'vez' && b.side === s).length;
+      return g.frontWall(s) ? (this.threat(s) + 1) / (power + 1) : -1;
+    };
+    return need(0) > need(1) ? 0 : 1;
+  }
+
+  private rate(card: Card): { target: Target; score: number } {
+    const g = this.game;
+    const weak: Target = { side: this.weakSide() };
+    const count = (s: Side) => g.enemies.filter((e) => e.side === s).length;
+    const hot: Target = { side: count(0) >= count(1) ? 0 : 1 };
+    const close = g.enemies.filter((e) => e.side === hot.side && e.d < 440).length;
+    const wall = g.frontWall(hot.side);
+    const t = (target: Target, score: number) => ({ target, score });
+
+    if (isUnit(card.key)) {
+      const allies = g.units.filter((u) => u.wall.side === weak.side).length;
+      return t(weak, card.key === 'lecitelka' && allies < 3 ? 0 : 6);
+    }
+    switch (card.key) {
+      case 'brigada': return t(weak, 10);
+      case 'trh': return t(weak, g.free >= 3 ? 9 : 0);
+      case 'dane': return t(weak, g.tax >= 4 ? 8 : 0);
+      case 'domek': return t(weak, g.free > 3 ? 0 : 7.5);
+      case 'rybarna': return t(weak, g.wave < 8 ? 7 : 0);
+      case 'dvorek':
+      case 'vez': return t(weak, 7);
+      case 'palisada': return t(weak, g.enemies.length ? 0 : 4);
+      case 'santa': return t(weak, 9.5);
+      case 'rozkaz': return t(weak, g.free >= 2 && g.gold >= 20 ? 5.5 : 0);
+      case 'oprava': return t(hot, wall && wall.hp < 50 ? 6.5 : 0);
+      case 'mnau':
+      case 'klubicko':
+      case 'sul': return t(hot, close >= 3 ? 5 : 0);
+      default: return t(weak, 0);
+    }
+  }
+
+  private choose(): void {
+    const g = this.game;
+    const c = g.choice!;
+    if (c.kind === 'card') {
+      if (!this.style.rewards) return g.pickCard(null);
+      const order = c.options.map((k, i) => ({ k, i })).sort((a, b) => taste(a.k) - taste(b.k));
+      return g.pickCard(order[0].i);
+    }
+    if (c.kind === 'shop') {
+      if (this.style.rewards) {
+        c.options.forEach((o, i) => {
+          if (CARDS[o.key].type !== 'trik' && g.gold >= RULES.shopPrice) g.buy(i);
+        });
+      }
+      return g.leaveShop();
+    }
+    if (c.kind === 'advisor') return g.pickAdvisor(0);
+    if (!this.style.full) return g.improve(null);
+    const pick = g.allCards()
+      .filter((k) => !k.up && k.key !== 'domek')
+      .sort((a, b) => taste(a.key) - taste(b.key))[0];
+    g.improve(pick?.id ?? null);
+  }
+}
+
+export const STEP = 0.05;
+
+/** Odehraje celou hru bez obrazu. */
+export function autoplay(game: Game, style: BotStyle, watch?: (g: Game) => void): Game {
+  const bot = new Bot(game, style);
+  for (let i = 0; i < 3600 / STEP; i++) {
+    if (game.phase === 'won' || game.phase === 'lost') break;
+    bot.step(STEP);
+    game.step(STEP);
+    watch?.(game);
+    game.events.length = 0;
+  }
+  return game;
+}
