@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BOTS, Bot, STEP } from '../src/sim/bot.ts';
 import { Game } from '../src/sim/game.ts';
-import { parseProgress } from '../src/sim/progress.ts';
+import { openCards, parseProgress } from '../src/sim/progress.ts';
 import { backupEntries, openBackup, packBackup } from '../src/ui/backup.ts';
 import type { Backup, Opened } from '../src/ui/backup.ts';
 import { describe, parseGames } from '../src/ui/journal.ts';
@@ -22,7 +22,7 @@ function played(wave: number): Game {
 
 const game = played(3);
 const full: Backup = {
-  progress: { stars: 42, games: 7, wins: 2, bestWave: 10, fastest: 612.5, beaten: 2, level: 3, leader: 'micka' },
+  progress: { off: [openCards(42)[0]], stars: 42, games: 7, wins: 2, bestWave: 10, fastest: 612.5, beaten: 2, level: 3, leader: 'micka' },
   history: [describe(game, ['0:58 wave 1']), describe(new Game(3), [])],
   settings: { speed: 2, volume: 0.4, muted: true, autoPause: true },
   lang: 'en',
@@ -55,7 +55,7 @@ test('zapíše se přesně to, co pak hra z prohlížeče přečte', () => {
 });
 
 test('postup projde zálohou celý, i pole, která přibudou později', () => {
-  const progress = { ...full.progress, off: ['domek'] };
+  const progress = { ...full.progress, pozdeji: ['domek'] };
   const sent = JSON.parse(packBackup({ ...full, progress })).progress;
   assert.deepEqual(sent, progress);
   // Co z postupu platí, rozhoduje jen parseProgress.
