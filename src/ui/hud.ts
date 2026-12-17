@@ -5,7 +5,7 @@ import { ADVISORS, BOSSES, ENEMIES, LEADERS, LEVELS, RULES } from '../sim/data.t
 import type { EnemyKey } from '../sim/data.ts';
 import { STAGES, WAVE_COUNT, variants } from '../sim/encounters.ts';
 import type { Group } from '../sim/encounters.ts';
-import { app } from './app.ts';
+import { app, scene } from './app.ts';
 import { ADVISOR_LOOKS, LEADER_LOOKS, UNIT_LOOKS, drawCat, fish } from './art.ts';
 import { $, clock, el, put } from './dom.ts';
 import { portrait } from './faces.ts';
@@ -24,6 +24,15 @@ export function initHud(): void {
     c.scale(1.02, 1.02);
     drawCat(c, UNIT_LOOKS.drapalka, { t: 0.4 });
   }
+  const icon = $('fish-icon');
+  scene.purse = {
+    at: () => {
+      const { left, top, width, height } = icon.getBoundingClientRect();
+      return { x: left + width / 2, y: top + height / 2 };
+    },
+    // Rybka dopadla: počítadlo poskočí.
+    land: () => { if (!icon.getAnimations().length) icon.animate([{ scale: 1 }, { scale: 1.35, rotate: '-8deg' }, { scale: 1 }], 190); },
+  };
 }
 
 export function dressLeader(): void {

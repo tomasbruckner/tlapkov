@@ -1,5 +1,6 @@
 // Jednoduchý automatický hráč pro ověřování obtížnosti.
-import { ADVISORS, CARDS, RULES, UNITS, isUnit } from './data.ts';
+import { unitStats } from './branches.ts';
+import { ADVISORS, CARDS, RULES, isUnit } from './data.ts';
 import type { CardKey, Side, StyleKey } from './data.ts';
 import { EVENTS } from './events.ts';
 import type { Card, Game, Target } from './game.ts';
@@ -16,6 +17,8 @@ export interface BotStyle {
   path: 'easy' | 'hard' | 'smart';
   /** Který styl balíčku skládá. Bez něj se drží toho, kterého už má nejvíc. */
   deck?: StyleKey;
+  /** Kterou větví vylepšuje, když má na výběr. Bez toho tou, které má u téže karty méně. */
+  branch?: 'up' | 'alt';
 }
 
 export const BOTS: BotStyle[] = [
@@ -62,7 +65,7 @@ export class Bot {
   /** Kolik rybek si nechává stranou, když z úspor něco má. */
   private get reserve(): number {
     const g = this.game;
-    const pays = g.has('bankerka') || g.buildings.some((b) => b.key === 'kasicka') || g.units.some((u) => u.key === 'zoldnerka');
+    const pays = g.has('bankerka') || g.buildings.some((b) => b.key === 'kasicka') || g.units.some((u) => u.key === 'zoldnerka' && !u.alt);
     return pays && g.units.length >= g.wave + 4 ? RULES.bankGold : 0;
   }
 
@@ -134,7 +137,8 @@ export class Bot {
 
     if (isUnit(card.key)) {
       const allies = (s: Side) => g.units.filter((u) => u.wall.side === s).length;
-      if (UNITS[card.key].pack) return t({ side: allies(0) >= allies(1) ? 0 : 1 }, 6);
+      const { pack, cheer } = unitStats(card.key, card.up, card.alt);
+      if (pack || cheer) return t({ side: allies(0) >= allies(1) ? 0 : 1 }, 6);
       if (card.key === 'ulicnice') return t(weak, 6.2);
       return t(weak, (card.key === 'lecitelka' || card.key === 'trubacka') && allies(weak.side) < 3 ? 0 : 6);
     }
@@ -192,6 +196,13 @@ export class Bot {
     }
   }
 
+  /** Kterou větví kartu vylepší. Střídá je, ať má v balíčku od každé. */
+  private fork(key: CardKey): 'up' | 'alt' {
+    if (!this.game.canBranch(key)) return 'up';
+    const same = this.game.allCards().filter((c) => c.key === key && c.up);
+    return this.style.branch ?? (same.filter((c) => c.alt).length * 2 < same.length ? 'alt' : 'up');
+  }
+
   private choose(): void {
     const g = this.game;
     const c = g.choice!;
@@ -224,7 +235,7 @@ export class Bot {
     const pick = g.allCards()
       .filter((k) => !k.up && k.key !== 'domek')
       .sort((a, b) => this.taste(a.key) - this.taste(b.key))[0];
-    g.improve(pick?.id ?? null);
+    g.improve(pick?.id ?? null, pick && this.fork(pick.key));
   }
 }
 

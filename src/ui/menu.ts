@@ -12,9 +12,10 @@ import { gameState } from './crash.ts';
 import { button, canvas, choice, el } from './dom.ts';
 import { featsBadge, featsView } from './feats.ts';
 import { glossary } from './glossary.ts';
+import { forgetGuide, guideWanted } from './guide.ts';
 import { games, wipeJournal } from './journal.ts';
 import { backButton, esc, showPanel } from './panel.ts';
-import { resume, returnGame, start } from './session.ts';
+import { resume, returnGame, start, startGuided } from './session.ts';
 import { SPEEDS, change, settings, store } from './settings.ts';
 import { showSetup } from './setup.ts';
 import { starBar } from './stars.ts';
@@ -58,7 +59,7 @@ export function showMenu(note = ''): void {
   list.append(
     // Dokud na výzvu čeká rozehraná hra, nejde začít nová, aby o ni hráč nepřišel.
     app.aside !== null ? item(tr('Zpět k odložené hře'), tr('vzdáš výzvu'), false, () => { returnGame(); showMenu(); })
-      : item(tr('Nová hra'), '', !app.started, () => (newcomer() ? showIntro(true) : showSetup(() => showMenu()))),
+      : item(tr('Nová hra'), '', !app.started, () => (!newcomer() ? showSetup(() => showMenu()) : guideWanted() ? startGuided() : start())),
     item(tr('Výzvy'), challengesBadge(), false, () => showChallenges(showMenu)),
     ...(games().length ? [item(tr('Odehrané hry'), '', false, showGames)] : []),
     item(tr('Úspěchy'), featsBadge(), false, showFeats),
@@ -139,6 +140,7 @@ function showSettings(): void {
     app.aside = null;
     dropGame();
     wipeJournal();
+    forgetGuide();
     save(NEW_PROGRESS);
     showMenu(tr('Postup je smazaný.'));
   });
@@ -165,8 +167,8 @@ function showSettings(): void {
   showPanel(el('h2', '', tr('Nastavení')), box, back());
 }
 
-/** Pravidla hry. Nový hráč z nich jde rovnou do hry, ostatní zpátky do menu. */
-function showIntro(first = false): void {
+/** Pravidla hry v kostce a hra s průvodcem, i pro toho, kdo už hrál. */
+function showIntro(): void {
   const how = el('ul', 'how');
   for (const [b, t] of [
     [tr('Hraj karty za rybky.'), tr('Klikni na kartu a pak na stranu, kam má jít, nebo ji tam přetáhni.')],
@@ -183,9 +185,13 @@ function showIntro(first = false): void {
   }
   const text = el('div');
   text.append(el('h2', '', tr('Jak se hraje')), how);
-  if (first) text.append(button(tr('Začít hru'), 'btn main', () => { audio.click(); start(); }), back('btn'));
-  else text.append(back());
+  // Stejně jako v menu: dokud na výzvu čeká rozehraná hra, nejde začít nová.
+  if (app.aside === null) {
+    if (app.started && app.game.phase !== 'won') text.append(el('p', 'news', tr('Rozehraná hra se začátkem nové zahodí.')));
+    text.append(button(tr('Hrát s průvodcem'), 'btn main', () => { audio.click(); startGuided(); }));
+  }
+  text.append(back('btn'));
   const box = el('div', 'start');
   box.append(poster(), text);
-  showPanel(box).querySelector('button')?.focus();
+  showPanel(box).querySelector<HTMLButtonElement>('.main')?.focus();
 }

@@ -1,5 +1,6 @@
 import '@fontsource-variable/baloo-2';
 import './style.css';
+import './motion.css';
 import { LANG_KEY, lang, tr } from '../i18n.ts';
 import { STEP } from '../sim/bot.ts';
 import { BOSSES, CARDS } from '../sim/data.ts';
@@ -14,6 +15,7 @@ import { $ } from './dom.ts';
 import { showEnd } from './end.ts';
 import { checkFeats } from './feats.ts';
 import { banner } from './feedback.ts';
+import { guideHolds, stepGuide, syncGuide } from './guide.ts';
 import { initHand, syncHand } from './hand.ts';
 import { dressLeader, initHud, syncHud } from './hud.ts';
 import { showMenu } from './menu.ts';
@@ -83,7 +85,7 @@ function step(now: number): void {
   before = now;
 
   if (live()) {
-    debt += dt * settings.speed;
+    if (!guideHolds()) debt += dt * settings.speed;
     while (debt >= STEP && app.game.phase === 'play') {
       app.game.step(STEP);
       debt -= STEP;
@@ -96,6 +98,7 @@ function step(now: number): void {
   }
   if (app.game.events.length) handle(app.game.events.splice(0));
   checkFeats();
+  stepGuide();
   for (const id of app.picked) if (!app.game.units.some((u) => u.id === id)) app.picked.delete(id);
 
   if (app.running && app.game.choice !== app.shownChoice) {
@@ -144,6 +147,7 @@ function draw(now: number): void {
   syncHand();
   syncHud();
   syncBuilding();
+  syncGuide();
   const card = app.game.hand.find((c) => c.id === app.chosen);
   const target = card ? CARDS[card.key].target : 'none';
   scene.draw(app.game, live() ? debt / STEP : 1, app.paused || app.browsing || (app.started && !app.running) ? 0 : dt * (app.running ? settings.speed : 1), {

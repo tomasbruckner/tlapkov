@@ -7,6 +7,7 @@ import { variants } from '../sim/encounters.ts';
 import { addChallenge } from '../sim/progress.ts';
 import { app, audio, save } from './app.ts';
 import { LEADER_LOOKS, paw } from './art.ts';
+import { celebrate } from './celebrate.ts';
 import { button, canvas, clock, el } from './dom.ts';
 import { portrait } from './faces.ts';
 import { slimeList } from './hud.ts';
@@ -101,5 +102,5 @@ export function showChallengeEnd(key: ChallengeKey, record: Played, toMenu: ToMe
     }),
     esc(button(tr('Do menu'), 'btn', () => { audio.click(); toMenu(); })),
   ];
-  showPanel(...content);
+  celebrate(showPanel(...content), won);
 }

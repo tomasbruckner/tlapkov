@@ -68,8 +68,8 @@ export function describe(game: Game, log: string[], at = new Date()): Played {
     result: game.won ? 'won' : game.phase === 'lost' ? 'lost' : 'left',
     wave: game.wave, cleared: game.cleared, time: Math.round(game.time),
     style: game.leadStyles[0] ?? null, advisors: [...game.advisors],
-    deck: game.allCards().filter((c) => c.key in CARDS).map((c) => c.key + (c.up ? '+' : '')).sort(),
     ledger: brief(game.ledger),
+    deck: game.allCards().filter((c) => c.key in CARDS).map((c) => c.key + (c.alt ? '*' : c.up ? '+' : '')).sort(),
     log,
   };
 }

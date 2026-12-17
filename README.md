@@ -15,7 +15,7 @@ npm run dev
 
 Hra pak běží na http://localhost:5273. Konkrétní hru spustíš přes `?seed=7` v adrese.
 
-V prohlížeči se ukládá postup (`tlapkov.progress`), rozehraná hra (`tlapkov.game`), nastavení (`tlapkov.settings`), jazyk (`tlapkov.lang`), odehrané hry (`tlapkov.history`), chyby (`tlapkov.errors`) a naposledy přečtené novinky (`tlapkov.seen`). Každá adresa má vlastní úložiště, postup z localhostu tedy na webu neuvidíš, dokud ho nepřeneseš zálohou.
+V prohlížeči se ukládá postup (`tlapkov.progress`), rozehraná hra (`tlapkov.game`), nastavení (`tlapkov.settings`), jazyk (`tlapkov.lang`), odehrané hry (`tlapkov.history`), chyby (`tlapkov.errors`), naposledy přečtené novinky (`tlapkov.seen`) a jestli hráč přeskočil průvodce (`tlapkov.guide`). Každá adresa má vlastní úložiště, postup z localhostu tedy na webu neuvidíš, dokud ho nepřeneseš zálohou.
 
 ## Ovládání
 
@@ -47,6 +47,7 @@ V prohlížeči se ukládá postup (`tlapkov.progress`), rozehraná hra (`tlapko
 | Kde | Co |
 |---|---|
 | `src/sim/data.ts` | Čísla: pravidla, karty, styly, rádkyně, slizy, odemykání a stupně obtížnosti |
+| `src/sim/branches.ts` | Druhá větev vylepšení obránkyň a výcviky, které ji odemykají |
 | `src/sim/encounters.ts` | Vlny, cesty na výběr a jejich odměny |
 | `src/sim/events.ts` | Události a jejich pokračování |
 | `src/sim/endless.ts` | Nekonečný režim: skládání vln po desáté a jejich síla |
@@ -58,13 +59,19 @@ V prohlížeči se ukládá postup (`tlapkov.progress`), rozehraná hra (`tlapko
 | `src/sim/bot.ts` | Automatický hráč |
 | `src/ui/art.ts` | Kresba postav, slizů, budov a karet |
 | `src/ui/event-art.ts` | Obrázky k událostem |
-| `src/ui/scene.ts` | Bojiště a efekty |
+| `src/ui/scene.ts` | Bojiště |
+| `src/ui/attacks.ts`, `src/ui/effects.ts` | Útok každé obránkyně, rozplácnutí, suť, stavba a další efekty v boji |
+| `src/ui/townsfolk.ts`, `src/ui/coins.ts` | Obyvatelky na náměstí, rybky letící k počítadlu |
+| `src/ui/card-fx.ts`, `src/ui/celebrate.ts`, `src/ui/motion.css` | Pohyb karet a oken, výhra, prohra a odemčení |
+| `src/ui/motion.ts` | Pozná omezený pohyb v systému. Třesení a velké efekty se pak vynechají |
+| `src/ui/sprites.ts` | Předkreslené obrázky, aby plné bojiště běželo plynule |
 | `src/ui/main.ts` | Spuštění a smyčka hry |
 | `src/ui/app.ts` | Stav společný pro celou obrazovku, ukládání |
 | `src/ui/session.ts` | Začátek, pauza a pokračování hry |
 | `src/ui/controls.ts`, `src/ui/hand.ts` | Myš a klávesy, karty v ruce |
 | `src/ui/hud.ts`, `src/ui/wave.ts`, `src/ui/feedback.ts` | Ukazatele kolem bojiště, číslo vlny, krátké zprávy |
 | `src/ui/windows.ts`, `src/ui/end.ts` | Okna během hry a po ní |
+| `src/ui/guide-steps.ts`, `src/ui/guide.ts` | Průvodce první hrou: kroky a texty bez stránky, bublina a zvýraznění |
 | `src/ui/summary.ts` | Souhrn hry ze záznamu v deníku, po hře i v Odehraných hrách |
 | `src/ui/menu.ts`, `src/ui/setup.ts`, `src/ui/stars.ts` | Menu, okno před novou hrou, hvězdičky |
 | `src/ui/feats.ts`, `src/ui/prizes.ts` | Úspěchy ve hře a v menu, obrázky výzdoby za ně |
