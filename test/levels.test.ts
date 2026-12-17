@@ -39,7 +39,7 @@ test('stupňů je deset, každý přidá právě jedno ztížení a nic z nižš
 });
 
 test('stupně 1 až 5 se nezměnily', () => {
-  const base = { wavePeriod: 60, slots: GEO.innerSlots, selfRepair: true, unitRegen: 1, bosses: 1 };
+  const base = { wavePeriod: 60, slots: GEO.innerSlots, selfRepair: true, unitRegen: 1, bosses: 1, hallHp: 100, wallHp: 100, startGold: 15, startCitizens: 5, taxes: true };
   const old = [[1, 1, 30], [1, 1, 45], [1.1, 1, 45], [1.1, 1.1, 45], [1.2, 1.1, 45]];
   old.forEach(([enemyHp, enemyAtk, shopPrice], i) => assert.deepEqual(modsFor(i + 1), { ...base, enemyHp, enemyAtk, shopPrice }));
 });

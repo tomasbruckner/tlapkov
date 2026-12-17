@@ -2,16 +2,20 @@
 // Další verze je pak musí umět načíst a dohrát, hlídá to test/save.test.ts.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { BOTS, Bot, STEP } from '../src/sim/bot.ts';
+import { CHALLENGES, challengeSetup } from '../src/sim/challenges.ts';
 import { UNLOCKS } from '../src/sim/data.ts';
 import type { LeaderKey } from '../src/sim/data.ts';
 import { Game } from '../src/sim/game.ts';
+import type { Setup } from '../src/sim/game.ts';
 
 const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
 const unlocked = UNLOCKS.map((u) => u.key);
 
 /** Odehraje hru a vrátí ji uloženou ve chvíli, kdy poprvé platí podmínka. */
-function snap(seed: number, leader: LeaderKey, when: (g: Game) => boolean, endless = false): Record<string, unknown> | null {
-  const g = new Game(seed, { level: 1, leader, unlocked });
+function snap(
+  seed: number, leader: LeaderKey, when: (g: Game) => boolean, endless = false, setup: Setup = { level: 1, leader, unlocked },
+): Record<string, unknown> | null {
+  const g = new Game(seed, setup);
   const bot = new Bot(g, BOTS[3]);
   while (g.phase === 'play' || g.phase === 'choice') {
     if (when(g)) return g.save();
@@ -63,6 +67,7 @@ const samples = {
   advisor: find('roza', asks('advisor')),
   nearWin: ending('won'),
   nearLoss: ending('lost'),
+  challenge: snap(CHALLENGES.sklo.seed, 'roza', (g) => fight(g) && g.wave === 3, false, challengeSetup('sklo'))!,
   endless: find('micka', (g) => fight(g) && g.wave === 13, true),
 };
 const file = `test/saves/${version}.json`;

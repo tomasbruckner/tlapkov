@@ -4,6 +4,7 @@ import { BOSSES, DECORS, LEVELS, UNLOCKS } from '../sim/data.ts';
 import { finishGame, openLevels, townAt } from '../sim/progress.ts';
 import { app, audio, dropGame, save, saveGame } from './app.ts';
 import { celebrate } from './celebrate.ts';
+import { showChallengeEnd } from './challenges.ts';
 import { button, clock, el } from './dom.ts';
 import { advisorFace, cardFace, leaderFace, trainingFace } from './faces.ts';
 import { featNews } from './feats.ts';
@@ -25,6 +26,13 @@ function onward(): HTMLElement {
 /** Vrací oslavu. Spustí se, až bude okno vidět. */
 export function showEnd(): () => void {
   const record = describe(app.game, app.log);
+  const { challenge } = app.game.setup;
+  if (challenge) {
+    app.started = false;
+    dropGame();
+    addGame(record);
+    return showChallengeEnd(challenge, record, showMenu);
+  }
   const won = app.game.phase === 'won';
   const closed = app.wonAt !== null; // výhra už se započítala, jen se znovu ukazuje, nebo se po ní hrálo dál
   if (!won || !closed) {

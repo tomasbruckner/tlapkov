@@ -122,9 +122,9 @@ function damageTable(l: Ledger): HTMLElement {
   return box;
 }
 
-function deckChips(p: Played): HTMLElement {
+export function deckChips(deck: unknown): HTMLElement {
   const box = el('div', 'chips');
-  for (const c of deckList(p.deck)) box.append(el('span', c.up ? 'up' : '', `${c.n > 1 ? `${c.n}× ` : ''}${formName(c.key, c.up, c.alt)}`));
+  for (const c of deckList(deck)) box.append(el('span', c.up ? 'up' : '', `${c.n > 1 ? `${c.n}× ` : ''}${formName(c.key, c.up, c.alt)}`));
   return box;
 }
 
@@ -143,6 +143,6 @@ export function summary(p: Played): HTMLElement {
     box.append(losses, part(tr('Kdo dal nejvíc zranění'), damageTable(p.ledger)));
   }
   const cards = deckList(p.deck).reduce((n, c) => n + c.n, 0);
-  if (cards) box.append(part(tr('Konečný balíček: {0}', `${cards} ${plural(cards, 'karta', 'karty', 'karet')}`), deckChips(p)));
+  if (cards) box.append(part(tr('Konečný balíček: {0}', `${cards} ${plural(cards, 'karta', 'karty', 'karet')}`), deckChips(p.deck)));
   return box;
 }

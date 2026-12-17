@@ -1,5 +1,7 @@
 // Obrazovky zálohy: uložení, nahrání a potvrzení. Obsah zálohy řeší backup.ts.
 import { lang, tr } from '../i18n.ts';
+import { CHALLENGES } from '../sim/challenges.ts';
+import type { Setup } from '../sim/game.ts';
 import type { Progress } from '../sim/progress.ts';
 import type { Audio } from './audio.ts';
 import { backupEntries, openBackup, packBackup } from './backup.ts';
@@ -81,7 +83,7 @@ function showBackup(now: Now): void {
   });
   now.showPanel(
     el('h2', '', tr('Záloha postupu')),
-    el('p', '', tr('Jsou v ní hvězdičky, úspěchy, rekordy, odehrané hry, nastavení i rozehraná hra. Ulož si soubor, nebo zkopíruj text. Zpátky ho nahraješ v nastavení, třeba na jiném zařízení.')),
+    el('p', '', tr('Jsou v ní hvězdičky, úspěchy, výzvy, rekordy, odehrané hry, nastavení i rozehraná hra. Ulož si soubor, nebo zkopíruj text. Zpátky ho nahraješ v nastavení, třeba na jiném zařízení.')),
     text, actions(file, copy, backToSettings(now)),
   );
 }
@@ -126,7 +128,11 @@ function showRestore(now: Now): void {
 
 /** Ukáže, o co hráč přijde a co dostane, a teprve pak zálohu zapíše. */
 function confirmRestore(now: Now, b: Opened): void {
-  const where = (game: unknown) => waveText((game as { state: { wave: number; endless?: boolean } }).state);
+  const where = (game: unknown) => {
+    const { state } = game as { state: { wave: number; endless?: boolean; route: unknown[]; setup: Setup } };
+    const text = waveText(state, state.route.length);
+    return state.setup.challenge ? `${CHALLENGES[state.setup.challenge].name}: ${text}` : text;
+  };
   const table = el('table', 'compare');
   const line = (tag: string, ...cells: (string | number)[]) => {
     const r = el('tr');
@@ -136,6 +142,7 @@ function confirmRestore(now: Now, b: Opened): void {
   line('th', '', tr('Teď ve hře'), tr('V záloze'));
   line('td', tr('Hvězdičky'), now.progress.stars, b.progress.stars);
   line('td', tr('Úspěchy'), now.progress.feats.length, b.progress.feats.length);
+  line('td', tr('Výzvy'), now.progress.challenges.length, b.progress.challenges.length);
   line('td', tr('Dohrané hry'), now.progress.games, b.progress.games);
   line('td', tr('Výhry'), now.progress.wins, b.progress.wins);
   line('td', tr('Rozehraná hra'), now.game ? where(now.game) : tr('žádná'),

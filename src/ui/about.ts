@@ -1,6 +1,7 @@
 // Okna o hře samotné: novinky, odehrané hry a hlášení chyby.
 import { CHANGELOG } from '../changelog.ts';
 import { lang, plural, tr } from '../i18n.ts';
+import { CHALLENGES } from '../sim/challenges.ts';
 import { LEADERS } from '../sim/data.ts';
 import { parseProgress } from '../sim/progress.ts';
 import { BUILD, VERSION } from '../version.ts';
@@ -39,11 +40,12 @@ function resultText(g: Played): string {
 }
 
 /** Výsledek a čas, kdy hra skončila. Nadpis souhrnu jedné hry. */
-export const gameTitle = (g: Played): string => `${resultText(g)}, ${moment(g.at)}`;
+export const gameTitle = (g: Played): string =>
+  [...(g.challenge ? [CHALLENGES[g.challenge].name] : []), resultText(g), moment(g.at)].join(', ');
 
 export function gamesTable(open: (g: Played) => void): HTMLElement {
   const all = games();
-  const done = all.filter((g) => g.result !== 'left');
+  const done = all.filter((g) => g.result !== 'left' && !g.challenge);
   const wins = done.filter((g) => g.result === 'won').length;
   const box = el('div');
   box.append(el('p', '', done.length
@@ -64,7 +66,9 @@ export function gamesTable(open: (g: Played) => void): HTMLElement {
   };
   row('th', tr('Kdy'), tr('Výsledek'), tr('Vlna'), tr('Stupeň'), tr('Vůdkyně'), tr('Styl'), tr('Délka'), '');
   for (const g of all) {
-    row('td', moment(g.at), resultText(g), String(g.wave), String(g.level), LEADERS[g.leader].name,
+    const level = el('span', '', g.challenge ? tr('výzva') : String(g.level));
+    if (g.challenge) level.title = CHALLENGES[g.challenge].name;
+    row('td', moment(g.at), resultText(g), String(g.wave), level, LEADERS[g.leader].name,
       g.style ? styleTag(g.style) : '–', clock(g.time), button(tr('Souhrn'), 'btn small', () => open(g))).className = g.result;
   }
   const scroll = el('div', 'scroll');

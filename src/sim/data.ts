@@ -653,7 +653,9 @@ export const UNLOCKS: Unlock[] = [
 ];
 
 export type StarDecorKey = 'lampiony' | 'zahony' | 'kasna' | 'socha' | 'balon';
-export type PrizeKey = 'truhliky' | 'kote' | 'skrabadlo' | 'drak' | 'duha';
+export type PrizeKey =
+  | 'truhliky' | 'kote' | 'skrabadlo' | 'drak' | 'duha'
+  | 'motyli' | 'stopy' | 'oblacek' | 'vlastovky' | 'mesicek' | 'maskot';
 export type DecorKey = StarDecorKey | PrizeKey;
 
 /** Výzdoba města za další hvězdičky. Jen pro radost, na hru nemá vliv. */
@@ -671,7 +673,7 @@ export const PAW_STARS = 50;
  * Výzdoba, která se za hvězdičky získat nedá. `for` říká, co se počítá, `need` kolik je toho potřeba.
  * Nový druh odměny stačí přidat sem a do `prizeCount` v progress.ts.
  */
-export interface Prize { key: PrizeKey; name: string; for: 'feats'; need: number }
+export interface Prize { key: PrizeKey; name: string; for: 'feats' | 'challenges'; need: number }
 
 export const PRIZES: Prize[] = [
   { key: 'truhliky', name: tr('Květiny v oknech radnice'), for: 'feats', need: 3 },
@@ -679,6 +681,13 @@ export const PRIZES: Prize[] = [
   { key: 'skrabadlo', name: tr('Velké škrabadlo'), for: 'feats', need: 11 },
   { key: 'drak', name: tr('Papírový drak'), for: 'feats', need: 15 },
   { key: 'duha', name: tr('Duha nad městem'), for: 'feats', need: 20 },
+  // Za každou splněnou výzvu jedna.
+  { key: 'motyli', name: tr('Motýli na náměstí'), for: 'challenges', need: 1 },
+  { key: 'stopy', name: tr('Cestička z tlapek'), for: 'challenges', need: 2 },
+  { key: 'oblacek', name: tr('Kočičí obláček'), for: 'challenges', need: 3 },
+  { key: 'vlastovky', name: tr('Hejno vlaštovek'), for: 'challenges', need: 4 },
+  { key: 'mesicek', name: tr('Měsíček s oušky'), for: 'challenges', need: 5 },
+  { key: 'maskot', name: tr('Ochočený sliz na střeše'), for: 'challenges', need: 6 },
 ];
 
 export interface Mods {
@@ -695,6 +704,13 @@ export interface Mods {
   unitRegen: number;
   /** Kolik různých bossů přijde v poslední vlně. */
   bosses: 1 | 2;
+  /** Životy radnice a hradeb, rybky a obyvatelky na začátku. Mění je jen výzvy. */
+  hallHp: number;
+  wallHp: number;
+  startGold: number;
+  startCitizens: number;
+  /** Chodí daně? */
+  taxes: boolean;
 }
 
 /** Stupně obtížnosti. Každý platí i se všemi ztíženími pod sebou. */
@@ -716,6 +732,7 @@ export const modsFor = (level: number): Mods => Object.assign(
   {
     enemyHp: 1, enemyAtk: 1, shopPrice: RULES.shopPrice, wavePeriod: RULES.wavePeriod, slots: GEO.innerSlots,
     selfRepair: true, unitRegen: RULES.unitRegen, bosses: 1,
+    hallHp: RULES.hallHp, wallHp: RULES.wallHp, startGold: RULES.startGold, startCitizens: RULES.startCitizens, taxes: true,
   },
   ...LEVELS.slice(0, level).map((l) => l.mods),
 );

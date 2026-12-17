@@ -424,6 +424,27 @@ Cíle, které tě přimějí hrát jinak než obvykle. Je jich 20. Odměnou je v
 
 Za úspěchy přibývá výzdoba, kterou za hvězdičky získat nejde: **květiny v oknech radnice** (3 úspěchy), **kotě na střeše** (7), **velké škrabadlo** (11), **papírový drak** (15) a **duha nad městem** (všech 20).
 
+### Výzvy
+
+Krátké hry na 3 až 5 minut s vlastními pravidly. Balíček, vůdkyně, vlny i zamíchání karet jsou pevně dané, takže je výzva pokaždé stejná a nezáleží na tom, co má hráč odemčené. Mezi vlnami se nic nevybírá: žádné karty, obchodnice, rádkyně, události ani rozcestí. Vlny a balíček hráč vidí předem.
+
+| Výzva | Vůdkyně | V čem je jiná | Vlny |
+|---|---|---|---|
+| **Jedna velká voda** | Líza | Jediná obří vlna z obou stran, na přípravu jsou 2 minuty | 1 |
+| **Samé triky** | Micka | V balíčku jsou jen triky, začíná se s 20 rybkami a 10 obyvatelkami | 5 po 45 s |
+| **Radnice ze skla** | Róza | Radnice vydrží jediný zásah, hradby mají 50 životů | 5 po 45 s |
+| **Město bez posádky** | Róza | Žádné obránkyně, bránit musí budovy. Začíná se s 30 rybkami | 5 po 45 s |
+| **Poslední úspory** | Líza | Nechodí daně a v balíčku není Brigáda. Na začátku je 150 rybek a 12 obyvatelek, další rybky jsou jen za dřív zavolanou vlnu | 5 po 60 s |
+| **Tři na jednoho** | Micka | V každé vlně jiný boss: Král Sliz, Kyselá královna, Slizí dvojčata | 3 po 50 s |
+
+- **Odměnou je jen výzdoba.** Za každou splněnou výzvu přibude jedna ozdoba, v pořadí: **motýli na náměstí**, **cestička z tlapek**, **kočičí obláček**, **hejno vlaštovek**, **měsíček s oušky** a **ochočený sliz na střeše**. Jinak je získat nejde.
+- **Výzva končí poslední vlnou.** Bránit dál v nekonečném režimu po ní nejde.
+- **Nic jiného se nepočítá.** Výzva nedává hvězdičky, nesplní úspěch, nemění rekordy ani počet her a výher a neodemkne další stupeň. V krátké hře by se to dalo snadno nasbírat. V Odehraných hrách ale je, i se souhrnem.
+- **Rozehraná hra počká.** Když hráč začne výzvu uprostřed obyčejné hry, hra se odloží a po skončení výzvy je zase v menu pod *Pokračovat*. Dřív se k ní vrátí přes *Zpět k odložené hře*, tím výzvu vzdá. Začít novou hru, i tu s průvodcem, jde až potom, aby o odloženou nepřišel.
+- Výzva se ukládá jako každá jiná hra a pokračuje i po zavření prohlížeče. Odložená hra se ukládá spolu s ní, takže je i v záloze.
+
+Že jde každá vyhrát a že ji nevyhraje ten, kdo nic nedělá, hlídá test. Při ladění je automatický hráč se stejným balíčkem, ale různě zamíchaným, vyhrával zhruba v polovině až devíti desetinách her (14 až 30 her na výzvu).
+
 ### Stupně obtížnosti
 
 Výhra na nejvyšším otevřeném stupni odemkne další. Ztížení se sčítají.
@@ -472,6 +493,7 @@ Hra rozehraná ve starší verzi počítá až od aktualizace a souhrn to napí�
 
 - **Pokračovat:** rozehraná hra se ukládá průběžně. Když zavřeš prohlížeč, příště navážeš přesně tam, kde jsi skončil, a hra na tebe počká pozastavená. Po prohře nebo začátku nové hry se uložená hra smaže. Po výhře zůstane, aby šlo bránit dál.
 - **Nová hra:** kdo ještě nehrál, jde rovnou do hry [s průvodcem](#první-hra-s-průvodcem). Ostatní uvidí hvězdičky, 6 nejbližších odměn, rekordy a volbu stupně a vůdkyně.
+- **Výzvy:** krátké hry s vlastními pravidly, u každé je vidět, jestli je splněná.
 - **Odehrané hry:** výsledek, vlna, styl a délka posledních 50 her a u každé její souhrn.
 - **Úspěchy:** které máš, které chybí a jaká výzdoba za ně je.
 - **Jak se hraje:** pravidla v sedmi větách a hra s průvodcem, i pro toho, kdo už hrál.
@@ -481,11 +503,11 @@ Hra rozehraná ve starší verzi počítá až od aktualizace a souhrn to napí�
 
 Všechno se ukládá v prohlížeči, takže je v každém prohlížeči a na každé adrese zvlášť a smazáním dat webu zmizí. Safari maže data webů, které jsi týden neotevřel. Hra proto po dohrané hře požádá prohlížeč, ať její data nechá být. Ne každý vyhoví.
 
-**Záloha postupu** je soubor nebo text ke zkopírování. Jsou v ní hvězdičky, úspěchy, rekordy, odehrané hry, nastavení, jazyk i rozehraná hra, hlášení chyb ne. Nahrává se v nastavení. Hra nejdřív zálohu celou ověří, ukáže, co je teď ve hře a co v záloze, a přepíše postup až po potvrzení. Poškozenou nebo cizí zálohu odmítne a nic nezmění. Když nejde načíst jen rozehraná hra, nahraje zbytek a řekne to.
+**Záloha postupu** je soubor nebo text ke zkopírování. Jsou v ní hvězdičky, úspěchy, výzvy, rekordy, odehrané hry, nastavení, jazyk i rozehraná hra, hlášení chyb ne. Nahrává se v nastavení. Hra nejdřív zálohu celou ověří, ukáže, co je teď ve hře a co v záloze, a přepíše postup až po potvrzení. Poškozenou nebo cizí zálohu odmítne a nic nezmění. Když nejde načíst jen rozehraná hra, nahraje zbytek a řekne to.
 
 ## 7. Rozsah prototypu
 
-**Je v něm:** jedna hra na 10 vln (zhruba 10–15 minut), 40 karet ve 4 stylech, 8 druhů slizů, 2 minibossové, 3 finální bossové, 12 rádkyň, 3 vůdkyně, volba cesty, 18 událostí a 8 pokračování, nekonečný režim po výhře, postup mezi hrami, 20 úspěchů, uložení rozehrané hry, čeština a angličtina a jednoduchá kreslená grafika z tvarů.
+**Je v něm:** jedna hra na 10 vln (zhruba 10–15 minut), 40 karet ve 4 stylech, 8 druhů slizů, 2 minibossové, 3 finální bossové, 12 rádkyň, 3 vůdkyně, volba cesty, 18 událostí a 8 pokračování, nekonečný režim po výhře, postup mezi hrami, 20 úspěchů, 6 výzev, uložení rozehrané hry, čeština a angličtina a jednoduchá kreslená grafika z tvarů.
 
 **Není v něm:** 30 vln, hudba ani finální ilustrace.
 

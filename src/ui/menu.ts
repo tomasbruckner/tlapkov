@@ -1,11 +1,13 @@
 // Hlavní menu a okna, do kterých se z něj chodí.
 import { LANGS, LANG_KEY, lang, num, tr } from '../i18n.ts';
+import { CHALLENGES } from '../sim/challenges.ts';
 import { LEADERS } from '../sim/data.ts';
 import { NEW_PROGRESS } from '../sim/progress.ts';
 import { gameTitle, gamesTable, hasNews, newsList, newsRead, reportBox, versionText } from './about.ts';
 import { app, audio, dropGame, save, saveGame, savedGame } from './app.ts';
 import { UNIT_LOOKS, drawCat, drawSlime } from './art.ts';
 import { backupButtons } from './backup-ui.ts';
+import { challengesBadge, showChallenges } from './challenges.ts';
 import { gameState } from './crash.ts';
 import { button, canvas, choice, el } from './dom.ts';
 import { featsBadge, featsView } from './feats.ts';
@@ -13,7 +15,7 @@ import { glossary } from './glossary.ts';
 import { forgetGuide, guideWanted } from './guide.ts';
 import { games, wipeJournal } from './journal.ts';
 import { backButton, esc, showPanel } from './panel.ts';
-import { resume, start, startGuided } from './session.ts';
+import { resume, returnGame, start, startGuided } from './session.ts';
 import { SPEEDS, change, settings, store } from './settings.ts';
 import { showSetup } from './setup.ts';
 import { starBar } from './stars.ts';
@@ -40,6 +42,7 @@ function poster(): HTMLCanvasElement {
 /** Hlavní menu. Otevírá se po načtení, po hře a během ní. */
 export function showMenu(note = ''): void {
   app.running = false;
+  if (!app.started && app.aside !== null) returnGame(); // výzva skončila, na řadě je zase hra, která na ni čekala
   const item = (label: string, small: string, main: boolean, onClick: () => void) => {
     const b = button('', `btn${main ? ' main' : ''}`, () => { audio.click(); onClick(); });
     b.append(el('span', '', label));
@@ -48,11 +51,16 @@ export function showMenu(note = ''): void {
   };
   const list = el('nav', 'menu');
   if (app.started) {
-    const where = [app.game.phase === 'won' ? tr('Po výhře můžeš bránit dál') : waveText(app.game), tr('stupeň {0}', app.game.setup.level), LEADERS[app.game.setup.leader].name];
+    const { phase, lastWave, setup: { challenge, level, leader } } = app.game;
+    const where = [phase === 'won' && !challenge ? tr('Po výhře můžeš bránit dál') : waveText(app.game, lastWave),
+      ...(challenge ? [CHALLENGES[challenge].name] : [tr('stupeň {0}', level), LEADERS[leader].name])];
     list.append(esc(item(tr('Pokračovat'), where.join(', '), true, resume)));
   }
   list.append(
-    item(tr('Nová hra'), '', !app.started, () => (!newcomer() ? showSetup(() => showMenu()) : guideWanted() ? startGuided() : start())),
+    // Dokud na výzvu čeká rozehraná hra, nejde začít nová, aby o ni hráč nepřišel.
+    app.aside !== null ? item(tr('Zpět k odložené hře'), tr('vzdáš výzvu'), false, () => { returnGame(); showMenu(); })
+      : item(tr('Nová hra'), '', !app.started, () => (!newcomer() ? showSetup(() => showMenu()) : guideWanted() ? startGuided() : start())),
+    item(tr('Výzvy'), challengesBadge(), false, () => showChallenges(showMenu)),
     ...(games().length ? [item(tr('Odehrané hry'), '', false, showGames)] : []),
     item(tr('Úspěchy'), featsBadge(), false, showFeats),
     item(tr('Kdo je kdo'), '', false, showGlossary),
@@ -129,6 +137,7 @@ function showSettings(): void {
       return;
     }
     app.started = false;
+    app.aside = null;
     dropGame();
     wipeJournal();
     forgetGuide();
@@ -176,8 +185,12 @@ function showIntro(): void {
   }
   const text = el('div');
   text.append(el('h2', '', tr('Jak se hraje')), how);
-  if (app.started && app.game.phase !== 'won') text.append(el('p', 'news', tr('Rozehraná hra se začátkem nové zahodí.')));
-  text.append(button(tr('Hrát s průvodcem'), 'btn main', () => { audio.click(); startGuided(); }), back('btn'));
+  // Stejně jako v menu: dokud na výzvu čeká rozehraná hra, nejde začít nová.
+  if (app.aside === null) {
+    if (app.started && app.game.phase !== 'won') text.append(el('p', 'news', tr('Rozehraná hra se začátkem nové zahodí.')));
+    text.append(button(tr('Hrát s průvodcem'), 'btn main', () => { audio.click(); startGuided(); }));
+  }
+  text.append(back('btn'));
   const box = el('div', 'start');
   box.append(poster(), text);
   showPanel(box).querySelector<HTMLButtonElement>('.main')?.focus();

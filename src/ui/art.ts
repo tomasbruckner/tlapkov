@@ -1074,7 +1074,7 @@ export function drawBuilding(c: Ctx, key: CardKey, t: number, level = 0): void {
 }
 
 /** Výzdoba, která patří před radnici a domy. Ostatní je za nimi. */
-export const FRONT_DECOR: ReadonlySet<DecorKey> = new Set(['zahony', 'truhliky', 'kote']);
+export const FRONT_DECOR: ReadonlySet<DecorKey> = new Set(['zahony', 'truhliky', 'kote', 'motyli', 'stopy', 'maskot']);
 
 /** Výzdoba vysoko nad městem. */
 export const FAR_DECOR: ReadonlySet<DecorKey> = new Set(['balon', 'drak', 'duha']);
@@ -1213,6 +1213,76 @@ export const DECOR_ART: Record<DecorKey, (c: Ctx, t: number) => void> = {
     ['#e0567a', '#f2a25c', '#ffd24d', '#7fd36b', '#6fb7e8', '#b794e8'].forEach((col, i) =>
       stroke(c, col, 10, () => c.ellipse(0, 0, 246 - i * 9.5, 288 - i * 9.5, 0, Math.PI, 0)));
     c.globalAlpha = 1;
+  },
+  motyli(c, t) {
+    (['#ffd24d', '#e0567a', '#6fb7e8', '#b794e8'] as const).forEach((col, i) => {
+      const side = i % 2 ? 1 : -1;
+      const x = side * (98 + i * 34) + Math.sin(t * 0.6 + i * 2) * 26;
+      const y = -38 - i * 9 + Math.sin(t * 1.3 + i) * 12;
+      const open = 0.35 + 0.65 * Math.abs(Math.sin(t * 7 + i));
+      for (const s of [-1, 1]) {
+        shape(c, col, ellipse(c, x + s * 5 * open, y - 3, 5.6 * open, 6), 1.7);
+        shape(c, col, ellipse(c, x + s * 4 * open, y + 4, 3.8 * open, 4), 1.5);
+      }
+      stroke(c, INK, 2.4, () => { c.moveTo(x, y - 6); c.lineTo(x, y + 6); });
+    });
+  },
+  stopy(c) {
+    shape(c, '#9c6140', () => c.roundRect(-252, 11, 504, 21, 9), 0);
+    for (let i = 0; i < 17; i++) {
+      c.save();
+      c.translate(-240 + i * 30, i % 2 ? 25 : 18);
+      c.scale(1, 0.75);
+      c.rotate(Math.PI / 2);
+      paw(c, 0, 0, 5.6, '#ffe3b5');
+      c.restore();
+    }
+  },
+  oblacek(c, t) {
+    c.translate(318 + Math.sin(t * 0.1) * 46, -268 + Math.sin(t * 0.5) * 4);
+    const puffs = [[-34, 4, 21], [34, 4, 21], [-18, -9, 25], [18, -9, 25], [0, 6, 27]] as const;
+    // Obrys a pak výplň, ať mezi chomáčky nejsou čáry.
+    for (const [fill, more] of [[INK, 2.4], ['#fff6ec', 0]] as const) {
+      for (const s of [-1, 1]) shape(c, fill, poly(c, s * (13 - more), -28, s * (37 + more), -50 - more * 2, s * (42 + more), -14), 0);
+      for (const [x, y, r] of puffs) shape(c, fill, ellipse(c, x, y, r + more, r * 0.86 + more), 0);
+    }
+    for (const s of [-1, 1]) {
+      shape(c, '#f7b7c3', ellipse(c, s * 26, 2, 5, 3.4), 0);
+      stroke(c, INK, 2.4, () => { c.moveTo(s * 15 - 5, -7); c.quadraticCurveTo(s * 15, -2, s * 15 + 5, -7); });
+      stroke(c, INK, 2, () => { c.moveTo(0, 2); c.quadraticCurveTo(s * 4, 8, s * 8, 3); });
+    }
+  },
+  vlastovky(c, t) {
+    for (let i = 0; i < 6; i++) {
+      const a = t * 0.32 + i * 0.3;
+      const x = -265 + Math.cos(a) * 88;
+      const y = -232 + Math.sin(a * 2) * 24 + (i % 3) * 13;
+      const flap = Math.sin(t * 7 + i * 1.7) * 5;
+      stroke(c, INK, 3, () => {
+        c.moveTo(x - 12, y - 5 - flap);
+        c.quadraticCurveTo(x - 5, y - 6, x, y);
+        c.quadraticCurveTo(x + 5, y - 6, x + 12, y - 5 - flap);
+      });
+    }
+  },
+  mesicek(c, t) {
+    c.translate(196, -346);
+    c.rotate(Math.sin(t * 0.4) * 0.05);
+    for (const s of [-1, 1]) shape(c, '#ffe9a0', poly(c, s * 6, -24, s * 24, -42, s * 28, -14), 2.4);
+    shape(c, '#ffe9a0', ellipse(c, 0, 0, 30), 2.6);
+    for (const [x, y, r] of [[-15, 13, 5], [12, 17, 3.6], [17, -12, 4]]) shape(c, '#f2cf74', ellipse(c, x, y, r), 0);
+    for (const s of [-1, 1]) {
+      stroke(c, INK, 2.4, () => { c.moveTo(s * 11 - 5, -3); c.quadraticCurveTo(s * 11, 2, s * 11 + 5, -3); });
+      stroke(c, INK, 2, () => { c.moveTo(0, 6); c.quadraticCurveTo(s * 4, 11, s * 8, 7); });
+    }
+  },
+  maskot(c, t) {
+    c.translate(41, -109);
+    c.scale(0.95, 0.95);
+    drawSlime(c, 'maly', { t: t * 0.6, moving: false });
+    // mašle
+    for (const s of [-1, 1]) shape(c, '#e0567a', poly(c, 0, -25, s * 12, -32, s * 12, -18), 1.8);
+    shape(c, '#e0567a', ellipse(c, 0, -25, 3.4), 1.6);
   },
 };
 

@@ -256,7 +256,7 @@ test('výzdoba za úspěchy přibývá po jedné a za hvězdičky se získat ned
     assert.ok(!townOf(almost).decors.includes(z.key));
     assert.ok(townOf({ ...NEW_PROGRESS, feats: FEAT_KEYS.slice(0, z.need) }).decors.includes(z.key));
   }
-  assert.equal(townOf({ ...rich, feats: [...FEAT_KEYS] }).decors.length, DECORS.length + PRIZES.length);
+  assert.equal(townOf({ ...rich, feats: [...FEAT_KEYS] }).decors.length, DECORS.length + PRIZES.filter((z) => z.for === 'feats').length);
 });
 
 test('podmínky bez karet vycházejí ze skutečných karet', () => {

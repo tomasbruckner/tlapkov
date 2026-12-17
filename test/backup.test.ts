@@ -22,7 +22,7 @@ function played(wave: number): Game {
 
 const game = played(3);
 const full: Backup = {
-  progress: { off: [openCards(42)[0]], feats: ['hradba', 'zasoby'], stars: 42, games: 7, wins: 2, bestWave: 10, fastest: 612.5, beaten: 2, level: 3, leader: 'micka' },
+  progress: { off: [openCards(42)[0]], feats: ['hradba', 'zasoby'], challenges: ['sklo'], stars: 42, games: 7, wins: 2, bestWave: 10, fastest: 612.5, beaten: 2, level: 3, leader: 'micka' },
   history: [describe(game, ['0:58 wave 1']), describe(new Game(3), [])],
   settings: { speed: 2, volume: 0.4, muted: true, autoPause: true },
   lang: 'en',

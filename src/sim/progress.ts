@@ -1,4 +1,6 @@
 // Postup mezi hrami. Jen čisté funkce, ukládání řeší UI.
+import { CHALLENGE_KEYS } from './challenges.ts';
+import type { ChallengeKey } from './challenges.ts';
 import { DECORS, LEADERS, LEVELS, PAW_STARS, PRIZES, RULES, UNLOCKS } from './data.ts';
 import type { CardKey, DecorKey, LeaderKey, Prize, Unlock, UnlockKey } from './data.ts';
 import { WAVE_COUNT } from './encounters.ts';
@@ -10,6 +12,8 @@ export interface Progress {
   off: CardKey[];
   /** Splněné úspěchy. */
   feats: FeatKey[];
+  /** Splněné výzvy. */
+  challenges: ChallengeKey[];
   stars: number;
   games: number;
   wins: number;
@@ -24,7 +28,7 @@ export interface Progress {
 }
 
 export const NEW_PROGRESS: Progress = {
-  off: [], feats: [], stars: 0, games: 0, wins: 0, bestWave: 0, fastest: null, beaten: 0, level: 1, leader: 'micka',
+  off: [], feats: [], challenges: [], stars: 0, games: 0, wins: 0, bestWave: 0, fastest: null, beaten: 0, level: 1, leader: 'micka',
 };
 
 /** Načte uložený postup. Poškozené nebo chybějící hodnoty nahradí výchozími. */
@@ -38,6 +42,7 @@ export function parseProgress(text: string | null): Progress {
   const p: Progress = {
     off: openCards(count(raw.stars)).filter((k) => Array.isArray(raw.off) && raw.off.includes(k)),
     feats: FEAT_KEYS.filter((k) => Array.isArray(raw.feats) && raw.feats.includes(k)),
+    challenges: CHALLENGE_KEYS.filter((k) => Array.isArray(raw.challenges) && raw.challenges.includes(k)),
     stars: count(raw.stars),
     games: count(raw.games),
     wins: count(raw.wins),
@@ -75,8 +80,15 @@ export const townAt = (stars: number): Town => ({
 export const addFeats = (p: Progress, keys: FeatKey[]): Progress =>
   ({ ...p, feats: FEAT_KEYS.filter((k) => p.feats.includes(k) || keys.includes(k)) });
 
+/**
+ * Uzavře vyhranou výzvu. Nic jiného za ni není: hvězdičky, rekordy, úspěchy ani další stupeň, jinak by se
+ * v krátké hře daly snadno nasbírat.
+ */
+export const addChallenge = (p: Progress, key: ChallengeKey): Progress =>
+  ({ ...p, challenges: CHALLENGE_KEYS.filter((k) => p.challenges.includes(k) || k === key) });
+
 /** Kolik má hráč toho, za co je výzdoba navíc. */
-const prizeCount = (p: Progress): Record<Prize['for'], number> => ({ feats: p.feats.length });
+const prizeCount = (p: Progress): Record<Prize['for'], number> => ({ feats: p.feats.length, challenges: p.challenges.length });
 
 /** Kolik ještě chybí k výzdobě, 0 = hráč ji má. */
 export const prizeLeft = (p: Progress, prize: Prize): number => Math.max(0, prize.need - prizeCount(p)[prize.for]);

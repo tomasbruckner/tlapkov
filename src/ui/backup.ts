@@ -52,7 +52,7 @@ const isList = (v: unknown) => Array.isArray(v) && v.every((x) => typeof x === '
 
 /** parseProgress nesmysly tiše nahradí nulou. Tady by tím hráč o postup přišel, proto se zálohy s nimi odmítnou. */
 const goodProgress = (p: unknown): p is Record<string, unknown> => isObject(p) && isCount(p.stars)
-  && (p.feats === undefined || isList(p.feats))
+  && [p.feats, p.challenges].every((l) => l === undefined || isList(l))
   && [p.games, p.wins, p.bestWave, p.beaten].every((n) => n === undefined || isCount(n));
 
 /** Přečte a ověří zálohu. Nic nikam nezapisuje. */

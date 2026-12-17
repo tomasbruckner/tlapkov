@@ -50,8 +50,12 @@ function handle(events: GameEvent[]): void {
   for (const e of events) {
     if (e.k === 'cleared') {
       note(`cleared ${e.n} hall ${Math.ceil(app.game.hall)} gold ${Math.floor(app.game.gold)} units ${app.game.units.length}`);
-      save(addWaves(app.progress, e.n, app.credited));
-      app.credited = e.n;
+      if (app.game.setup.challenge) {
+        if (app.game.phase === 'play') banner(tr('Vlna {0} odražená', e.n)); // okno s odměnou po ní nepřijde
+      } else {
+        save(addWaves(app.progress, e.n, app.credited));
+        app.credited = e.n;
+      }
       saveGame();
     }
     if (e.k === 'wave') {

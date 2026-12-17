@@ -445,8 +445,11 @@ export class Scene {
     }
     this.at(this.fx.sway(0), 2, 1, () => {
       shadow(c, 72);
-      this.sprites.hold(c, 'hall', `${game.hall < 67}${game.hall < 34}${this.town.paws}`, 20, HALL, (o) => drawHall(o, this.t, game.hall / 100, this.town.paws));
-      if (game.hall < 100) this.bar(c, -212, 96, game.hall / 100, '#ff9a86', `${Math.ceil(game.hall)}`);
+      const full = game.mods.hallHp;
+      const left = game.hall / full;
+      this.sprites.hold(c, 'hall', `${left < 0.67}${left < 0.34}${this.town.paws}`, 20, HALL, (o) => drawHall(o, this.t, left, this.town.paws));
+      // Radnici, která vydrží jediný zásah, je to vidět celou dobu.
+      if (left < 1 || full === 1) this.bar(c, -212, 96, left, '#ff9a86', `${Math.ceil(game.hall)}`);
     });
     decor(true);
   }
