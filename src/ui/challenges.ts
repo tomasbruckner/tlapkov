@@ -94,7 +94,7 @@ export function showChallengeEnd(key: ChallengeKey, record: Played, toMenu: ToMe
       : `${verdict(record)} ${gap(record)} ${CHALLENGES[key].text}`),
     ...(prizes.length ? [
       el('p', 'news', tr('Město má novou výzdobu: {0}', prizes.map((z) => z.name).join(', '))), prizeRow(app.progress, 'challenges'),
-    ] : won ? [el('p', '', tr('Tuhle výzvu už máš splněnou z dřívějška, výzdoba za ni ve městě je.'))] : []),
+    ] : won ? [el('p', '', tr('Tuhle výzvu už máš splněnou z dřívějška a město za ni výzdobu má.'))] : []),
     ...(won ? [others, again] : [again, others]),
     button(tr('Souhrn hry'), 'btn', () => {
       audio.click();
