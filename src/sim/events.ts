@@ -69,7 +69,7 @@ export const EVENTS: Record<EventKey, EventDef> = {
   rodina: {
     name: tr('Rodina ze sousední vsi'), text: tr('Slizy jim zaplavily domy. Hledají střechu nad hlavou.'),
     options: [
-      { label: tr('Ubytovat je'), hint: `${pay(30)} ${tr('Přibydou 2 obyvatelky.')}`, cost: 30, effects: [{ k: 'citizens', n: 2 }], after: tr('Večer už jejich koťata honila ocásky po náměstí.') },
+      { label: tr('Ubytovat je'), hint: `${pay(30)} ${tr('Přibudou 2 obyvatelky.')}`, cost: 30, effects: [{ k: 'citizens', n: 2 }], after: tr('Večer už jejich koťata honila ocásky po náměstí.') },
       { label: tr('Ukázat jim cestu dál'), hint: tr('Z vděčnosti ti dají 10 rybek.'), effects: [{ k: 'gold', n: 10 }], after: tr('Dlouho ještě mávaly z kopce.') },
     ],
   },
@@ -118,7 +118,7 @@ export const EVENTS: Record<EventKey, EventDef> = {
   slavnost: {
     name: tr('Svátek tlapek'), text: tr('Celé město chce slavit. Jen jestli je na to vhodná chvíle.'),
     options: [
-      { label: tr('Uspořádat slavnost'), hint: `${pay(15)} ${tr('Přibyde 1 obyvatelka a všechny obránkyně se vyléčí.')}`, cost: 15, effects: [{ k: 'citizens', n: 1 }, { k: 'heal' }], after: tr('Tančilo se celou noc a jedna návštěvnice už zůstala.') },
+      { label: tr('Uspořádat slavnost'), hint: `${pay(15)} ${tr('Přibude 1 obyvatelka a všechny obránkyně se vyléčí.')}`, cost: 15, effects: [{ k: 'citizens', n: 1 }, { k: 'heal' }], after: tr('Tančilo se celou noc a jedna návštěvnice už zůstala.') },
       { label: tr('Slavit doma'), hint: tr('Dostaneš 10 rybek.'), effects: [{ k: 'gold', n: 10 }], after: tr('Klidný večer u krbu neuškodil.') },
     ],
   },
@@ -187,7 +187,7 @@ export const EVENTS: Record<EventKey, EventDef> = {
     name: tr('Kotě z vejce'), text: tr('Vejce puklo a vylezlo z něj kotě, které trochu svítí.'),
     options: [
       { label: tr('Dát ho do učení'), hint: `${pay(10)} ${tr('Přidá se jako Čarodějka.')}`, cost: 10, effects: [{ k: 'unit', key: 'carodejka' }], after: tr('Vyrostlo přes noc a hůlku drží za správný konec.') },
-      { label: tr('Nechat ho ve městě'), hint: tr('Přibyde 1 obyvatelka.'), effects: [{ k: 'citizens', n: 1 }], after: tr('Ještě týden po něm zůstávaly svítící tlapky.') },
+      { label: tr('Nechat ho ve městě'), hint: tr('Přibude 1 obyvatelka.'), effects: [{ k: 'citizens', n: 1 }], after: tr('Ještě týden po něm zůstávaly svítící tlapky.') },
     ],
   },
   vejceSliz: {
@@ -221,7 +221,7 @@ export const EVENTS: Record<EventKey, EventDef> = {
   uroda: {
     name: tr('Šanta kvete'), text: tr('Záhon je plný a voní daleko za hradby.'),
     options: [
-      { label: tr('Pozvat celý kraj'), hint: tr('Přibydou 2 obyvatelky.'), effects: [{ k: 'citizens', n: 2 }], after: tr('Dvě návštěvnice usnuly v záhonu a už neodešly.') },
+      { label: tr('Pozvat celý kraj'), hint: tr('Přibudou 2 obyvatelky.'), effects: [{ k: 'citizens', n: 2 }], after: tr('Dvě návštěvnice usnuly v záhonu a už neodešly.') },
       { label: tr('Prodat úrodu'), hint: tr('Dostaneš 35 rybek.'), effects: [{ k: 'gold', n: 35 }], after: tr('Kupkyně lituje, že ti ten truhlík nechala.') },
     ],
   },
@@ -251,7 +251,7 @@ export const EVENTS: Record<EventKey, EventDef> = {
     ],
   },
   toulavaPomoc: {
-    name: tr('Cizinka se vrátila'), text: tr('Toulavá kočka, kterou jste poslali dál, stojí zase u brány. Tentokrát s celou smečkou.'),
+    name: tr('Cizinka se vrátila'), text: tr('Toulavá kočka, kterou jste poslaly dál, stojí zase u brány. Tentokrát s celou smečkou.'),
     options: [
       { label: tr('Pozvat ji na hradby'), hint: tr('Přidá se jako Drápalka.'), effects: [{ k: 'unit', key: 'drapalka' }], after: tr('Slizy prý zná lépe než kdokoli ve městě.') },
       { label: tr('Poslat smečku na lov'), hint: tr('Dostaneš 20 rybek.'), effects: [{ k: 'gold', n: 20 }], after: tr('Do rána nalovily plný koš a zase zmizely.') },

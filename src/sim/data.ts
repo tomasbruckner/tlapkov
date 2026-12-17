@@ -376,11 +376,11 @@ export const CARDS: Record<CardKey, CardDef> = {
   },
   vez: {
     name: tr('Strážní věž'), type: 'stavba', cost: 20, target: 'slot', value: [4, 6], weight: 1, style: 'pevnost',
-    text: (v) => tr('Střílí za {0} každou sekundu. Čím blíž hradbě stojí, tím dál dostřelí', v),
+    text: (v) => tr('Každou sekundu zraní sliz o {0}. Blíž hradbě dostřelí dál', v),
   },
   palisada: {
     name: tr('Palisáda'), type: 'stavba', cost: 25, target: 'side', value: [100, 150], weight: 1, style: 'pevnost',
-    text: (v) => tr('Předsunutá hradba (♥ {0}) a 2 místa pro budovy. Na každé straně až 2, každá další je o {1} rybek dražší', v, RULES.palisadeStep),
+    text: (v) => tr('Předsunutá hradba (♥ {0}) a 2 místa pro budovy', v),
   },
   drapalka: {
     name: tr('Drápalka'), type: 'obrana', cost: 11, target: 'wall', value: [1, 1.5], weight: 1,
@@ -412,7 +412,7 @@ export const CARDS: Record<CardKey, CardDef> = {
   },
   mnau: {
     name: tr('Bojové zamňoukání'), type: 'trik', cost: 4, target: 'wall', value: [8, 12], weight: 1,
-    text: (v) => tr('Útok u hradby 2× rychlejší na {0} s', v),
+    text: (v) => tr('Na {0} s útočí všechny u hradby 2× rychleji', v),
   },
   oprava: {
     name: tr('Oprava hradby'), type: 'trik', cost: 5, target: 'wall', value: [50, 75], weight: 1,
@@ -465,7 +465,7 @@ export const CARDS: Record<CardKey, CardDef> = {
   },
   mesec: {
     name: tr('Rána měšcem'), type: 'trik', cost: 3, target: 'side', value: [40, 60], weight: 1, style: 'poklad',
-    text: (v) => tr('Zraní největší sliz o tolik, kolik máš rybek, nejvýš o {0}', v),
+    text: (v) => tr('Zraní největší sliz o počet rybek, nejvýš o {0}', v),
   },
   kasicka: {
     name: tr('Kasička'), type: 'stavba', cost: 10, target: 'slot', value: [5, 8], weight: 1, style: 'poklad',
@@ -491,7 +491,7 @@ export const CARDS: Record<CardKey, CardDef> = {
   },
   smetana: {
     name: tr('Smetana'), type: 'trik', cost: 5, target: 'side', value: [8, 12], weight: 1, style: 'kouzla',
-    text: (v) => tr('Slizy na straně jsou {0} s dvakrát pomalejší', v),
+    text: (v) => tr('Na {0} s zpomalí slizy na straně na polovinu', v),
   },
   kopinice: {
     name: tr('Kopinice'), type: 'obrana', cost: 18, target: 'wall', value: [1, 1.5], weight: 1,
@@ -503,7 +503,7 @@ export const CARDS: Record<CardKey, CardDef> = {
   },
   katapult: {
     name: tr('Katapult'), type: 'stavba', cost: 23, target: 'slot', value: [5, 8], weight: 1, style: 'pevnost',
-    text: (v) => tr('Každé {0} s zraní až {1} slizy za {2} na své straně', RULES.katapultPeriod, RULES.katapultTargets, v),
+    text: (v) => tr('Každé {0} s zraní až {1} slizy naráz o {2}', RULES.katapultPeriod, RULES.katapultTargets, v),
   },
   ozvena: {
     name: tr('Ozvěna'), type: 'trik', cost: 2, target: 'none', value: [1, 2], weight: 1, style: 'kouzla',
@@ -528,7 +528,7 @@ export const CARDS: Record<CardKey, CardDef> = {
   },
   balista: {
     name: tr('Balista'), type: 'stavba', cost: 22, target: 'slot', value: [12, 18], weight: 1, style: 'pevnost',
-    text: (v) => tr('Každé {0} s zraní největší sliz na své straně za {1}. Dostřelí dál než věž', RULES.balistaPeriod, v),
+    text: (v) => tr('Každé {0} s zraní největší sliz o {1}. Dostřelí daleko', RULES.balistaPeriod, v),
   },
   trziste: {
     name: tr('Tržiště'), type: 'stavba', cost: 14, target: 'slot', value: [1, 2], weight: 1, style: 'pevnost',
@@ -540,7 +540,7 @@ export const CARDS: Record<CardKey, CardDef> = {
   },
   kapitanka: {
     name: tr('Kapitánka'), type: 'obrana', cost: 20, target: 'wall', value: [1, 1.5], weight: 1, style: 'smecka',
-    text: (mul) => unitText('kapitanka', tr('Všechny u hradby ztrácejí o {0} % méně životů', Math.round(UNITS.kapitanka.guard! * 100)))(mul),
+    text: (mul) => unitText('kapitanka', tr('Všechny u hradby utrží o {0} % menší zranění', Math.round(UNITS.kapitanka.guard! * 100)))(mul),
   },
 };
 
@@ -569,12 +569,12 @@ export const ADVISORS: Record<AdvisorKey, { name: string; text: string; value: n
   hledacka: { name: tr('Hledačka'), text: tr('Po každé vlně vybíráš ze 4 karet'), value: 1 },
   // Mění pravidla, každá podporuje jeden styl.
   delostrelkyne: {
-    name: tr('Dělostřelkyně'), text: tr('I ostatní budovy střílí jako věž, za 2 každou sekundu'), value: 2, style: 'pevnost',
+    name: tr('Dělostřelkyně'), text: tr('I ostatní budovy střílí jako věž: každou sekundu zraní sliz o 2'), value: 2, style: 'pevnost',
   },
   naborarka: { name: tr('Náborářka'), text: tr('Když obránkyně uteče, přiběhne za ni Uličnice'), value: 1, style: 'smecka' },
   knihovnice: { name: tr('Knihovnice'), text: tr('Do každé nové ruky přidá 1 trik zdarma. Po zahrání nebo odložení zmizí'), value: 1, style: 'kouzla' },
   bankerka: {
-    name: tr('Bankéřka'), text: tr('Dokud máš aspoň {0} rybek, stojí karty o 4 méně', RULES.bankGold), value: 4, style: 'poklad',
+    name: tr('Bankéřka'), text: tr('Dokud máš aspoň {0} rybek, stojí karty o 4 rybky méně', RULES.bankGold), value: 4, style: 'poklad',
   },
 };
 
@@ -603,7 +603,7 @@ export const LEADERS: Record<LeaderKey, LeaderDef> = {
   },
   liza: {
     name: tr('Generálka Líza'), skill: tr('Poplach'),
-    text: tr('Všechny obránkyně útočí {0} s dvakrát rychleji a vyléčí se o {1} životů', RULES.alarmSeconds, RULES.alarmHeal),
+    text: tr('Všechny obránkyně se vyléčí o {1} životů a na {0} s útočí dvakrát rychleji', RULES.alarmSeconds, RULES.alarmHeal),
     deck: ['brigada', 'brigada', 'brigada', 'drapalka', 'drapalka', 'stitonoska', 'rozkaz', 'domek'],
   },
   roza: {

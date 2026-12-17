@@ -67,7 +67,7 @@ export const FEATS: Record<FeatKey, FeatDef> = {
   },
   bezbudov: {
     name: tr('Pod širým nebem'), met: never((k) => CARDS[k].type === 'stavba'),
-    text: tr('Vyhraj bez jediné budovy a palisády.'),
+    text: tr('Vyhraj bez jediné budovy i palisády.'),
   },
   beztriku: {
     name: tr('Bez triků'), met: win((g) => g.tricks === 0),
@@ -92,7 +92,7 @@ export const FEATS: Record<FeatKey, FeatDef> = {
   },
   rychle: {
     name: tr('Než vystydne oběd'), met: win((g) => g.time <= FAST_MINUTES * 60),
-    text: tr('Vyhraj do {0} minut hry. Vlny jde volat dřív.', FAST_MINUTES),
+    text: tr('Vyhraj do {0} minut hry. Vlny můžeš volat dřív.', FAST_MINUTES),
   },
   tezsi: {
     name: tr('Vždycky tou těžší'), met: win((g) => g.tookHardPaths),

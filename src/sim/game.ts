@@ -949,7 +949,7 @@ export class Game {
         const cards = this.allCards().filter((c) => !c.up);
         const units = cards.filter((c) => isUnit(c.key));
         const pool = e.units && units.length ? units : cards;
-        if (!pool.length) return tr('Všechny karty už ale vylepšené jsou.');
+        if (!pool.length) return tr('Všechny karty už ale jsou vylepšené.');
         const card = pool[this.fate.int(pool.length)];
         card.up = true;
         return tr('Vylepšená karta: {0}.', CARDS[card.key].name);

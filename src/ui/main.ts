@@ -18,6 +18,7 @@ import { initExplain } from './explain.ts';
 import { checkFeats } from './feats.ts';
 import { banner } from './feedback.ts';
 import { guideHolds, stepGuide, syncGuide } from './guide.ts';
+import { initCardFit } from './card-fit.ts';
 import { initHand, syncHand } from './hand.ts';
 import { dressLeader, initHud, syncHud } from './hud.ts';
 import { showMenu } from './menu.ts';
@@ -43,6 +44,7 @@ for (const e of document.body.querySelectorAll('*')) {
 
 initHud();
 initHand();
+initCardFit();
 initControls();
 initExplain();
 initTurn(() => { if (live()) togglePause(true); });

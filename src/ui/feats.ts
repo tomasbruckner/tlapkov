@@ -95,7 +95,7 @@ export function featsView(): HTMLElement[] {
   const left = goal ? prizeLeft(app.progress, goal) : 0;
   const intro = goal
     ? tr('Splněno {0}. Ještě {1} a město ozdobí: {2}', countText(), `${left} ${plural(left, 'úspěch', 'úspěchy', 'úspěchů')}`, goal.name)
-    : tr('Splněno {0}. Město má všechnu výzdobu, která za ně je.', countText());
+    : tr('Splněno {0}. Město už má všechnu výzdobu, kterou za ně může dostat.', countText());
   const list = el('div', 'feats');
   for (const [title, keys] of [
     [tr('Chybí'), FEAT_KEYS.filter((k) => !feats.includes(k))], [tr('Splněné'), feats],
