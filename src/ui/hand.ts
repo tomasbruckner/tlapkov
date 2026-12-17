@@ -127,7 +127,7 @@ const overField = (y: number) => y < innerHeight - $('bottom').offsetHeight - 4;
 
 export function initHand(): void {
   addEventListener('pointermove', (ev) => {
-    app.hover = overField(ev.clientY) ? ev.clientX : null;
+    app.hover = overField(ev.clientY) ? { x: ev.clientX, y: ev.clientY } : null;
     if (!drag || ev.pointerId !== drag.id) return;
     if (drag.moved) return carry(ev);
     if (Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) < 12) return;

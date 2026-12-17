@@ -40,7 +40,7 @@ Pořád řešíš tři otázky: **vydělávat, nebo se bránit? Vlevo, nebo vpra
 ### Hradby a boj
 
 - Hradba má 100 životů, radnice také 100.
-- Obránkyně bojují jen u hradby, ke které je pošleš. Mezi hradbami je můžeš přesouvat, i všechny jednoho druhu najednou.
+- Obránkyně bojují jen u hradby, ke které je pošleš. Mezi hradbami je můžeš přesouvat, i všechny jednoho druhu nebo jen vybranou část najednou.
 - Slizy útočí nejdřív na přední řadu, a když v ní nikdo není, na hradbu.
 - Po pádu hradby obránkyně utečou k druhé straně a slizy jdou na radnici.
 - Budovy za padlou hradbou jsou zavřené a nic nedělají, dokud se hradba po vlně znovu nepostaví. Obyvatelky z Domku zůstávají.

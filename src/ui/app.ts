@@ -10,6 +10,7 @@ import { $ } from './dom.ts';
 import { parseGuide } from './guide-steps.ts';
 import type { Guide } from './guide-steps.ts';
 import { entry } from './journal.ts';
+import type { Frame } from './pick.ts';
 import { Scene } from './scene.ts';
 import { read, store } from './settings.ts';
 
@@ -65,7 +66,9 @@ export const app = {
   /** Místo budovy, jejíž okénko je otevřené, nebo null. */
   building: null as number | null,
   /** Kde je myš nad bojištěm. */
-  hover: null as number | null,
+  hover: null as { x: number; y: number } | null,
+  /** Rámeček, kterým hráč zrovna vybírá obránkyně. */
+  frame: null as Frame | null,
 };
 
 export function newGame(p: Progress, seed = Math.floor(Math.random() * 1e6) + 1, setup?: Setup): Game {
@@ -135,5 +138,6 @@ export const live = () => app.running && !app.paused && !app.browsing && app.gam
 export function cancel(): void {
   app.chosen = null;
   app.picked.clear();
+  app.frame = null;
   app.building = null;
 }

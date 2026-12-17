@@ -29,7 +29,9 @@ V prohlížeči se ukládá postup (`tlapkov.progress`), rozehraná hra (`tlapko
 | Nová ruka | tlačítko vpravo dole | tlačítko vpravo dole | R |
 | Výprodej Starostky | tlačítko vlevo dole | tlačítko vlevo dole | Q |
 | Zavolat vlnu dřív | tlačítko nahoře | tlačítko nahoře | N |
-| Přesunout obránkyni | klik na ni, pak na cíl | klepnutí na ni, pak na cíl | A / D |
+| Přesunout obránkyni | klik na ni, pak na cílovou hradbu, i když u ní někdo stojí | klepnutí na ni, pak na cílovou hradbu | A / D |
+| Vybrat víc obránkyň | tažením rámeček přes ně | tažením rámeček přes ně | |
+| Přidat k výběru nebo odebrat | Shift a klik, Shift a rámeček jen přidává | | |
 | Vybrat všechny stejné u hradby | dvojklik | dvojité klepnutí | |
 | Přesunout celou hradbu | šipka nad hradbou | šipka nad hradbou | |
 | Co která věc znamená | najet myší | podržet, u ukazatelů stačí klepnout | |
@@ -76,6 +78,7 @@ Telefon se drží na šířku, tablet jde i na výšku.
 | `src/ui/app.ts` | Stav společný pro celou obrazovku, ukládání |
 | `src/ui/session.ts` | Začátek, pauza a pokračování hry |
 | `src/ui/controls.ts`, `src/ui/hand.ts` | Myš a klávesy, karty v ruce |
+| `src/ui/pick.ts` | Výběr obránkyň: kdo je v rámečku a kam klik vybrané pošle |
 | `src/ui/touch.css`, `src/ui/touch.ts`, `src/ui/device.ts` | Vzhled pro telefon a tablet, výzva k otočení, celá obrazovka |
 | `src/ui/explain.ts` | Vysvětlivky po podržení prstu. Berou text z `title`, u skupin z `data-tip` |
 | `src/ui/hud.ts`, `src/ui/wave.ts`, `src/ui/feedback.ts` | Ukazatele kolem bojiště, číslo vlny, krátké zprávy |

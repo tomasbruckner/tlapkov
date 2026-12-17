@@ -179,7 +179,7 @@ function showIntro(): void {
     [tr('Hraj karty za rybky.'), touch ? tr('Klepni na kartu a pak na stranu, kam má jít, nebo ji tam přetáhni.') : tr('Klikni na kartu a pak na stranu, kam má jít, nebo ji tam přetáhni.')],
     ...(touch ? [[tr('Podrž prst.'), tr('Karta se zvětší a tlačítko nebo ukazatel řekne, co dělá.')]] : []),
     [tr('Nech někoho doma.'), tr('Volné obyvatelky platí daň, obránkyně ne.')],
-    [tr('Hlídej obě strany.'), tr('Nahoře vidíš, odkud přijde další vlna. Obránkyně můžeš kdykoli přesunout.')],
+    [tr('Hlídej obě strany.'), tr('Nahoře vidíš, odkud přijde další vlna. Obránkyně můžeš kdykoli přesunout. Tažením přes ně jich vybereš víc naráz.')],
     [tr('Vybírej cestu.'), tr('Po vlně často rozhodneš, která přijde příště. Těžší cesta má odměnu navíc.')],
     [tr('Drž se stylu.'), tr('Karty se stejným štítkem se navzájem posilují. Nabídka ti vždy jednu takovou přidá.')],
     [tr('Řiď si čas.'), touch ? tr('Tlačítkem nahoře hru zastavíš, když si chceš přečíst karty. Vedle něj je rychlost.') : tr('Mezerník hru zastaví, když si chceš přečíst karty. Klávesa F ji zrychlí nebo zpomalí.')],

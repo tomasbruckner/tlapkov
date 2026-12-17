@@ -875,7 +875,7 @@ export const EN: Dict = {
     'Nech někoho doma.': 'Leave someone at home.',
     'Volné obyvatelky platí daň, obránkyně ne.': 'Free residents pay tax, defenders don’t.',
     'Hlídej obě strany.': 'Watch both sides.',
-    'Nahoře vidíš, odkud přijde další vlna. Obránkyně můžeš kdykoli přesunout.': 'At the top you can see where the next wave comes from. You can move defenders at any time.',
+    'Nahoře vidíš, odkud přijde další vlna. Obránkyně můžeš kdykoli přesunout. Tažením přes ně jich vybereš víc naráz.': 'At the top you can see where the next wave comes from. You can move defenders at any time. Drag across them to select several at once.',
     'Vybírej cestu.': 'Choose the path.',
     'Po vlně často rozhodneš, která přijde příště. Těžší cesta má odměnu navíc.': 'After a wave you often decide what comes next. The harder path has an extra reward.',
     'Drž se stylu.': 'Stick to a style.',

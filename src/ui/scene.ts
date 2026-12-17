@@ -14,6 +14,8 @@ import { Coins } from './coins.ts';
 import { Effects, shotTail } from './effects.ts';
 import { CLOUDS, JOKES, Jokes, cloud, jokeAt } from './jokes.ts';
 import { calm } from './motion.ts';
+import { framed, goal } from './pick.ts';
+import type { Frame } from './pick.ts';
 import { CAT, HALL, HOUSE, SQUARE, Sprites } from './sprites.ts';
 import { Talk } from './talk.ts';
 import { Townsfolk } from './townsfolk.ts';
@@ -45,6 +47,10 @@ export interface Aim {
   /** Místo vybrané budovy, nebo null. */
   building: number | null;
   hover: number | null;
+  /** Hradba, ke které by klik poslal vybrané obránkyně. */
+  goal: Wall | null;
+  /** Rámeček, kterým hráč vybírá obránkyně. */
+  frame: Frame | null;
   selected: Set<number>;
   valid: (t: Target) => boolean;
 }
@@ -178,6 +184,20 @@ export class Scene {
       if (d < dist) { dist = d; best = u; }
     }
     return best;
+  }
+
+  /** Obránkyně v taženém rámečku. */
+  unitsIn(f: Frame, game: Game): number[] {
+    return framed(game.units.filter((u) => !u.inside).map((u) => {
+      const bottom = this.ground + this.depth(u) * this.S;
+      return { id: u.id, x: this.screenX(u.x), top: bottom - 80 * this.S, bottom };
+    }), f);
+  }
+
+  /** Hradba, ke které klik sem pošle vybrané obránkyně, nebo null, když se jím jen vybírá. */
+  goalAt(px: number, py: number, game: Game, picked: Set<number>): Wall | null {
+    const { side, ring } = this.targetAt(px, game);
+    return goal(game.units, picked, this.unitAt(px, py, game), ring === undefined ? game.frontWall(side) : game.walls[side][ring]);
   }
 
   /** Šipka nad hradbou přesune všechny obránkyně na druhou stranu. */
@@ -381,6 +401,7 @@ export class Scene {
 
     this.talk.draw(c, { W: this.W, S: this.S, ground: this.ground });
     this.drawArrows(c, game);
+    if (aim.frame) this.drawFrame(c, aim.frame, aim.selected.size);
     if (this.flash > 0) {
       c.fillStyle = `rgba(214,52,52,${this.flash * 0.6})`;
       c.fillRect(0, 0, this.W, this.H);
@@ -573,6 +594,27 @@ export class Scene {
     }
   }
 
+  /** Rámeček výběru a kolik obránkyň je vybraných. */
+  private drawFrame(c: CanvasRenderingContext2D, f: Frame, n: number): void {
+    const [x, y] = [Math.min(f.x0, f.x1), Math.min(f.y0, f.y1)];
+    const [w, h] = [Math.abs(f.x1 - f.x0), Math.abs(f.y1 - f.y0)];
+    c.fillStyle = 'rgba(255,210,77,.18)';
+    c.fillRect(x, y, w, h);
+    c.lineWidth = 2;
+    c.strokeStyle = '#fff6e0';
+    c.strokeRect(x, y, w, h);
+    if (!n) return;
+    c.font = `800 22px ${FONT}`;
+    c.textAlign = 'center';
+    c.textBaseline = 'alphabetic';
+    c.lineWidth = 5;
+    c.lineJoin = 'round';
+    c.strokeStyle = INK;
+    c.strokeText(`${n}`, x + w / 2, y - 8);
+    c.fillStyle = '#fff6e0';
+    c.fillText(`${n}`, x + w / 2, y - 8);
+  }
+
   private drawAim(c: CanvasRenderingContext2D, game: Game, aim: Aim): void {
     if (!aim.kind) return;
     if (aim.kind === 'slot') return this.drawSlotAim(c, game, aim);
@@ -584,7 +626,7 @@ export class Scene {
         const ring = w ? game.walls[side].indexOf(w) : -1;
         const target: Target = w && walls.length > 1 ? { side, ring } : { side };
         const ok = aim.valid(target);
-        const hot = hover?.side === side && (hover.ring === undefined || !w || hover.ring === ring);
+        const hot = aim.selected.size ? !!w && aim.goal === w : hover?.side === side && (hover.ring === undefined || !w || hover.ring === ring);
         const color = ok ? '255,226,130' : '214,90,80';
         const x = w ? s * w.d : s * 480;
         const half = w ? 78 : 380;

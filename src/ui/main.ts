@@ -170,10 +170,12 @@ function draw(now: number): void {
   const card = app.game.hand.find((c) => c.id === app.chosen);
   const target = card ? CARDS[card.key].target : 'none';
   scene.draw(app.game, live() ? debt / STEP : 1, app.paused || app.browsing || (app.started && !app.running) ? 0 : dt * (app.running ? settings.speed : 1), {
-    kind: target !== 'none' ? target : app.picked.size ? 'wall' : null,
+    kind: target !== 'none' ? target : app.picked.size && !app.frame ? 'wall' : null,
     card: card?.key,
     building: app.building,
-    hover: app.hover,
+    hover: app.hover?.x ?? null,
+    goal: !card && app.hover ? scene.goalAt(app.hover.x, app.hover.y, app.game, app.picked) : null,
+    frame: app.frame,
     selected: app.picked,
     valid: (t) => (card ? app.game.whyNot(card, t) === null : !!app.game.frontWall(t.side)),
   });
