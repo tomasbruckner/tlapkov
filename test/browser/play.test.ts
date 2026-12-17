@@ -210,7 +210,7 @@ test('průvodce dovede nového hráče až k odměně, i po zavření stránky, 
     await page.waitForTimeout(500);
     await page.keyboard.press('Escape');
     await page.locator('.menu').waitFor();
-    assert.equal(await page.locator('#guide').count(), 0, 'v menu průvodce není');
+    await page.locator('#guide').waitFor({ state: 'detached' }); // v menu průvodce není
     assert.equal((await stored(page, 'game')).state.time, 0, 'čas stojí');
     await menu(page, 'Pokračovat');
 
