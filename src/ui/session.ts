@@ -31,9 +31,9 @@ export function returnGame(): void {
   saveGame();
 }
 
-/** Zapíše nedohranou hru do deníku. */
+/** Zapíše nedohranou hru do deníku. Výhra už v něm je. */
 function leave(): void {
-  if (app.game.wave) addGame(describe(app.game, app.log));
+  if (app.game.wave && app.game.phase !== 'won') addGame(describe(app.game, app.log), app.wonAt);
 }
 
 export function restart(seed?: number, setup?: Setup): void {
@@ -50,6 +50,7 @@ export function restart(seed?: number, setup?: Setup): void {
   app.starsBefore = app.progress.stars;
   app.credited = 0;
   app.gained = [];
+  app.wonAt = null;
   clearView();
   close();
   banner(challenge ? CHALLENGES[challenge].name : app.game.setup.level > 1 ? tr('Stupeň {0}', app.game.setup.level) : tr('Připrav obranu'));
@@ -79,10 +80,19 @@ export function togglePause(to = !app.paused): void {
   saveGame();
 }
 
+/** Po výhře brání město dál. */
+export function goOn(): void {
+  app.ended = false;
+  app.game.goOn();
+  note('endless');
+  saveGame();
+}
+
 /** Z menu zpátky do rozehrané hry. Hra z minula začne pauzou. */
 export function resume(): void {
   close();
   app.running = true;
+  app.ended = false; // po výhře se znovu ukáže okno s volbou, jestli hrát dál
   app.shownChoice = null;
   togglePause(app.restored);
   if (app.restored && app.paused) toast(tr('Až se rozkoukáš, pokračuj mezerníkem'));

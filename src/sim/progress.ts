@@ -3,6 +3,7 @@ import { CHALLENGE_KEYS } from './challenges.ts';
 import type { ChallengeKey } from './challenges.ts';
 import { DECORS, LEADERS, LEVELS, PAW_STARS, PRIZES, RULES, UNLOCKS } from './data.ts';
 import type { CardKey, DecorKey, LeaderKey, Prize, Unlock, UnlockKey } from './data.ts';
+import { WAVE_COUNT } from './encounters.ts';
 import { FEAT_KEYS } from './feats.ts';
 import type { FeatKey } from './feats.ts';
 
@@ -117,8 +118,19 @@ export const openLevels = (p: Progress): number => Math.min(LEVELS.length, p.bea
 export const hasLeader = (p: Progress, key: LeaderKey): boolean =>
   !UNLOCKS.some((u) => u.key === key && u.stars > p.stars);
 
-/** Hvězdička za každou odraženou vlnu. Připisuje se hned, aby o ni hráč zavřením okna nepřišel. */
-export const addWaves = (p: Progress, n: number): Progress => ({ ...p, stars: p.stars + n });
+/** Kolik hvězdiček je za odražené vlny: jedna za každou, po poslední pevné už jen za každou druhou. */
+export const waveStars = (cleared: number): number =>
+  Math.min(cleared, WAVE_COUNT) + Math.floor(Math.max(0, cleared - WAVE_COUNT) / RULES.endlessStarEvery);
+
+/**
+ * Hvězdičky za odražené vlny, `credited` z nich už je připsaných. Připisují se hned, aby o ně hráč zavřením okna nepřišel.
+ * V nekonečném režimu je hra už uzavřená výhrou, proto se hned zapisuje i rekord.
+ */
+export const addWaves = (p: Progress, cleared: number, credited = 0): Progress => ({
+  ...p,
+  stars: p.stars + waveStars(cleared) - waveStars(credited),
+  bestWave: cleared > WAVE_COUNT ? Math.max(p.bestWave, cleared) : p.bestWave,
+});
 
 /** Za výhru 5 hvězdiček, 1 navíc za každý stupeň nad první a od 6. stupně ještě jedna k tomu. */
 export const winStars = (level: number): number =>

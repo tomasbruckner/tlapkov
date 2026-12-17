@@ -9,6 +9,7 @@ import type { Opened } from './backup.ts';
 import { button, el } from './dom.ts';
 import { games } from './journal.ts';
 import { settings, storeAll } from './settings.ts';
+import { waveText } from './wave.ts';
 
 /** Co je teď ve hře a čím se okna ovládají. */
 export interface Now {
@@ -128,9 +129,9 @@ function showRestore(now: Now): void {
 /** Ukáže, o co hráč přijde a co dostane, a teprve pak zálohu zapíše. */
 function confirmRestore(now: Now, b: Opened): void {
   const where = (game: unknown) => {
-    const { wave, route, setup } = (game as { state: { wave: number; route: unknown[]; setup: Setup } }).state;
-    const text = tr('Vlna {0} z {1}', Math.min(wave + 1, route.length), route.length);
-    return setup.challenge ? `${CHALLENGES[setup.challenge].name}: ${text}` : text;
+    const { state } = game as { state: { wave: number; endless?: boolean; route: unknown[]; setup: Setup } };
+    const text = waveText(state, state.route.length);
+    return state.setup.challenge ? `${CHALLENGES[state.setup.challenge].name}: ${text}` : text;
   };
   const table = el('table', 'compare');
   const line = (tag: string, ...cells: (string | number)[]) => {

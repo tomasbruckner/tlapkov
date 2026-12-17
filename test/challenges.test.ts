@@ -145,3 +145,11 @@ test('v deníku je poznat, o kterou výzvu šlo', () => {
   assert.deepEqual(parseGames(JSON.stringify(played)).map((g) => g.challenge), ['sklo', undefined]);
   assert.deepEqual(parseGames(JSON.stringify([{ ...played[0], challenge: 'zrusena' }])), []);
 });
+
+test('po výzvě nejde bránit dál, skončí poslední vlnou', () => {
+  const g = begin('vlna');
+  g.cleared = g.wave = g.lastWave;
+  g.phase = 'won';
+  g.goOn();
+  assert.deepEqual([g.phase, g.endless, g.moreWaves], ['won', false, false]);
+});

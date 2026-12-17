@@ -51,15 +51,15 @@ function handle(events: GameEvent[]): void {
       if (app.game.setup.challenge) {
         if (app.game.phase === 'play') banner(tr('Vlna {0} odražená', e.n)); // okno s odměnou po ní nepřijde
       } else {
-        save(addWaves(app.progress, e.n - app.credited));
+        save(addWaves(app.progress, e.n, app.credited));
         app.credited = e.n;
       }
       saveGame();
     }
     if (e.k === 'wave') {
       note(`wave ${e.n}`);
-      const [boss, second] = app.game.bossesAt(e.n);
-      banner(!boss ? tr('Vlna {0}', e.n) : second ? tr('Přicházejí dva bossové!') : BOSSES[boss].coming);
+      const bosses = app.game.bossesAt(e.n);
+      banner(bosses.length > 1 ? tr('Přicházejí dva bossové!') : bosses.length ? BOSSES[bosses[0]].coming : tr('Vlna {0}', e.n));
     }
   }
 }

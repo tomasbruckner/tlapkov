@@ -19,6 +19,7 @@ import { SPEEDS, change, settings, store } from './settings.ts';
 import { showSetup } from './setup.ts';
 import { starBar } from './stars.ts';
 import { summary } from './summary.ts';
+import { waveText } from './wave.ts';
 
 /** Ještě nehrál, nemá tedy před hrou z čeho vybírat. */
 const newcomer = () => !app.progress.games && !app.progress.stars;
@@ -49,8 +50,8 @@ export function showMenu(note = ''): void {
   };
   const list = el('nav', 'menu');
   if (app.started) {
-    const { lastWave, setup: { challenge, level, leader } } = app.game;
-    const where = [tr('Vlna {0} z {1}', Math.min(app.game.wave + 1, lastWave), lastWave),
+    const { phase, lastWave, setup: { challenge, level, leader } } = app.game;
+    const where = [phase === 'won' && !challenge ? tr('Po výhře můžeš bránit dál') : waveText(app.game, lastWave),
       ...(challenge ? [CHALLENGES[challenge].name] : [tr('stupeň {0}', level), LEADERS[leader].name])];
     list.append(esc(item(tr('Pokračovat'), where.join(', '), true, resume)));
   }

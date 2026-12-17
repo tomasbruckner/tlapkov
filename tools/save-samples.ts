@@ -12,7 +12,9 @@ const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { versio
 const unlocked = UNLOCKS.map((u) => u.key);
 
 /** Odehraje hru a vrátí ji uloženou ve chvíli, kdy poprvé platí podmínka. */
-function snap(seed: number, leader: LeaderKey, when: (g: Game) => boolean, setup: Setup = { level: 1, leader, unlocked }): Record<string, unknown> | null {
+function snap(
+  seed: number, leader: LeaderKey, when: (g: Game) => boolean, endless = false, setup: Setup = { level: 1, leader, unlocked },
+): Record<string, unknown> | null {
   const g = new Game(seed, setup);
   const bot = new Bot(g, BOTS[3]);
   while (g.phase === 'play' || g.phase === 'choice') {
@@ -20,6 +22,7 @@ function snap(seed: number, leader: LeaderKey, when: (g: Game) => boolean, setup
     bot.step(STEP);
     g.step(STEP);
     g.events.length = 0;
+    if (endless) g.goOn(); // platí jen po výhře
   }
   return null;
 }
@@ -42,9 +45,9 @@ function ending(result: 'won' | 'lost'): Record<string, unknown> {
 }
 
 /** První hra, ve které se taková chvíle najde. */
-function find(leader: LeaderKey, when: (g: Game) => boolean): Record<string, unknown> {
+function find(leader: LeaderKey, when: (g: Game) => boolean, endless = false): Record<string, unknown> {
   for (let seed = 1; ; seed++) {
-    const s = snap(seed, leader, when);
+    const s = snap(seed, leader, when, endless);
     if (s) return s;
   }
 }
@@ -64,7 +67,8 @@ const samples = {
   advisor: find('roza', asks('advisor')),
   nearWin: ending('won'),
   nearLoss: ending('lost'),
-  challenge: snap(CHALLENGES.sklo.seed, 'roza', (g) => fight(g) && g.wave === 3, challengeSetup('sklo'))!,
+  challenge: snap(CHALLENGES.sklo.seed, 'roza', (g) => fight(g) && g.wave === 3, false, challengeSetup('sklo'))!,
+  endless: find('micka', (g) => fight(g) && g.wave === 13, true),
 };
 const file = `test/saves/${version}.json`;
 const lines = Object.entries(samples).map(([name, state]) => `  ${JSON.stringify(name)}: ${JSON.stringify(state)}`);
