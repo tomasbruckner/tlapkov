@@ -126,6 +126,13 @@ test('podíly na ráně dají vždycky dohromady jednu', () => {
   }
 });
 
+test('Roztleskávačka má zásluhu na síle, kterou přidá ostatním', () => {
+  near(share('drapalka', 0.1, 1, 'mnau', 1, 0.3).partacka!, 0.3);
+  const both = share('partacka', 0, 2, 'mnau', 1.4, 0.3);
+  near(Object.values(both).reduce((a, b) => a + b, 0), 1);
+  near(both.partacka!, 1 / 2.8);
+});
+
 test('ztráta patří vlně, se kterou sliz přišel, i když už běží další', () => {
   const g = calm();
   g.wave = 5;
@@ -228,5 +235,6 @@ test('konečný balíček sečte stejné karty a vylepšené ukáže zvlášť',
   assert.deepEqual(deckList(['sul', 'brigada', 'sul+', 'brigada', 'zrusena']), [
     { key: 'brigada', up: false, n: 2 }, { key: 'sul', up: false, n: 1 }, { key: 'sul', up: true, n: 1 },
   ]);
+  assert.deepEqual(deckList(['drapalka*', 'drapalka+']), [{ key: 'drapalka', up: true, n: 1 }, { key: 'drapalka', up: true, alt: true, n: 1 }]);
   assert.deepEqual(deckList(undefined), []);
 });

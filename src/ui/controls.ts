@@ -33,7 +33,7 @@ export function initControls(): void {
       // Dvojklik vybere všechny stejné u téže hradby.
       if (how.twice) app.picked = new Set(app.game.units.filter((u) => u.key === unit.key && u.wall === unit.wall).map((u) => u.id));
       else if (how.add) app.picked.add(unit.id);
-      // Prst nemá pravé tlačítko, výběr zruší druhé ťuknutí.
+      // Prst nemá pravé tlačítko, výběr zruší druhé klepnutí.
       else if (how.slack && app.picked.size === 1 && app.picked.has(unit.id)) app.picked.clear();
       else app.picked = new Set([unit.id]);
       audio.click();

@@ -35,6 +35,7 @@ Pořád řešíš tři otázky: **vydělávat, nebo se bránit? Vlevo, nebo vpra
 - Budovu postavíš na volné místo ve městě, které si vybereš. Zabere jedno místo.
 - Postavenou budovu jde za rybky dvakrát vylepšit. Každý stupeň přidá tolik, co vylepšení karty, a stojí 60 % a pak 100 % ceny karty. Vylepšená karta postaví budovu rovnou na 1. stupni.
 - Každou kartu lze jednou vylepšit, její hlavní účinek je pak zhruba o polovinu silnější. Vylepšený Šlofík místo toho dobere 1 kartu.
+- Obránkyně můžou mít i [druhou větev vylepšení](#druhá-větev-vylepšení), která se odemyká mezi hrami. Při vylepšování si pak vybereš jednu ze dvou.
 
 ### Hradby a boj
 
@@ -52,6 +53,20 @@ Pořád řešíš tři otázky: **vydělávat, nebo se bránit? Vlevo, nebo vpra
 - Mezerník hru zastaví kdykoli: karty si můžeš číst, ale ne hrát.
 - Klávesa F nebo tlačítko nahoře přepíná rychlost 0,5×, 1×, 2× a 3×. Pravidla se tím nemění, jen všechno běží pomaleji nebo rychleji.
 - Když přepneš na jinou záložku nebo okno, hra běží dál. Jakmile čeká na tvoje rozhodnutí, poznáš to podle tečky v názvu záložky. Kdo chce, zapne si v nastavení, aby se hra zastavila.
+
+### První hra s průvodcem
+
+Nový hráč se pravidla neučí ze seznamu, ale hraním. Průvodce ho provede první hrou až k odměně po 1. vlně:
+
+1. zahrát Brigádu, 2. postavit obránkyni, 3. počkat si na daň, 4. podívat se na předpověď vlny, 5. přesunout obránkyni tam, odkud vlna přijde, 6. dobrat novou ruku, 7. postavit druhou obránkyni, 8. počkat na vlnu, nebo ji zavolat, 9. ubránit hradbu, 10. vybrat si kartu.
+
+- Každý krok počká, až to hráč opravdu udělá. Dokud průvodce něco vysvětluje, čas stojí, ale hrát karty jde.
+- Když krok zrovna udělat nejde, třeba chybí rybky, čas běží a průvodce řekne, na co se čeká. Hra tak nemůže uváznout.
+- První obránkyni pošle hráč zatím na opačnou stranu. Až uvidí předpověď, má důvod ji přesunout.
+- Nic není zakázané. Co hráč zkusí sám dřív, to už po něm průvodce nechce.
+- Pravidla, čísla ani náhodu průvodce nemění. Je to běžná hra na 1. stupni se Starostkou.
+- Jde kdykoli přeskočit a sám se pak znovu nespustí. Znovu ho pustíš v menu pod *Jak se hraje*.
+- Ukládá se s rozehranou hrou, po návratu pokračuje ve stejném kroku.
 
 ## 3. Karty (29 základních)
 
@@ -119,6 +134,31 @@ Nové budovy z verze 0.9 vycházejí z budov Ratropolis (farma, knihovna, kovár
 | Čarodějka | 16 | 20 | 3 za 1 s | Střílí zpoza hradby. Každý tvůj trik zraní slizy na její straně o 6 |
 | Žoldnéřka | 16 | 45 | 3 za 1 s | Přední řada, útok +1 za každých 10 rybek, nejvýš +8 |
 
+### Druhá větev vylepšení
+
+První větev (značka +) zvedne životy i účinek zhruba o polovinu. Druhá je **jiná, ne silnější**: mění, kam a kdy se obránkyně hodí. Takto vylepšená karta má vlastní jméno, modrý podklad a na bojišti prohozené barvy oblečení.
+
+| Obránkyně | Druhá větev | Životy | Útok | Čím se liší | Kdy ji zvolit |
+|---|---|---|---|---|---|
+| Drápalka | **Divoška** | 36 | 4 za 1 s | Zasáhne až 3 slizy naráz | Na houfy malých slizů |
+| Lučištnice | **Odstřelovačka** | 18 | 14 za 3 s | Míří na největší sliz a dostřelí o 75 dál | Na minibosse, hlavně Sliz v hrnci |
+| Štítonoška | **Ježurka** | 80 | 2 za 1 s | Každý útok na ni zraní útočníka o 4 | Když na ni míří hodně slizů naráz |
+| Léčitelka | **Bylinkářka** | 25 | – | Léčí 3 nejzraněnější naráz, každou o 3,5 za sekundu | Když je zraněných víc, třeba po Skokanech |
+| Bombardérka | **Dělobuška** | 25 | 6 za 2,5 s | Zasažené slizy odhodí, velké skoro ne | Ke střelkyním a věžím, na Hltouny a Chůvy |
+| Uličnice | **Rošťanda** | 8 | 1 za 1 s | Když uteče, zraní všechny slizy na straně o 7 | Do první linie, kde má utéct |
+| Parťačka | **Roztleskávačka** | 30 | 3 za 1 s | Ostatní u hradby mají +1,5 k útoku | K obránkyním, které zasáhnou víc slizů |
+| Čarodějka | **Zaříkávačka** | 35 | 6 za 1 s | Každý tvůj trik vyléčí její hradbu i všechny u ní o 12 | Na Kyselou královnu a dlouhé boje |
+| Žoldnéřka | **Lovkyně odměn** | 60 | 7 za 1 s | +2 rybky za každý sliz, který sama rozplácne | Když rybky utrácíš, místo abys šetřil |
+| Šermířka | **Zuřivka** | 60 | 9 za 1 s | Čím víc je zraněná, tím silnější útok, až trojnásobný | Bez Léčitelky, do nejhoršího |
+| Trubačka | **Bubenice** | 20 | – | Slizy na její straně jsou o 40 % pomalejší. Se Smetanou, loužičkou ani druhou Bubenicí se nesčítá | Stačí jedna na stranu |
+| Kopinice | **Harpunářka** | 20 | 8 za 1 s | Stojí za hradbou a bodá přes ni | Když už přední řadu máš |
+| Kapitánka | **Ochránkyně** | 110 | 4 za 1 s | Slizy útočí nejdřív na ni, i Skokani. Ostatní nechrání | Se střelkyněmi za hradbou |
+
+- **Kdo vybírá, ten volí větev. Náhoda dává vždycky první.** Karty vylepšené Kovárnou nebo událostí a karty nabídnuté rovnou vylepšené mají první větev, takže víš předem, co dostaneš. Druhou získáš jen vlastní volbou v úpravě balíčku (po 3., 6. a 9. vlně, za těžší cestu a v Pojízdné kovárně).
+- Větev už u karty nejde změnit.
+- Budovy a triky druhou větev zatím nemají.
+- Odemyká se po skupinách, viz [Postup mezi hrami](#6-postup-mezi-hrami). Bez odemčení je vylepšování stejné jako dřív.
+
 ### Triky
 
 | Karta | Cena | Účinek |
@@ -182,7 +222,7 @@ Hltoun s plným břichem a Šamanka zůstávají vzadu, dokud na jejich straně 
 
 Ve 4. a 7. vlně se losuje miniboss. Na Velký sliz stačí vydržet a střílet, na Sliz v hrnci jsou potřeba silné rány nebo vylepšené obránkyně.
 
-U těchto čtyř druhů je v předpovědi vlny i při volbě cesty napsané, co umí. U ostatních se popis ukáže po najetí myší, na telefonu po ťuknutí na předpověď. Že na každý platí něco jiného, hlídá test.
+U těchto čtyř druhů je v předpovědi vlny i při volbě cesty napsané, co umí. U ostatních se popis ukáže po najetí myší, na telefonu po klepnutí na předpověď. Že na každý platí něco jiného, hlídá test.
 
 ### Loužičky
 
@@ -305,12 +345,15 @@ Odemknout všechno trvá **20 až 25 her**. Potom hvězdičky zdobí město, tak
 | 6 | Šermířka (obránkyně) | 17 | Přední řada, 40 životů, útok 8 za 1 s |
 | 14 | Svačinka (trik) | 4 | Vyléčí obránkyně u hradby o 20 životů |
 | 23 | Zvědka (rádkyně) | – | Za dřív zavolanou vlnu je dvakrát víc rybek |
+| 28 | **Základní výcvik** | – | [Druhá větev](#druhá-větev-vylepšení) pro Drápalku, Lučištnici a Štítonošku |
 | 33 | Přehlídka (ekonomika) | 2 | +1 rybka za každou obránkyni |
 | 44 | Trubačka (obránkyně) | 15 | Stojí za hradbou, 15 životů, ostatní u hradby zrychlí o 40 % |
 | 56 | Smetana (trik) | 5 | Slizy na jedné straně se 8 s hýbou i útočí dvakrát pomaleji |
+| 62 | **Podpůrný výcvik** | – | Druhá větev pro Léčitelku, Bombardérku a Trubačku |
 | 69 | Salva (trik) | 4 | Každá věž hned 5× vystřelí |
 | 83 | Švadlena (rádkyně) | – | Nová ruka má o 1 kartu víc |
 | 100 | **Generálka Líza** (vůdkyně) | – | Viz níže |
+| 109 | **Stylový výcvik** | – | Druhá větev pro Uličnici, Parťačku, Čarodějku a Žoldnéřku |
 | 118 | Kopinice (obránkyně) | 18 | Přední řada s dlouhým dosahem, 28 životů, útok 6 za 1 s |
 | 136 | Hodinářka (rádkyně) | – | Schopnost vůdkyně je připravená o 20 s dřív |
 | 155 | Výhodný obchod (ekonomika) | 4 | Zdvojnásobí zbylé rybky, nejvýš +15 |
@@ -318,7 +361,10 @@ Odemknout všechno trvá **20 až 25 her**. Potom hvězdičky zdobí město, tak
 | 196 | Hledačka (rádkyně) | – | Po každé vlně vybíráš ze 4 karet |
 | 217 | Ozvěna (trik) | 2 | Vrátí do ruky poslední odložený trik, kromě jiné Ozvěny |
 | 238 | Kapitánka (obránkyně) | 20 | Přední řada, 45 životů, útok 4 za 1 s. Všechny u hradby ztrácejí o 25 % méně životů, víc Kapitánek se nesčítá |
+| 249 | **Mistrovský výcvik** | – | Druhá větev pro Šermířku, Kopinici a Kapitánku |
 | 260 | **Architektka Róza** (vůdkyně) | – | Viz níže |
+
+Za hru je průměrně 13 hvězdiček, takže první výcvik přijde asi po 3 hrách, druhý po 5, třetí po 9 a poslední po 20. Jsou mezi ostatními odměnami, takže se tím odemykání všeho neprodloužilo. Výcvik přichází až po kartách, kterých se týká, a hvězdičky se za něj neutrácejí.
 
 **Generálka Líza** začíná s 3× Brigádou, 2× Drápalkou, Štítonoškou, Povolávacím rozkazem a Domkem. Její *Poplach* jednou za 60 s zdvojnásobí na 8 s rychlost všech obránkyň a vyléčí je o 10 životů.
 
@@ -408,9 +454,10 @@ Hra rozehraná ve starší verzi počítá až od aktualizace a souhrn to napí�
 ### Menu a ukládání
 
 - **Pokračovat:** rozehraná hra se ukládá průběžně. Když zavřeš prohlížeč, příště navážeš přesně tam, kde jsi skončil, a hra na tebe počká pozastavená. Po prohře nebo začátku nové hry se uložená hra smaže. Po výhře zůstane, aby šlo bránit dál.
-- **Nová hra:** hvězdičky, 6 nejbližších odměn, rekordy a volba stupně a vůdkyně.
+- **Nová hra:** kdo ještě nehrál, jde rovnou do hry [s průvodcem](#první-hra-s-průvodcem). Ostatní uvidí hvězdičky, 6 nejbližších odměn, rekordy a volbu stupně a vůdkyně.
 - **Odehrané hry:** výsledek, vlna, styl a délka posledních 50 her a u každé její souhrn.
 - **Úspěchy:** které máš, které chybí a jaká výzdoba za ně je.
+- **Jak se hraje:** pravidla v sedmi větách a hra s průvodcem, i pro toho, kdo už hrál.
 - **Kdo je kdo:** obránkyně, slizy, karty, vůdkyně a rádkyně i s čísly, včetně těch zamčených.
 - **Nastavení:** čeština nebo angličtina, hlasitost, rychlost, chování při přepnutí jinam, hlášení chyby, záloha a smazání postupu.
 - **Co je nového:** číslo verze a seznam změn. Po aktualizaci se odkaz zvýrazní.
@@ -422,8 +469,8 @@ Všechno se ukládá v prohlížeči, takže je v každém prohlížeči a na ka
 ### Telefon a tablet
 
 - **Telefon se hraje na šířku.** Na výšku hra požádá o otočení a zatím stojí. Tablet funguje oběma směry.
-- **Karty:** ťuknutí kartu zahraje nebo vybere, druhé ťuknutí vybere stranu. Jde je i přetáhnout, karta pak jede s prstem.
-- **Vysvětlivky:** co myš ukáže po najetí, ukáže podržený prst. U ukazatelů, které nejsou tlačítko, stačí ťuknout. Podržená karta se zvětší, protože na malé kartě se nejdelší texty nevejdou celé.
+- **Karty:** klepnutí kartu zahraje nebo vybere, druhé klepnutí vybere stranu. Jde je i přetáhnout, karta pak jede s prstem.
+- **Vysvětlivky:** co myš ukáže po najetí, ukáže podržený prst. U ukazatelů, které nejsou tlačítko, stačí klepnout. Podržená karta se zvětší, protože na malé kartě se nejdelší texty nevejdou celé.
 - **Málo místa:** s lištou prohlížeče zbývá na šířku jen asi 300 bodů výšky. Horní lišta je proto jeden řádek se značkami místo slov, předpověď ukazuje jen slizy a počty a okna zaberou celou obrazovku, s tlačítky pořád na očích dole.
 - **Na celou obrazovku:** v menu na Androidu. Safari na iPhonu to stránkám nedovoluje, tam tlačítko není.
 - **Přerušení:** na dotykovém zařízení se hra ve výchozím nastavení zastaví, když hráč přepne jinam nebo mu někdo zavolá.
@@ -498,6 +545,8 @@ Hráč, který využívá všechno, dopadne na vyšších stupních takhle (bez 
 Stupně 6 až 10 zatím takhle změřené nejsou, je to odhad. Orientační zkouška se Starostkou Mickou měla jen 40 her na stupeň, půlku bez odemčených věcí a půlku se vším: na 5. bot vyhrál 29, na 8. 17 a na 10. 9. Bez odemčených věcí je 10. stupeň výrazně těžší, tam vyhrál 3 ze 40. Botovi přitom nikdo neřekl, že platí jiná pravidla, třeba že má víc opravovat hradby. Že se 10. stupeň dá vyhrát, hlídá test.
 
 Se vším odemčeným vyhrává bot o něco méně, protože se mu v nabídce ředí karty, se kterými umí nejlíp. Když si jich nechá jen pár, rozdíl skoro zmizí. Za hru nasbírá v průměru 13 hvězdiček, se samotným startovním balíčkem 5. Všechno odemkne asi za 20 her, pomalejší hráč za 22 a hráč, který jen bere nové karty, za 24.
+
+**Větve vylepšení:** bot vylepšuje oběma a střídá je. Měřilo se, jak silnou vlnu udrží hradba s první a s druhou větví: v průměru vyjdou u každé obránkyně zhruba stejně (poměr 0,9–1,15, jen u Lovkyně odměn 0,8 se 60 ušetřenými rybkami a 1,1 s 15), ale proti různým slizům se liší i o polovinu. Že má každá větev v čem být lepší, hlídá u pěti z nich test. V malém vzorku 70 her na 5. stupni, kde byly vylepšené všechny obránkyně, vyhrál bot 87 % her jen s první větví, 90 % jen s druhou a 89 % s oběma. To je rozdíl v mezích náhody.
 
 Bot nepřesouvá obránkyně, nevolá vlny dřív a neodstraňuje karty. Nepozná ani, jestli je hra zábavná, to ukáže až hraní.
 

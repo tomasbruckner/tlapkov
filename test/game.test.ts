@@ -488,7 +488,7 @@ test('zamčené karty a rádkyně se nenabízejí, odemčené ano', () => {
   const base = offered(BASE_SETUP);
   const all = offered({ ...BASE_SETUP, unlocked: EVERYTHING });
   for (const u of UNLOCKS) {
-    if (u.kind === 'leader') continue;
+    if (u.kind === 'leader' || u.kind === 'training') continue;
     assert.ok(!base.has(u.key), u.key);
     assert.ok(all.has(u.key), u.key);
   }

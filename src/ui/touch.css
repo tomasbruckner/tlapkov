@@ -7,9 +7,9 @@ body { -webkit-touch-callout: none; }
 #modal { overscroll-behavior: contain; }
 #advisors::after { display: none; }
 
-/* ---------- Vysvětlivka po podržení nebo ťuknutí ---------- */
+/* ---------- Vysvětlivka po podržení nebo klepnutí ---------- */
 #tip {
-  position: fixed; z-index: 12; left: 0; top: 0; max-width: min(380px, calc(100vw - 16px)); padding: 8px 14px 9px; pointer-events: none;
+  position: fixed; z-index: 14; left: 0; top: 0; max-width: min(380px, calc(100vw - 16px)); padding: 8px 14px 9px; pointer-events: none;
   background: var(--ink); color: var(--paper); border: 2.5px solid var(--gold); border-radius: 14px; font-size: 15px; line-height: 1.25;
 }
 #tip p { margin: 0; }
@@ -40,12 +40,12 @@ body { -webkit-touch-callout: none; }
 /* ---------- Prst místo myši, na telefonu i tabletu ---------- */
 @media (pointer: coarse) {
   .card .key, .path .key { display: none; }
-  /* Po ťuknutí zůstává prvek „najetý“, karta by tak visela ve vzduchu. */
+  /* Po klepnutí zůstává prvek „najetý“, karta by tak visela ve vzduchu. */
   #hand .card:not(.sel):hover, #hand .card:not(.sel):focus-visible, .pick:hover, .option.pick:hover { transform: none; }
   .tools button:not(.on, .fast):hover, #boss:hover { background: var(--night); }
   .btn.main:focus-visible { outline: none; }
   #hand .card.card.drag { transform: scale(.62); transition: none; opacity: .92; z-index: 5; }
-  .btn, .seg button, .version, .unlock, .level, .option, #call, #bpanel button, .tools button { min-height: 44px; }
+  .btn, .seg button, .version, .unlock, .level, .option, #call, #bpanel button, #guide button, .tools button { min-height: 44px; }
   .seg button { min-width: 48px; }
   .levels { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .level { height: 44px; }
@@ -143,7 +143,7 @@ body { -webkit-touch-callout: none; }
   #boss small, #boss b { display: none; }
   #boss.duo canvas + canvas { margin-left: -12px; }
 
-  /* Předpověď ukazuje jen slizy a počty, jména a rady řekne ťuknutí. */
+  /* Předpověď ukazuje jen slizy a počty, jména a rady řekne klepnutí. */
   .forecast { top: 51px; max-width: 148px; padding: 2px 7px 3px; font-size: 0; }
   #fore-0 { left: var(--left); }
   #fore-1 { right: var(--right); }
@@ -186,8 +186,9 @@ body { -webkit-touch-callout: none; }
   #modal { padding: 6px var(--right) 6px var(--left); overflow: hidden; }
   .panel { max-height: 100%; overflow: auto; overscroll-behavior: contain; padding: 10px 18px 0; border-radius: 16px; scrollbar-width: thin; scrollbar-color: #8d6a94 transparent; }
   .panel::after { content: ''; display: block; height: 10px; }
-  .panel:has(.foot:not(:empty))::after { display: none; }
-  .foot:not(:empty) {
+  .panel:has(.foot)::after { display: none; }
+  .panel .foot:empty { height: 10px; }
+  .panel .foot:not(:empty) {
     position: sticky; bottom: 0; z-index: 2; display: flex; justify-content: center; gap: 8px; margin: 0 -18px; padding: 6px 18px 8px;
     background: linear-gradient(transparent, var(--night) 10px);
   }
@@ -203,6 +204,8 @@ body { -webkit-touch-callout: none; }
   .entries { gap: 12px 8px; padding: 4px 0; }
   /* Co vylepšení změní, musí být vidět hned po výběru karty. */
   .panel > .grid + p { position: sticky; bottom: 48px; z-index: 2; margin: 0 -18px; padding: 4px 18px 10px; background: var(--night); max-width: none; color: var(--paper); }
+  .panel > .grid + p:has(+ .forks:not([hidden])) { display: none; }
+  .forks:not([hidden]) { position: sticky; bottom: 48px; z-index: 2; gap: 8px; margin: 0 auto; padding: 6px 0 10px; background: var(--night); max-width: none; }
   .scroll:has(.games) { overflow: auto hidden; }
 
   /* Karta k výběru má víc místa než v ruce, na celý text stačí. */
@@ -234,6 +237,13 @@ body { -webkit-touch-callout: none; }
   .boss h3 { margin: 4px 0 0; font-size: 16px; }
   .option { padding: 5px 12px; margin-top: 6px; font-size: 14px; line-height: 1.15; }
   .option b { font-size: 16px; }
+
+  /* Průvodce je v okně s odměnou nad výběrem, ten se vejde do zbytku. */
+  #modal:has(> #guide) { grid-template-rows: auto minmax(0, 1fr); align-content: stretch; gap: 6px; }
+  #modal > #guide { width: min(560px, 100%); padding: 4px 12px 5px; font-size: 14px; }
+  #guide { width: 270px; padding: 6px 12px 7px; font-size: 14px; line-height: 1.15; border-width: 2.5px; }
+  #guide > b { font-size: 16px; }
+  #guide button { min-height: 38px; }
 
   .start { grid-template-columns: 1fr; }
   .menu { width: 620px; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 6px; }

@@ -42,7 +42,7 @@ export function showSetup(toMenu: () => void, focus = '.main'): void {
       ...(!app.progress.fastest || app.progress.bestWave > WAVE_COUNT ? [tr('nejdál {0}. vlna', app.progress.bestWave)] : []),
     ].join(', '));
 
-  const detail = el('p', 'detail', touch ? tr('Ťukni na obrázek a uvidíš, co umí.') : tr('Najeď na obrázek a uvidíš, co umí.'));
+  const detail = el('p', 'detail', touch ? tr('Klepni na obrázek a uvidíš, co umí.') : tr('Najeď na obrázek a uvidíš, co umí.'));
   const unlocks = el('div', 'unlocks');
   // Jen nejbližší odměny, ať se okno vejde na obrazovku. Všechny jsou v Kdo je kdo.
   const soon = UNLOCKS.filter((u) => u.stars > app.progress.stars).slice(0, 6);

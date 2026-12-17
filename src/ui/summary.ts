@@ -1,6 +1,7 @@
 // Souhrn po hře: která vlna a strana městu nejvíc ublížila, kdo dal nejvíc zranění a s čím hra skončila.
 // Skládá se jen ze záznamu v deníku, stejný je tedy hned po hře i zpětně v Odehraných hrách.
 import { plural, tr } from '../i18n.ts';
+import { formName } from '../sim/branches.ts';
 import { CARDS, LEADERS } from '../sim/data.ts';
 import type { CardKey, LeaderKey, Side } from '../sim/data.ts';
 import { ranking, worst } from '../sim/ledger.ts';
@@ -42,14 +43,14 @@ export function gap(p: Pick<Played, 'ledger'>): string {
 }
 
 /** Karty na konci hry: kolikrát je v balíčku která. Vylepšené zvlášť, neznámé vynechá. */
-export function deckList(deck: unknown): { key: CardKey; up: boolean; n: number }[] {
+export function deckList(deck: unknown): { key: CardKey; up: boolean; alt?: true; n: number }[] {
   const count = new Map<string, number>();
   for (const c of Array.isArray(deck) ? deck : []) count.set(c, (count.get(c) ?? 0) + 1);
   const order = Object.keys(CARDS);
   return [...count]
-    .map(([c, n]) => ({ key: String(c).replace('+', '') as CardKey, up: String(c).endsWith('+'), n }))
+    .map(([c, n]) => ({ key: String(c).replace(/[+*]$/, '') as CardKey, up: /[+*]$/.test(String(c)), ...(String(c).endsWith('*') && { alt: true as const }), n }))
     .filter((c) => Object.hasOwn(CARDS, c.key))
-    .sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key) || Number(a.up) - Number(b.up));
+    .sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key) || Number(a.up) - Number(b.up) || Number(!!a.alt) - Number(!!b.alt));
 }
 
 const part = (title: string, ...content: HTMLElement[]): HTMLElement => {
@@ -123,7 +124,7 @@ function damageTable(l: Ledger): HTMLElement {
 
 function deckChips(p: Played): HTMLElement {
   const box = el('div', 'chips');
-  for (const c of deckList(p.deck)) box.append(el('span', c.up ? 'up' : '', `${c.n > 1 ? `${c.n}× ` : ''}${CARDS[c.key].name}${c.up ? ' +' : ''}`));
+  for (const c of deckList(p.deck)) box.append(el('span', c.up ? 'up' : '', `${c.n > 1 ? `${c.n}× ` : ''}${formName(c.key, c.up, c.alt)}`));
   return box;
 }
 

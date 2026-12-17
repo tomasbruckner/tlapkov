@@ -1,5 +1,5 @@
 // Vysvětlivky pro dotyk. Co myš ukáže po najetí (title), ukáže podržený prst.
-// U věcí, které nejsou tlačítko, stačí ťuknout. Karta se podržením zvětší.
+// U věcí, které nejsou tlačítko, stačí klepnout. Karta se podržením zvětší.
 import { el } from './dom.ts';
 
 const HOLD_MS = 380;

@@ -15,27 +15,27 @@ npm run dev
 
 Hra pak běží na http://localhost:5273. Konkrétní hru spustíš přes `?seed=7` v adrese.
 
-V prohlížeči se ukládá postup (`tlapkov.progress`), rozehraná hra (`tlapkov.game`), nastavení (`tlapkov.settings`), jazyk (`tlapkov.lang`), odehrané hry (`tlapkov.history`), chyby (`tlapkov.errors`) a naposledy přečtené novinky (`tlapkov.seen`). Každá adresa má vlastní úložiště, postup z localhostu tedy na webu neuvidíš, dokud ho nepřeneseš zálohou.
+V prohlížeči se ukládá postup (`tlapkov.progress`), rozehraná hra (`tlapkov.game`), nastavení (`tlapkov.settings`), jazyk (`tlapkov.lang`), odehrané hry (`tlapkov.history`), chyby (`tlapkov.errors`), naposledy přečtené novinky (`tlapkov.seen`) a jestli hráč přeskočil průvodce (`tlapkov.guide`). Každá adresa má vlastní úložiště, postup z localhostu tedy na webu neuvidíš, dokud ho nepřeneseš zálohou.
 
 ## Ovládání
 
 | Akce | Myš | Prst | Klávesa |
 |---|---|---|---|
-| Vybrat nebo zahrát kartu | klik, nebo přetažení na bojiště | ťuknutí, nebo přetažení | 1–8 |
+| Vybrat nebo zahrát kartu | klik, nebo přetažení na bojiště | klepnutí, nebo přetažení | 1–8 |
 | Přečíst si kartu zblízka | | podržet | |
-| Zvolit stranu | klik na bojiště | ťuknutí na bojiště | A / D nebo šipky |
-| Postavit budovu | klik na zvýrazněné místo ve městě | ťuknutí na zvýrazněné místo | A / D postaví na první volné místo na straně |
-| Vylepšit budovu | klik na ni, pak na Vylepšit | ťuknutí na ni, pak na Vylepšit | |
+| Zvolit stranu | klik na bojiště | klepnutí na bojiště | A / D nebo šipky |
+| Postavit budovu | klik na zvýrazněné místo ve městě | klepnutí na zvýrazněné místo | A / D postaví na první volné místo na straně |
+| Vylepšit budovu | klik na ni, pak na Vylepšit | klepnutí na ni, pak na Vylepšit | |
 | Nová ruka | tlačítko vpravo dole | tlačítko vpravo dole | R |
 | Výprodej Starostky | tlačítko vlevo dole | tlačítko vlevo dole | Q |
 | Zavolat vlnu dřív | tlačítko nahoře | tlačítko nahoře | N |
-| Přesunout obránkyni | klik na ni, pak na cíl | ťuknutí na ni, pak na cíl | A / D |
-| Vybrat všechny stejné u hradby | dvojklik | dvojité ťuknutí | |
+| Přesunout obránkyni | klik na ni, pak na cíl | klepnutí na ni, pak na cíl | A / D |
+| Vybrat všechny stejné u hradby | dvojklik | dvojité klepnutí | |
 | Přesunout celou hradbu | šipka nad hradbou | šipka nad hradbou | |
-| Co která věc znamená | najet myší | podržet, u ukazatelů stačí ťuknout | |
+| Co která věc znamená | najet myší | podržet, u ukazatelů stačí klepnout | |
 | Pauza | tlačítko | tlačítko | mezerník |
 | Rychlost 0,5×, 1×, 2×, 3× | tlačítko | tlačítko | F |
-| Zrušit výběr | pravé tlačítko | znovu ťuknout na kartu nebo obránkyni | Esc |
+| Zrušit výběr | pravé tlačítko | klepnout znovu na kartu nebo obránkyni | Esc |
 | Menu | tlačítko | tlačítko | Esc, když nic není vybrané |
 | Vypnout zvuk | Menu → Nastavení | Menu → Nastavení | M |
 
@@ -51,6 +51,7 @@ Telefon se drží na šířku, tablet jde i na výšku.
 | Kde | Co |
 |---|---|
 | `src/sim/data.ts` | Čísla: pravidla, karty, styly, rádkyně, slizy, odemykání a stupně obtížnosti |
+| `src/sim/branches.ts` | Druhá větev vylepšení obránkyň a výcviky, které ji odemykají |
 | `src/sim/encounters.ts` | Vlny, cesty na výběr a jejich odměny |
 | `src/sim/events.ts` | Události a jejich pokračování |
 | `src/sim/endless.ts` | Nekonečný režim: skládání vln po desáté a jejich síla |
@@ -61,7 +62,12 @@ Telefon se drží na šířku, tablet jde i na výšku.
 | `src/sim/bot.ts` | Automatický hráč |
 | `src/ui/art.ts` | Kresba postav, slizů, budov a karet |
 | `src/ui/event-art.ts` | Obrázky k událostem |
-| `src/ui/scene.ts` | Bojiště a efekty |
+| `src/ui/scene.ts` | Bojiště |
+| `src/ui/attacks.ts`, `src/ui/effects.ts` | Útok každé obránkyně, rozplácnutí, suť, stavba a další efekty v boji |
+| `src/ui/townsfolk.ts`, `src/ui/coins.ts` | Obyvatelky na náměstí, rybky letící k počítadlu |
+| `src/ui/card-fx.ts`, `src/ui/celebrate.ts`, `src/ui/motion.css` | Pohyb karet a oken, výhra, prohra a odemčení |
+| `src/ui/motion.ts` | Pozná omezený pohyb v systému. Třesení a velké efekty se pak vynechají |
+| `src/ui/sprites.ts` | Předkreslené obrázky, aby plné bojiště běželo plynule |
 | `src/ui/main.ts` | Spuštění a smyčka hry |
 | `src/ui/app.ts` | Stav společný pro celou obrazovku, ukládání |
 | `src/ui/session.ts` | Začátek, pauza a pokračování hry |
@@ -70,6 +76,7 @@ Telefon se drží na šířku, tablet jde i na výšku.
 | `src/ui/explain.ts` | Vysvětlivky po podržení prstu. Berou text z `title`, u skupin z `data-tip` |
 | `src/ui/hud.ts`, `src/ui/wave.ts`, `src/ui/feedback.ts` | Ukazatele kolem bojiště, číslo vlny, krátké zprávy |
 | `src/ui/windows.ts`, `src/ui/end.ts` | Okna během hry a po ní |
+| `src/ui/guide-steps.ts`, `src/ui/guide.ts` | Průvodce první hrou: kroky a texty bez stránky, bublina a zvýraznění |
 | `src/ui/summary.ts` | Souhrn hry ze záznamu v deníku, po hře i v Odehraných hrách |
 | `src/ui/menu.ts`, `src/ui/setup.ts`, `src/ui/stars.ts` | Menu, okno před novou hrou, hvězdičky |
 | `src/ui/feats.ts`, `src/ui/prizes.ts` | Úspěchy ve hře a v menu, obrázky výzdoby za ně |

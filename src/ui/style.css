@@ -204,14 +204,14 @@ b { font-weight: 800; }
 .card.trik { --tint: #c7b1e6; }
 .card.up .name { color: #a8620a; }
 .card.up .face { background: #fff8d8; }
+.card.alt .name { color: #1f6a94; }
+.card.alt .face { background: #e2f3ff; }
 
 #hand .card:hover, #hand .card:focus-visible { transform: translateY(-14px); z-index: 3; }
 #hand .card.sel { transform: translateY(-26px); z-index: 4; }
 #hand .card.sel .face { border-color: #fff; box-shadow: 0 0 0 3px var(--gold); }
 #hand .card.off .face { filter: grayscale(.75) brightness(.78); }
 #hand .card.off .cost { background: #cfc0c6; }
-#hand .card.new { animation: deal .28s ease-out backwards; }
-@keyframes deal { from { transform: translateY(150px) rotate(6deg); } }
 
 #toast {
   position: fixed; left: 50%; bottom: calc(var(--card-h) + 46px); transform: translateX(-50%);
@@ -235,6 +235,34 @@ b { font-weight: 800; }
 }
 #bpanel button:disabled { background: #7b6177; cursor: default; }
 #bpanel button:not(:disabled):hover { background: #e2694f; }
+
+/* ---------- Průvodce první hrou ---------- */
+/* Bublina i rámeček propouštějí klepnutí na hru, chytají ho jen tlačítka. */
+#guide {
+  position: fixed; z-index: 12; width: min(300px, calc(100vw - 16px)); padding: 9px 14px 10px; pointer-events: none;
+  display: grid; grid-template-columns: 1fr auto auto; align-items: baseline; gap: 2px 8px; line-height: 1.25;
+  background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 6px 0 rgba(58, 34, 56, .35);
+}
+#guide > b { font-size: 19px; line-height: 1.1; }
+#guide .count { grid-column: 3; color: #7a5568; font-variant-numeric: tabular-nums; }
+#guide p { grid-column: 1 / -1; margin: 0; font-weight: 600; }
+#guide .foot { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; margin-top: 5px; }
+#guide .still-time { color: #a03a26; font-weight: 700; }
+#guide button { pointer-events: auto; min-height: 36px; }
+#guide .ok { padding: 4px 16px; border-radius: 10px; background: var(--gold); border: 2.5px solid var(--ink); font-weight: 800; }
+#guide .skip { margin-left: auto; padding: 4px 0; background: none; color: #7a5568; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+#guide button:hover { filter: brightness(1.08); }
+#guide-ring {
+  position: fixed; z-index: 11; pointer-events: none; border: 4px solid var(--gold); border-radius: 18px;
+  animation: guide .7s ease-in-out infinite alternate;
+}
+#guide-ring.hold { box-shadow: 0 0 0 200vmax rgba(45, 24, 46, .38); }
+@keyframes guide { to { border-color: #fff; } }
+/* Pod menu, balíčkem a ostatními okny průvodce není. Do výběru odměny se vkládá rovnou. */
+body:has(#modal:not([hidden])) > :is(#guide, #guide-ring) { display: none; }
+#modal > #guide { position: static; width: min(460px, 100%); }
+#modal:has(> #guide) { align-content: safe center; gap: 12px; }
+body:has(> #guide) #toast { z-index: 13; }
 
 /* ---------- Okna ---------- */
 #modal {
@@ -312,6 +340,11 @@ b { font-weight: 800; }
 }
 .option b { display: block; font-size: 19px; }
 .option.pick:hover, .option.pick:focus-visible { transform: translateX(6px); }
+.forks { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; max-width: 620px; margin: -8px auto 16px; }
+.panel:has(.forks:not([hidden])) .grid { max-height: 42vh; }
+.forks .option { margin: 0; text-align: center; white-space: pre-line; background: #fff8d8; }
+.forks .option + .option { background: #e2f3ff; }
+.forks .option.pick:hover, .forks .option.pick:focus-visible { transform: translateY(-4px); }
 
 /* ---------- Postup mezi hrami ---------- */
 .star {
@@ -469,6 +502,9 @@ body:has(#modal:not([hidden])) #feat { top: 8px; }
 .entry h3 { display: inline-block; margin: 0 8px 0 0; font-size: 21px; line-height: 1.15; }
 .entry .style { vertical-align: 3px; }
 .entry p { color: #5c3f55; margin: 2px 0 4px; line-height: 1.25; }
+.entry .second { margin: 6px 0 0; padding-top: 5px; border-top: 2px dashed rgba(58, 34, 56, .2); }
+.entry .second b { color: #1f6a94; }
+.entry .second span:last-child { display: block; white-space: pre-line; }
 .entry table { width: 100%; border-collapse: collapse; line-height: 1.3; font-variant-numeric: tabular-nums; margin-top: 2px; }
 .entry th { text-align: left; font-weight: 500; color: #7a5568; padding: 1px 8px 1px 0; }
 .entry tr > :not(:first-child) { text-align: right; }
@@ -605,6 +641,5 @@ body:has(#modal:not([hidden])) #feat { top: 8px; }
   .tools button { font-size: 14px; padding: 0 9px; height: 42px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .card, #hand .card.new, #banner.show { animation-duration: .01s; transition: none; }
-  #banner.show { animation-duration: 1.9s; }
+  .card, .pick, .person, .path, .option { transition: none; }
 }

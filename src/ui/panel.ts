@@ -18,6 +18,8 @@ export function showPanel(...content: (Node | string)[]): HTMLElement {
   while (end && isButton(content[end - 1])) end--;
   panel.append(...content.slice(0, end), foot(...content.slice(end)));
   const modal = $('modal');
+  // Přilétá jen nově otevřené okno, ne to, které se po kliknutí překreslí.
+  panel.classList.toggle('in', !!modal.hidden);
   modal.replaceChildren(panel);
   modal.hidden = false;
   return panel;
