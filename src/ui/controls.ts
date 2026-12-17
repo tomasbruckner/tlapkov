@@ -12,19 +12,18 @@ import { change, nextSpeed, settings } from './settings.ts';
 import { showBoss, showDeck } from './windows.ts';
 
 export function initControls(): void {
-  scene.canvas.addEventListener('click', (ev) => {
+  const point = (x: number, y: number, how: { twice?: boolean; add?: boolean; slack?: number }) => {
     if (!live()) return;
-    const [x, y] = [ev.clientX, ev.clientY];
     if (app.chosen !== null) return playAt(scene.targetAt(x, app.game, aimKind()));
 
-    const wall = scene.arrowAt(x, y, app.game);
+    const wall = scene.arrowAt(x, y, app.game, how.slack);
     if (wall) {
       app.picked.clear();
       const ids = app.game.units.filter((u) => u.wall === wall).map((u) => u.id);
       return report(app.game.moveUnits(ids, { side: (1 - wall.side) as Side }));
     }
     const unit = scene.unitAt(x, y, app.game);
-    const building = unit || app.picked.size ? null : scene.buildingAt(x, y, app.game);
+    const building = unit || app.picked.size ? null : scene.buildingAt(x, y, app.game, how.slack);
     if (building) {
       audio.click();
       return pickBuilding(building.x);
@@ -32,8 +31,10 @@ export function initControls(): void {
     app.building = null;
     if (unit) {
       // Dvojklik vybere všechny stejné u téže hradby.
-      if (ev.detail > 1) app.picked = new Set(app.game.units.filter((u) => u.key === unit.key && u.wall === unit.wall).map((u) => u.id));
-      else if (ev.shiftKey) app.picked.add(unit.id);
+      if (how.twice) app.picked = new Set(app.game.units.filter((u) => u.key === unit.key && u.wall === unit.wall).map((u) => u.id));
+      else if (how.add) app.picked.add(unit.id);
+      // Prst nemá pravé tlačítko, výběr zruší druhé ťuknutí.
+      else if (how.slack && app.picked.size === 1 && app.picked.has(unit.id)) app.picked.clear();
       else app.picked = new Set([unit.id]);
       audio.click();
       return;
@@ -42,11 +43,34 @@ export function initControls(): void {
       report(app.game.moveUnits([...app.picked], scene.targetAt(x, app.game, aimKind())));
       app.picked.clear();
     }
+  };
+
+  // Prst: rozhoduje, kde se zvedne. Událost click by po delším podržení vůbec nepřišla.
+  let finger = false;
+  let last = { at: 0, x: 0, y: 0 };
+  let press: { id: number; x: number; y: number } | null = null;
+  scene.canvas.addEventListener('pointerdown', (ev) => {
+    finger = ev.pointerType === 'touch';
+    if (finger && ev.isPrimary) press = { id: ev.pointerId, x: ev.clientX, y: ev.clientY };
+  });
+  scene.canvas.addEventListener('pointercancel', () => { press = null; });
+  scene.canvas.addEventListener('pointerup', (ev) => {
+    if (ev.pointerId !== press?.id) return;
+    const still = Math.hypot(ev.clientX - press.x, ev.clientY - press.y) < 24;
+    press = null;
+    // S vybranou kartou jde prstem po bojišti hledat místo, jinak je posun omyl.
+    if (!still && app.chosen === null) return;
+    const twice = ev.timeStamp - last.at < 350 && Math.hypot(ev.clientX - last.x, ev.clientY - last.y) < 30;
+    last = { at: ev.timeStamp, x: ev.clientX, y: ev.clientY };
+    point(ev.clientX, ev.clientY, { twice, slack: 8 });
+  });
+  scene.canvas.addEventListener('click', (ev) => {
+    if (!finger) point(ev.clientX, ev.clientY, { twice: ev.detail > 1, add: ev.shiftKey });
   });
 
   scene.canvas.addEventListener('contextmenu', (ev) => {
     ev.preventDefault();
-    cancel();
+    if (!finger) cancel();
   });
 
   $('draw').onclick = () => { if (live()) report(app.game.redraw()); };
@@ -92,11 +116,14 @@ export function initControls(): void {
   });
 
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) saveGame();
+    if (!document.hidden) return;
+    if (settings.autoPause && live()) togglePause(true); // telefon událost blur hlásit nemusí
+    saveGame();
   });
   addEventListener('blur', () => { if (settings.autoPause && live()) togglePause(true); });
   addEventListener('pagehide', saveGame);
   addEventListener('pointerdown', () => audio.unlock(), { capture: true });
+  addEventListener('pointerup', () => audio.unlock(), { capture: true }); // dotyk povolí zvuk až při zvednutí prstu
   addEventListener('keydown', () => audio.unlock(), { capture: true });
 }
 

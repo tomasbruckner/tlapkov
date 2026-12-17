@@ -6,6 +6,7 @@ import { hasLeader, openCards, openLevels, toggleCard, winStars } from '../sim/p
 import type { Progress } from '../sim/progress.ts';
 import { app, audio, save } from './app.ts';
 import { LEADER_LOOKS } from './art.ts';
+import { touch } from './device.ts';
 import { button, clock, el, put } from './dom.ts';
 import { portrait } from './faces.ts';
 import { levelText } from './hud.ts';
@@ -41,7 +42,7 @@ export function showSetup(toMenu: () => void, focus = '.main'): void {
       ...(!app.progress.fastest || app.progress.bestWave > WAVE_COUNT ? [tr('nejdál {0}. vlna', app.progress.bestWave)] : []),
     ].join(', '));
 
-  const detail = el('p', 'detail', tr('Najeď na obrázek a uvidíš, co umí.'));
+  const detail = el('p', 'detail', touch ? tr('Ťukni na obrázek a uvidíš, co umí.') : tr('Najeď na obrázek a uvidíš, co umí.'));
   const unlocks = el('div', 'unlocks');
   // Jen nejbližší odměny, ať se okno vejde na obrazovku. Všechny jsou v Kdo je kdo.
   const soon = UNLOCKS.filter((u) => u.stars > app.progress.stars).slice(0, 6);

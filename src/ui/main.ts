@@ -1,5 +1,6 @@
 import '@fontsource-variable/baloo-2';
 import './style.css';
+import './touch.css';
 import { LANG_KEY, lang, tr } from '../i18n.ts';
 import { STEP } from '../sim/bot.ts';
 import { BOSSES, CARDS } from '../sim/data.ts';
@@ -12,14 +13,17 @@ import { initControls } from './controls.ts';
 import { catchErrors, crash } from './crash.ts';
 import { $ } from './dom.ts';
 import { showEnd } from './end.ts';
+import { initExplain } from './explain.ts';
 import { checkFeats } from './feats.ts';
 import { banner } from './feedback.ts';
 import { initHand, syncHand } from './hand.ts';
 import { dressLeader, initHud, syncHud } from './hud.ts';
 import { showMenu } from './menu.ts';
 import { close } from './panel.ts';
+import { togglePause } from './session.ts';
 import { settings, store } from './settings.ts';
 import { steadyTicker } from './ticker.ts';
+import { initTurn } from './touch.ts';
 import { showChoice } from './windows.ts';
 
 catchErrors();
@@ -38,9 +42,13 @@ for (const e of document.body.querySelectorAll('*')) {
 initHud();
 initHand();
 initControls();
+initExplain();
+initTurn(() => { if (live()) togglePause(true); });
 
 function resize(): void { scene.resize($('bottom').offsetHeight); }
 addEventListener('resize', resize);
+// Lišta prohlížeče v telefonu se schovává a vrací, okno přitom svou velikost hlásit nemusí.
+new ResizeObserver(resize).observe(scene.canvas);
 
 function handle(events: GameEvent[]): void {
   if (!document.hidden) scene.consume(events); // skryté stránce by se efekty jen nahromadily

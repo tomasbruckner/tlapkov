@@ -1,0 +1,314 @@
+/* Telefon a tablet. Načítá se po style.css a na počítači nic nemění. */
+
+/* ---------- Stránka se nesmí posunout, zvětšit ani označit ---------- */
+html, body { overscroll-behavior: none; touch-action: pan-x pan-y; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+body { -webkit-touch-callout: none; }
+#top, #bottom, #hand .card, .forecast, #turn { touch-action: none; }
+#modal { overscroll-behavior: contain; }
+#advisors::after { display: none; }
+
+/* ---------- Vysvětlivka po podržení nebo ťuknutí ---------- */
+#tip {
+  position: fixed; z-index: 12; left: 0; top: 0; max-width: min(380px, calc(100vw - 16px)); padding: 8px 14px 9px; pointer-events: none;
+  background: var(--ink); color: var(--paper); border: 2.5px solid var(--gold); border-radius: 14px; font-size: 15px; line-height: 1.25;
+}
+#tip p { margin: 0; }
+#tip p + p { margin-top: 4px; }
+#tip b { color: var(--gold); }
+#tip.peek { display: flex; align-items: center; gap: 12px; max-width: min(460px, calc(100vw - 16px)); padding: 0; background: none; border: 0; }
+#tip.peek > div { padding: 8px 12px; background: var(--ink); border: 2.5px solid var(--gold); border-radius: 14px; }
+.card.big { --card-w: 178px; --card-h: 228px; --art: 82px; flex: none; margin: 8px 0 0 8px; }
+.card.big .name { font-size: 18px; padding-top: 10px; }
+.card.big .text { font-size: 15.5px; }
+.card.big .key { display: none; }
+
+/* ---------- Výzva k otočení ---------- */
+#turn {
+  position: fixed; inset: 0; z-index: 20; display: none; place-content: center; justify-items: center; gap: 10px; padding: 24px; text-align: center;
+  background: var(--night);
+}
+#turn canvas { width: 120px; height: 120px; animation: turn 2.6s ease-in-out infinite; }
+#turn h2 { margin: 0; font-size: 28px; line-height: 1.1; color: var(--gold); }
+#turn p { margin: 0; max-width: 30ch; line-height: 1.35; }
+#turn .small { font-size: 14px; color: #d9c2d6; }
+#turn .btn { margin-top: 10px; }
+@keyframes turn { 0%, 25% { transform: none; } 55%, 90% { transform: rotate(-90deg); } 100% { transform: none; } }
+@media (pointer: coarse) and (orientation: portrait) and (max-width: 560px) {
+  #turn { display: grid; }
+}
+
+/* ---------- Prst místo myši, na telefonu i tabletu ---------- */
+@media (pointer: coarse) {
+  .card .key, .path .key { display: none; }
+  /* Po ťuknutí zůstává prvek „najetý“, karta by tak visela ve vzduchu. */
+  #hand .card:not(.sel):hover, #hand .card:not(.sel):focus-visible, .pick:hover, .option.pick:hover { transform: none; }
+  .tools button:not(.on, .fast):hover, #boss:hover { background: var(--night); }
+  .btn.main:focus-visible { outline: none; }
+  #hand .card.card.drag { transform: scale(.62); transition: none; opacity: .92; z-index: 5; }
+  .btn, .seg button, .version, .unlock, .level, .option, #call, #bpanel button, .tools button { min-height: 44px; }
+  .seg button { min-width: 48px; }
+  .levels { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .level { height: 44px; }
+  .settings input[type=range] { height: 44px; }
+  .games .btn { margin: 0; }
+  .games td { padding-block: 3px; }
+  .loss, .style, .stat, .wave > div, .forecast { cursor: pointer; }
+}
+
+/* ---------- Užší obrazovka: tlačítka vpravo nahoře mají místo slov značky, jinak se nevejdou ---------- */
+@media (max-width: 1080px), (max-height: 500px) and (orientation: landscape) {
+  .tools { flex-wrap: nowrap; }
+  #deck, #pause, #menu { font-size: 0; display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 46px; }
+  #deck::after { content: attr(data-n); font-size: 15px; }
+  #deck::before, #pause::before, #menu::before {
+    content: ''; width: 18px; height: 18px; background: currentColor; -webkit-mask: var(--i) center / contain no-repeat; mask: var(--i) center / contain no-repeat;
+  }
+  #deck::before { --i: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><rect x='1' y='4' width='10' height='14' rx='2'/><path d='M7 2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-4V5a3 3 0 0 0-3-3z'/></svg>"); }
+  #pause::before { --i: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><rect x='3' y='2' width='5' height='16' rx='1.5'/><rect x='12' y='2' width='5' height='16' rx='1.5'/></svg>"); }
+  #pause.on::before { --i: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><path d='M4 2l14 8-14 8z'/></svg>"); }
+  #menu::before { --i: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><rect x='1' y='3' width='18' height='3' rx='1'/><rect x='1' y='9' width='18' height='3' rx='1'/><rect x='1' y='15' width='18' height='3' rx='1'/></svg>"); }
+  #pause.on { background: var(--gold); color: var(--ink); }
+}
+
+/* ---------- Tablet ---------- */
+@media (pointer: coarse) and (max-width: 1080px) and (min-height: 501px) {
+  :root { --card-w: 128px; --card-h: 188px; --art: 66px; }
+}
+@media (pointer: coarse) and (max-width: 900px) and (min-height: 501px) {
+  :root { --card-w: 109px; --art: 56px; }
+  #bottom { grid-template-columns: 96px minmax(0, 1fr) 96px; }
+  .forecast { max-width: 240px; }
+  #call { max-width: 98px; white-space: normal; line-height: 1.1; }
+  .tools button { min-width: 44px; }
+  #hand .card .text { font-size: 12.5px; padding-inline: 3px; }
+  .row .card, .grid .card, .entries .card { --card-w: 136px; --art: 72px; }
+  #advisors:has(:nth-child(3)) { max-width: 190px; }
+}
+
+/* ---------- Telefon na šířku ---------- */
+@media (max-height: 500px) and (orientation: landscape) {
+  :root {
+    --card-w: 112px; --card-h: 124px; --art: 38px;
+    --left: max(8px, env(safe-area-inset-left)); --right: max(8px, env(safe-area-inset-right));
+    --low: max(6px, calc(env(safe-area-inset-bottom) - 6px));
+    --bar: 42px;
+  }
+  small { font-size: 12px; }
+
+  /* Všechno nahoře je v jedné řadě. */
+  #top { display: flex; align-items: stretch; gap: 6px; padding: 5px var(--right) 0 var(--left); height: calc(var(--bar) + 5px); }
+  .stats { flex: none; flex-wrap: nowrap; gap: 6px; }
+  .stat, .wave, .tools button, .forecast, #boss { border-width: 2px; border-radius: 11px; }
+  .stat { min-width: 0; padding: 0 8px 0 5px; gap: 4px; }
+  .stat canvas { width: 24px; }
+  .stat b { font-size: 18px; }
+  .stat small { font-size: 11px; }
+  .stat:not(.gold) small { display: none; }
+
+  #advisors, #advisors:has(:nth-child(3)) { position: static; display: flex; flex-wrap: nowrap; width: auto; max-width: none; gap: 0; transform: none; align-items: center; }
+  #advisors canvas, #advisors:has(:nth-child(3)) canvas { width: 34px; height: 34px; border-width: 2px; pointer-events: none; }
+  #advisors canvas + canvas { margin-left: -14px; }
+  #advisors:has(:nth-child(4)) canvas:nth-child(n + 3) { display: none; }
+  #advisors::after {
+    display: block; content: attr(data-more); margin-left: -8px; padding: 0 5px; border-radius: 99px; background: var(--ink); font-weight: 800; font-size: 12px;
+    line-height: 18px;
+  }
+  #advisors:not(:has(:nth-child(4)))::after { display: none; }
+
+  .wave { flex: 0 1 auto; min-width: 0; margin: 0 auto; padding: 0 4px 0 9px; gap: 8px; }
+  .wave > div { display: flex; flex-wrap: wrap; align-content: center; align-items: baseline; gap: 0 8px; min-width: 0; width: 128px; }
+  .wave b { font-size: 14px; line-height: 1.1; white-space: nowrap; }
+  .wave small { font-size: 12px; white-space: nowrap; }
+  .wave:has(#call[hidden]) > div { width: 168px; }
+  #pips { width: 100%; height: 15px; margin: 0; gap: 2px; pointer-events: none; }
+  .pip { width: 8px; height: 8px; border-width: 1.5px; }
+  .pip.boss { width: 14px; height: 13px; }
+  .pip.boss:last-child { width: 17px; height: 15px; }
+  .pip.boss canvas { transform: translateX(-50%) scale(.7); transform-origin: bottom; }
+  /* Dlouhý popisek nahradí značka a číslo, celý text řekne podržení. */
+  #call { font-size: 0; display: flex; align-items: center; justify-content: center; gap: 4px; }
+  #call { min-height: 34px; align-self: center; padding: 0 9px; }
+  #call[hidden] { display: none; }
+  #call::after { content: attr(data-n); font-size: 14px; }
+  #call::before {
+    content: ''; width: 15px; height: 18px; background: currentColor;
+    --i: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><path d='M1 3l9 7-9 7zM10 3l9 7-9 7z'/></svg>"); -webkit-mask: var(--i) center / contain no-repeat; mask: var(--i) center / contain no-repeat;
+  }
+
+  .tools { flex: none; flex-wrap: nowrap; gap: 5px; }
+  .tools button, #speed { min-width: 42px; min-height: 0; height: 100%; padding: 0 7px; font-size: 14px; }
+
+  #boss, #boss.duo { position: static; transform: none; flex: none; display: flex; gap: 0; align-items: center; justify-content: center; padding: 0 5px; min-width: 42px; }
+  #boss[hidden] { display: none; }
+  #boss small, #boss b { display: none; }
+  #boss.duo canvas + canvas { margin-left: -12px; }
+
+  /* Předpověď ukazuje jen slizy a počty, jména a rady řekne ťuknutí. */
+  .forecast { top: 51px; max-width: 148px; padding: 2px 7px 3px; font-size: 0; }
+  #fore-0 { left: var(--left); }
+  #fore-1 { right: var(--right); }
+  .forecast .hint { display: none; }
+  .forecast .slimes { gap: 0 7px; pointer-events: none; }
+  .forecast .slimes span { font-size: 14px; align-items: center; gap: 1px; }
+  .forecast .slimes canvas { width: 24px !important; height: 24px !important; }
+
+  #banner { top: 56px; font-size: 30px; -webkit-text-stroke-width: 6px; white-space: nowrap; }
+  #feat { top: 52px; }
+  body:has(#modal:not([hidden])) #feat { top: 4px; }
+  #feat canvas { width: 26px; height: 26px; }
+  #feat b { font-size: 15px; }
+  #toast { bottom: calc(var(--card-h) + 20px); padding: 4px 12px; font-size: 14px; }
+
+  #bottom { grid-template-columns: 78px minmax(0, 1fr) 78px; gap: 10px; padding: 0 var(--right) var(--low) var(--left); }
+  #leader, #draw { height: calc(var(--card-h) - 8px); padding: 4px 2px; border-width: 2.5px; border-radius: 14px; line-height: 1.05; }
+  #leader canvas { width: 66px; height: 66px; }
+  #leader b, #draw b { font-size: 13px; }
+  #draw .big { font-size: 28px; margin-bottom: 2px; }
+
+  .card .face { border-width: 2.5px; border-radius: 11px; }
+  .card canvas { object-fit: contain; border-bottom-width: 2.5px; }
+  .card .cost { top: -6px; left: -4px; width: 29px !important; height: 29px; border-width: 2.5px; font-size: 16px; }
+  .card .name { font-size: 13px; padding: 4px 3px 1px; }
+  .card .text { font-size: 11.5px; line-height: 1.1; padding: 0 4px 2px; }
+  .card .style { top: calc(var(--art) - 13px); font-size: 10.5px; padding: 2px 6px 1px; border-width: 1.5px; }
+  .card:has(> .style) .name { padding-top: 7px; }
+  .card .now { top: 4px; left: auto; right: 9px; transform: none; font-size: 11.5px; padding: 1px 5px; }
+  #hand .card.sel { transform: translateY(-14px); }
+  .card.big .name { font-size: 18px; padding: 10px 4px 3px; }
+  .card.big .text { font-size: 15.5px; line-height: 1.14; padding: 0 8px 5px; }
+  .card.big .style { font-size: 12px; top: calc(var(--art) - 14px); }
+
+  #bpanel { width: 250px; padding: 6px 10px 8px; gap: 2px; line-height: 1.1; }
+  #bpanel b { font-size: 15px; }
+  #bpanel button { min-height: 40px; margin-top: 3px; }
+
+  /* Okno zabere skoro celou obrazovku, posouvá se vcelku a tlačítka dole zůstávají vidět. */
+  #modal { padding: 6px var(--right) 6px var(--left); overflow: hidden; }
+  .panel { max-height: 100%; overflow: auto; overscroll-behavior: contain; padding: 10px 18px 0; border-radius: 16px; scrollbar-width: thin; scrollbar-color: #8d6a94 transparent; }
+  .panel::after { content: ''; display: block; height: 10px; }
+  .panel:has(.foot:not(:empty))::after { display: none; }
+  .foot:not(:empty) {
+    position: sticky; bottom: 0; z-index: 2; display: flex; justify-content: center; gap: 8px; margin: 0 -18px; padding: 6px 18px 8px;
+    background: linear-gradient(transparent, var(--night) 10px);
+  }
+  .foot .btn { margin: 0; }
+  .start .foot { justify-content: flex-start; }
+  .btn { font-size: 16px; padding: 6px 16px; line-height: 1.1; }
+  .panel h1, .start h1, .home h1 { font-size: 30px; line-height: 1; margin-bottom: 2px; }
+  .panel h2 { font-size: 22px; margin-bottom: 2px; }
+  .panel p { font-size: 14px; line-height: 1.25; margin-bottom: 6px; max-width: 90ch; }
+  .panel .row { gap: 12px; margin: 10px 0 6px; }
+  .grid, .entries, .scroll, .summary, .feats { max-height: none; height: auto; overflow: visible; margin-block: 6px; }
+  .grid { gap: 12px 8px; padding: 8px 4px; }
+  .entries { gap: 12px 8px; padding: 4px 0; }
+  /* Co vylepšení změní, musí být vidět hned po výběru karty. */
+  .panel > .grid + p { position: sticky; bottom: 48px; z-index: 2; margin: 0 -18px; padding: 4px 18px 10px; background: var(--night); max-width: none; color: var(--paper); }
+  .scroll:has(.games) { overflow: auto hidden; }
+
+  /* Karta k výběru má víc místa než v ruce, na celý text stačí. */
+  .row .card, .grid .card, .entries .card { --card-w: 134px; --card-h: 168px; --art: 50px; }
+  .row .card .name, .grid .card .name, .entries .card .name { font-size: 14.5px; }
+  .row .card .text, .grid .card .text, .entries .card .text { font-size: 13px; }
+
+  .person { display: grid; grid-template-columns: 62px 1fr; gap: 0 8px; align-items: center; align-content: center; width: 224px; padding: 8px; border-radius: 13px; text-align: left; font-size: 14px; }
+  .person canvas { width: 62px; height: 62px; margin: 0; grid-row: 1 / span 4; align-self: center; }
+  .person b { font-size: 16px; align-self: end; }
+  .person span:not(.lock) { grid-column: 2; justify-self: start; line-height: 1.15; }
+  .person .lock { top: auto; right: auto; left: 8px; bottom: 6px; }
+
+  .path { width: min(330px, calc(50% - 8px)); padding: 8px 10px; gap: 3px; border-radius: 14px; font-size: 14px; }
+  .path > b { font-size: 17px; }
+  .path .tag { padding: 1px 9px; }
+  .sides { min-height: 0; margin: 0; }
+  .sides .slimes canvas { width: 30px !important; height: 30px !important; }
+  .sides .slimes span { font-size: 15px; }
+  .path .hint { font-size: 12.5px; line-height: 1.1; }
+  .path .reward { padding-top: 4px; }
+  .event, .boss { grid-template-columns: 130px 1fr; gap: 16px; width: 660px; }
+  .event { align-items: start; }
+  .event canvas { width: 130px; height: 108px; position: sticky; top: 0; }
+  .panel .boss canvas { width: 130px !important; height: 130px !important; }
+  .boss.duo { grid-template-columns: 76px 1fr; }
+  .panel .boss.duo canvas { width: 76px !important; height: 76px !important; }
+  .boss { margin-bottom: 8px; }
+  .boss h3 { margin: 4px 0 0; font-size: 16px; }
+  .option { padding: 5px 12px; margin-top: 6px; font-size: 14px; line-height: 1.15; }
+  .option b { font-size: 16px; }
+
+  .start { grid-template-columns: 1fr; }
+  .menu { width: 620px; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 6px; }
+  .menu .btn { font-size: 16px; padding: 4px 16px; align-items: center; align-content: center; }
+  .menu .btn.main { grid-column: 1 / -1; }
+  .menu .btn small { font-size: 12.5px; }
+  .start .starbar { max-width: 620px; }
+  .starbar { margin-bottom: 4px; }
+  .starbar b { font-size: 20px; }
+  .starbar span { font-size: 14px; }
+  .track { height: 12px; }
+  .version { margin: 0; }
+  .how { gap: 5px; margin-bottom: 4px; max-width: none; line-height: 1.2; font-size: 15px; }
+
+  .panel.home { width: 860px; padding-block: 10px 0; }
+  .unlock canvas { height: 40px; }
+  .unlock span, .unlock small { font-size: 12.5px; }
+  .choices { gap: 16px; margin-bottom: 4px; }
+  .choices h3 { font-size: 16px; margin-bottom: 3px; }
+  .level { height: 40px; min-height: 0; }
+  .mods { font-size: 14px; line-height: 1.2; margin-top: 5px; }
+  .leader { grid-template-columns: 44px 1fr; min-height: 46px; font-size: 15px; }
+  .leader canvas { width: 44px; height: 44px; }
+
+  .seg button { font-size: 15px; padding: 4px 12px; min-height: 40px; }
+  .glossary { margin: 4px 0; }
+  .entry { width: calc(50% - 6px); grid-template-columns: 60px 1fr; gap: 8px; padding: 6px 10px 8px 6px; font-size: 14px; }
+  .entry > canvas { width: 60px; height: 60px; }
+  .entry h3 { font-size: 17px; }
+  .entry p { font-size: 13px; line-height: 1.15; }
+  .settings { margin: 4px 0; }
+  .settings .line { min-height: 52px; padding: 5px 0; }
+  .report { height: 150px; margin-bottom: 8px; }
+  .prizes canvas { height: 52px; }
+  .feat { padding: 4px 10px 5px 6px; grid-template-columns: 30px 1fr; }
+  .feat canvas { width: 30px; height: 30px; }
+  .feat b { font-size: 15px; }
+  .feat span { font-size: 13px; }
+
+  .sums { margin: 6px 0; gap: 4px 24px; font-size: 14px; }
+  .sums b { font-size: 22px; }
+  .summary .why { font-size: 16px; }
+}
+
+/* Telefon s lištou prohlížeče: zbývá jen asi 300 bodů. */
+@media (max-height: 345px) and (orientation: landscape) {
+  :root { --card-h: 112px; --art: 34px; --bar: 40px; }
+  .card .text { font-size: 11px; line-height: 1.06; }
+  .card .name { font-size: 12.5px; }
+  #leader canvas { width: 58px; height: 58px; }
+  .forecast { top: 48px; }
+  #banner, #feat { top: 46px; }
+}
+
+/* Užší telefon: co jde zmáčknout, to se zmáčkne. */
+@media (max-height: 500px) and (max-width: 720px) and (orientation: landscape) {
+  :root { --card-w: 104px; }
+  #top { gap: 4px; }
+  .stats, .tools { gap: 4px; }
+  .wave > div { flex: none; width: 116px; gap: 0 4px; }
+  .wave b { font-size: 13px; }
+  .wave small { font-size: 11px; }
+  .stat { padding-right: 6px; gap: 3px; }
+  .stat canvas { width: 20px; }
+  .stat b { font-size: 16px; }
+  #call { padding: 0 7px; }
+  #call::before { display: none; }
+  #advisors canvas, #advisors:has(:nth-child(3)) canvas { width: 30px; height: 30px; }
+  #advisors canvas + canvas { margin-left: -18px; }
+  .wave { padding-left: 6px; gap: 4px; }
+  #pips { gap: 1px; }
+  .tools button, #speed, #boss { min-width: 38px; }
+  #bottom { grid-template-columns: 70px minmax(0, 1fr) 70px; gap: 6px; }
+  .person { width: calc(50% - 8px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #turn canvas { animation: none; transform: rotate(-90deg); }
+}

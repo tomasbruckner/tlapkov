@@ -2,6 +2,7 @@
 import { tr } from '../i18n.ts';
 import type { Setup } from '../sim/game.ts';
 import { app, cancel, newGame, note, saveGame, scene } from './app.ts';
+import { touch } from './device.ts';
 import { $ } from './dom.ts';
 import { banner, toast } from './feedback.ts';
 import { clearHand } from './hand.ts';
@@ -67,6 +68,6 @@ export function resume(): void {
   app.ended = false; // po výhře se znovu ukáže okno s volbou, jestli hrát dál
   app.shownChoice = null;
   togglePause(app.restored);
-  if (app.restored && app.paused) toast(tr('Až se rozkoukáš, pokračuj mezerníkem'));
+  if (app.restored && app.paused) toast(touch ? tr('Až se rozkoukáš, pokračuj tlačítkem nahoře') : tr('Až se rozkoukáš, pokračuj mezerníkem'));
   app.restored = false;
 }

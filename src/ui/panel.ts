@@ -3,9 +3,20 @@ import { tr } from '../i18n.ts';
 import { audio } from './app.ts';
 import { $, button, el } from './dom.ts';
 
+const isButton = (e: Node | string) => e instanceof HTMLButtonElement && e.classList.contains('btn');
+
+/** Tlačítka na konci okna. V telefonu zůstávají vidět, i když se obsah posouvá. */
+export function foot(...buttons: (Node | string)[]): HTMLElement {
+  const f = el('div', 'foot');
+  f.append(...buttons);
+  return f;
+}
+
 export function showPanel(...content: (Node | string)[]): HTMLElement {
   const panel = el('div', 'panel');
-  panel.append(...content);
+  let end = content.length;
+  while (end && isButton(content[end - 1])) end--;
+  panel.append(...content.slice(0, end), foot(...content.slice(end)));
   const modal = $('modal');
   modal.replaceChildren(panel);
   modal.hidden = false;
