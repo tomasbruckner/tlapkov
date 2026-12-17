@@ -1,13 +1,19 @@
 // Kreslení bojiště. Ze hry jen čte, nikdy ji nemění.
 import { num, tr } from '../i18n.ts';
-import { ENEMIES, UNITS } from '../sim/data.ts';
+import { BOSSES, ENEMIES, UNITS } from '../sim/data.ts';
 import type { CardKey, EnemyKey, Side, TargetKind, UnitKey } from '../sim/data.ts';
 import { wallX } from '../sim/game.ts';
 import type { Building, Game, GameEvent, Target, Unit, Wall } from '../sim/game.ts';
 import type { Town } from '../sim/progress.ts';
 import {
-  DECOR_ART, FRONT_DECOR, INK, UNIT_LOOKS, drawBuilding, drawCat, drawHall, drawPuddle, drawSlime, drawStuck, drawWall, fish, shadow, slimeColor, yarn,
+  DECOR_ART, FAR_DECOR, FRONT_DECOR, INK, UNIT_LOOKS, drawBuilding, drawCat, drawHall, drawPuddle, drawSlime, drawStuck, drawWall, fish, shadow, slimeColor, yarn,
 } from './art.ts';
+import { STRIKE, drawFighter, drawTrail } from './attacks.ts';
+import { Coins } from './coins.ts';
+import { Effects, shotTail } from './effects.ts';
+import { calm } from './motion.ts';
+import { CAT, HALL, HOUSE, SQUARE, Sprites } from './sprites.ts';
+import { Townsfolk } from './townsfolk.ts';
 
 const VIEW = 1500; // kolik světových jednotek se vejde na šířku; slizy přicházejí zpoza okraje
 const FONT = '"Baloo 2 Variable", "Trebuchet MS", sans-serif';
@@ -22,6 +28,11 @@ interface Shot { x0: number; x1: number; y0: number; y1: number; age: number; du
 interface Runner { x: number; dir: number; key: UnitKey; age: number }
 interface Sweep { k: 'yarn' | 'salt'; side: Side; age: number }
 interface Ring { x: number; color: string; age: number }
+/** Kde byl který sliz nakreslený naposledy, ať se rozplácne přesně tam. */
+interface Seen { key: EnemyKey; d: number; side: Side; x: number; y: number }
+interface Swing { key: UnitKey; x: number; y: number; dir: number; p: number }
+
+const MAX_TEXTS = 40;
 
 export interface Aim {
   /** Co míří: karta na stranu, na hradbu, budova na místo ve městě, nebo přesun vybraných. */
@@ -48,7 +59,8 @@ export class Scene {
   private flash = 0;
   /** Výzdoba města podle nasbíraných hvězdiček. */
   town: Town = { decors: [], paws: 0 };
-  private calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /** Počítadlo rybek: kam mají doletět a co udělat, když doletí. */
+  purse = { at: () => ({ x: 40, y: 34 }), land: () => {} };
 
   private blobs: Blob[] = [];
   private texts: Text[] = [];
@@ -56,6 +68,12 @@ export class Scene {
   private runners: Runner[] = [];
   private sweeps: Sweep[] = [];
   private rings: Ring[] = [];
+  private seen: Seen[] = [];
+  private swings: Swing[] = [];
+  private fx = new Effects();
+  private folk = new Townsfolk();
+  private coins = new Coins(() => this.purse.land());
+  private sprites = new Sprites();
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -69,6 +87,10 @@ export class Scene {
     this.runners = [];
     this.sweeps = [];
     this.rings = [];
+    this.seen = [];
+    this.fx.clear();
+    this.folk.clear();
+    this.coins.clear();
     this.shake = this.flash = 0;
   }
 
@@ -86,6 +108,7 @@ export class Scene {
     const b = this.bg.getContext('2d')!;
     b.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.paintBackground(b);
+    this.sprites.scale(this.S * dpr);
   }
 
   worldX(px: number): number { return (px - this.W / 2) / this.S; }
@@ -121,6 +144,12 @@ export class Scene {
     return { left: this.screenX(x), top: this.ground - 118 * this.S };
   }
 
+  /** Bod na obrazovce, kam letí karta zahraná na tenhle cíl. */
+  spot(t: Target, game: Game): { x: number; y: number } {
+    const wall = game.walls[t.side][t.ring ?? 0];
+    return { x: this.screenX(t.x ?? (wall ? wallX(wall) : 0)), y: this.ground - 60 * this.S };
+  }
+
   unitAt(px: number, py: number, game: Game): Unit | null {
     let best: Unit | null = null;
     let dist = 30 * this.S + 8;
@@ -148,6 +177,7 @@ export class Scene {
   // ---------- Události ----------
 
   consume(events: GameEvent[]): void {
+    const still = calm();
     for (const e of events) {
       switch (e.k) {
         case 'shot':
@@ -158,24 +188,30 @@ export class Scene {
           break;
         case 'hit':
           this.say(e.x, -e.r * 1.7 - 8, num(e.n), '#fff', 15 + Math.min(9, e.n));
-          this.spray(e.x, -e.r, 3, '#ffffff', 60);
+          this.fx.hit(e.x, e.r);
           break;
         case 'splat': {
           const r = ENEMIES[e.key].radius;
+          if (!(e.key in BOSSES)) {
+            const at = this.lastSeen(e.key, e.x);
+            this.fx.splat(e.key, at?.x ?? e.x, at?.y ?? 4, still);
+            if (r > 40) this.shake = 10;
+            break;
+          }
           this.spray(e.x, -r, 8 + r / 3, slimeColor(e.key), 150 + r * 2);
           if (r > 40) this.shake = 10;
           break;
         }
         case 'flee': this.runners.push({ x: e.x, dir: e.x > 0 ? -1 : 1, key: e.key, age: 0 }); break;
         case 'heal': this.say(e.x, -88, `+${num(e.n)}`, '#8ff0c0', 17); break;
-        case 'gold': this.say(0, -212, `+${num(e.n)}`, '#ffd24d', e.why === 'tax' ? 24 : 28, true); break;
+        case 'gold': this.say(0, -212, `+${num(e.n)}`, '#ffd24d', e.why === 'tax' ? 24 : 28, true); if (!still) this.payOut(e.n, e.why === 'tax'); break;
         case 'wallHit':
-          this.spray(e.x, -40, 3, '#cfc6d6', 80);
+          this.fx.wallHit(e.x, still);
           this.shake = Math.max(this.shake, 2);
           break;
         case 'wallFall':
-          this.spray(e.x, -60, 26, '#a89db3', 190);
-          this.shake = 14;
+          this.fx.wallFall(e.x, still);
+          this.shake = 22;
           this.say(e.x, -130, tr('Hradba padla!'), '#ff8a76', 30);
           break;
         case 'rage':
@@ -193,10 +229,15 @@ export class Scene {
           break;
         case 'unload': this.spray(e.x, -50, 14, slimeColor('maly'), 170); break;
         case 'mend': this.rings.push({ x: e.x, color: '#8ff0c0', age: 0 }); break;
-        case 'hallHit': this.shake = Math.max(this.shake, 6); this.flash = 0.35; break;
-        case 'build': this.spray(e.x, -10, 14, '#f3dcb4', 110); break;
+        case 'hallHit':
+          this.shake = Math.max(this.shake, 6);
+          if (still) this.rings.push({ x: 0, color: '#ff8a76', age: 0 });
+          else this.flash = 0.35;
+          this.fx.hallHit(still);
+          break;
+        case 'build': this.fx.build(e.x, still); break;
         case 'upgrade':
-          this.spray(e.x, -60, 18, '#ffd24d', 150);
+          this.fx.upgrade(e.x, still);
           this.rings.push({ x: e.x, color: '#ffd24d', age: 0 });
           break;
         case 'yarn':
@@ -207,7 +248,7 @@ export class Scene {
         case 'cream': for (const d of [380, 540, 700]) this.spray((e.side ? 1 : -1) * d, -8, 12, '#fffaf0', 130); break;
         case 'fireworks':
           ['#e0567a', '#ffd24d', '#58d3c0', '#b794e8'].forEach((color, i) =>
-            this.spray((e.side ? 1 : -1) * (340 + i * 120), -150 - (i % 2) * 60, 16, color, 190));
+            this.fx.firework((e.side ? 1 : -1) * (340 + i * 120), -190 - (i % 2) * 70, color, i * 0.1, still));
           break;
         case 'spell': this.rings.push({ x: e.x, color: '#b794e8', age: 0 }); break;
         case 'purse': this.spray(e.x, -60, 22, '#ffd24d', 170); break;
@@ -216,7 +257,23 @@ export class Scene {
     }
   }
 
+  /** Poslední místo slizu, který se právě rozplácl. Událost zná jen jeho polohu v pravidlech. */
+  private lastSeen(key: EnemyKey, x: number): Seen | undefined {
+    const side: Side = x < 0 ? 0 : 1;
+    const near = this.seen.filter((o) => o.key === key && o.side === side).sort((a, b) => Math.abs(a.d - Math.abs(x)) - Math.abs(b.d - Math.abs(x)))[0];
+    if (near) this.seen.splice(this.seen.indexOf(near), 1);
+    return near;
+  }
+
+  /** Rybky letí k počítadlu: daň od obyvatelek z náměstí, ostatní z radnice. */
+  private payOut(n: number, tax: boolean): void {
+    const from = (tax ? this.folk.pay() : []).map((x) => ({ x: this.screenX(x), y: this.ground - 44 * this.S }));
+    while (from.length < Math.min(6, Math.ceil(n / 2))) from.push({ x: this.screenX((from.length % 3 - 1) * 16), y: this.ground - 60 * this.S });
+    this.coins.launch(from, this.purse.at());
+  }
+
   private say(x: number, y: number, text: string, color: string, size: number, icon = false): void {
+    if (this.texts.length >= MAX_TEXTS) this.texts.shift();
     this.texts.push({ x: x + (Math.random() - 0.5) * 18, y, text, color, size, age: 0, icon });
   }
 
@@ -238,7 +295,7 @@ export class Scene {
     const c = this.c;
     c.save();
     c.drawImage(this.bg, 0, 0, this.W, this.H);
-    if (this.shake > 0.2 && !this.calm) {
+    if (this.shake > 0.2 && !calm()) {
       c.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake);
     }
     this.shake *= Math.pow(0.02, dt);
@@ -247,6 +304,7 @@ export class Scene {
     c.translate(this.W / 2, this.ground);
     c.scale(this.S, this.S);
     this.age(dt);
+    this.folk.step(dt, game.free, game.phase === 'lost' || game.enemies.some((e) => e.d < 215));
 
     this.drawAim(c, game, aim);
     for (const p of game.puddles) this.at((p.side ? 1 : -1) * p.d, 7, 1, () => drawPuddle(c, p.key, p.r, p.left, this.t));
@@ -261,16 +319,25 @@ export class Scene {
     }
     c.globalAlpha = 1;
 
+    this.fx.drawBack(c);
     this.drawTown(c, game, aim.building);
+    this.drawFolk(c, game);
     this.drawUnits(c, game, alpha, aim, false);
-    for (const w of game.walls.flat()) this.at(wallX(w), 4, 1, () => {
+    for (const w of game.walls.flat()) this.at(wallX(w) + this.fx.sway(wallX(w)), 4, 1, () => {
+      c.save();
+      c.scale(...this.fx.stretch(wallX(w)));
       drawWall(c, w.up ? w.hp / w.max : 0, w.outer);
+      c.restore();
       if (w.up) this.bar(c, -126 + (w.outer ? 14 : 0), 52, w.hp / w.max, '#9fd8ff', `${Math.ceil(w.hp)}`);
     });
     this.drawUnits(c, game, alpha, aim, true);
     this.drawEnemies(c, game, alpha);
+    this.fx.drawSplats(c);
+    for (const s of this.swings) this.at(s.x, s.y, s.dir, () => drawTrail(c, s.key, s.p));
     this.drawEffects(c);
     c.restore();
+    this.coins.draw(c);
+    this.sprites.tidy();
 
     this.drawArrows(c, game);
     if (this.flash > 0) {
@@ -311,7 +378,18 @@ export class Scene {
 
   private drawTown(c: CanvasRenderingContext2D, game: Game, chosen: number | null): void {
     const decor = (front: boolean) => {
-      for (const key of this.town.decors) if (FRONT_DECOR.has(key) === front) this.at(0, 0, 1, () => DECOR_ART[key](c, this.t));
+      const keys = this.town.decors.filter((key) => FRONT_DECOR.has(key) === front);
+      // Co je daleko od náměstí, se do společného obrázku nevejde.
+      for (const key of keys) if (FAR_DECOR.has(key)) this.at(0, 0, 1, () => DECOR_ART[key](c, this.t));
+      const near = keys.filter((key) => !FAR_DECOR.has(key));
+      if (!near.length) return;
+      this.sprites.hold(c, `d${front}`, near.join(), 15, SQUARE, (o) => {
+        for (const key of near) {
+          o.save();
+          DECOR_ART[key](o, this.t);
+          o.restore();
+        }
+      });
     };
     decor(false);
     const used = new Map(game.buildings.map((b) => [b.x, b]));
@@ -337,34 +415,59 @@ export class Scene {
           c.strokeStyle = '#fff6e0';
           c.stroke();
         }
-        const pop = Math.min(1, (game.time - b.builtAt) / 0.35);
-        const k = pop < 1 ? 0.6 + 0.4 * pop + Math.sin(pop * Math.PI) * 0.2 : 1;
         shadow(c, 36);
-        c.scale(k, k);
+        c.scale(...this.fx.stretch(x));
         if ((b.key === 'vez' || b.key === 'katapult' || b.key === 'balista') && b.side === 0) c.scale(-1, 1);
         // Za padlou hradbou je budova zavřená.
-        if (!game.working(b)) {
-          c.globalAlpha = 0.55;
-          c.filter = 'grayscale(0.9)';
-        }
-        drawBuilding(c, b.key, this.t, b.level);
+        const open = game.working(b);
+        if (!open) c.globalAlpha = 0.55;
+        this.sprites.hold(c, `b${x}`, `${b.key}${b.level}${open}`, open ? 15 : 2, HOUSE, (o) => {
+          if (!open) o.filter = 'grayscale(0.9)';
+          drawBuilding(o, b.key, this.t, b.level);
+        });
       });
     }
-    this.at(0, 2, 1, () => {
+    this.at(this.fx.sway(0), 2, 1, () => {
       shadow(c, 72);
-      drawHall(c, this.t, game.hall / 100, this.town.paws);
+      this.sprites.hold(c, 'hall', `${game.hall < 67}${game.hall < 34}${this.town.paws}`, 20, HALL, (o) => drawHall(o, this.t, game.hall / 100, this.town.paws));
       if (game.hall < 100) this.bar(c, -212, 96, game.hall / 100, '#ff9a86', `${Math.ceil(game.hall)}`);
     });
     decor(true);
   }
 
+  /** Volné obyvatelky na náměstí. Po výhře poskakují. */
+  private drawFolk(c: CanvasRenderingContext2D, game: Game): void {
+    for (const r of this.folk.list) {
+      const t = this.t + r.id * 2.3;
+      const walk = r.wait <= 0;
+      const hop = game.phase === 'won' ? Math.abs(Math.sin(t * 7)) * 14 : Math.sin((r.hop / 0.35) * Math.PI) * 13;
+      this.at(r.x, 10 + (r.id % 3) * 3, r.goal < r.x ? -1 : 1, () => {
+        c.scale(0.6, 0.6);
+        shadow(c, 18);
+        c.translate(0, -Math.max(0, r.hop > 0 || game.phase === 'won' ? hop : 0));
+        this.sprites.hold(c, `o${r.id}`, '', walk ? 30 : 12, CAT, (o) => drawCat(o, r.look, { t, walk }));
+      });
+    }
+  }
+
+  /** Kolik z útoku uplynulo, 1 a víc je klid. Trubačka neútočí, v boji troubí do rytmu. */
+  private swingOf(u: Unit, game: Game): number {
+    if (!UNITS[u.key].haste) return (game.time - u.atkAt) / STRIKE;
+    const busy = u.atPost && game.enemies.some((e) => e.side === u.wall.side && e.d < u.wall.d + 200);
+    return busy ? ((game.time + u.id * 0.37) % 1.1) / STRIKE : 1;
+  }
+
   private drawUnits(c: CanvasRenderingContext2D, game: Game, alpha: number, aim: Aim, front: boolean): void {
     const list = game.units.filter((u) => !u.inside && UNITS[u.key].front === front).sort((a, b) => this.depth(a) - this.depth(b));
+    const still = calm();
+    if (!front) this.swings = [];
     for (const u of list) {
       const x = u.px + (u.x - u.px) * alpha;
       const walk = !u.atPost || Math.abs(u.x - u.px) > 0.5;
       const home = u.wall.side === 0 ? -1 : 1;
       const dir = Math.abs(u.x - u.px) > 0.5 ? Math.sign(u.x - u.px) : home;
+      const p = this.swingOf(u, game);
+      if (p > 0 && p < 1) this.swings.push({ key: u.key, x, y: this.depth(u), dir, p });
       this.at(x, this.depth(u), dir, () => {
         if (aim.selected.has(u.id)) {
           c.beginPath();
@@ -375,11 +478,10 @@ export class Scene {
           c.strokeStyle = '#fff6e0';
           c.stroke();
         } else shadow(c, 18);
-        drawCat(c, UNIT_LOOKS[u.key], {
-          t: this.t + u.id * 1.37, walk, up: u.card,
-          swing: (game.time - u.atkAt) / 0.28,
-          hurt: game.time - u.hurtAt < 0.18,
-        });
+        const pose = { t: this.t + u.id * 1.37, walk, up: u.card, hurt: game.time - u.hurtAt < 0.18 };
+        if (game.phase === 'won' && !still) c.translate(0, -Math.abs(Math.sin(pose.t * 7)) * 16);
+        if (walk || p < 1) drawFighter(c, u.key, pose, p, still);
+        else this.sprites.hold(c, `u${u.id}`, `${pose.hurt}`, 14, CAT, (o) => drawCat(o, UNIT_LOOKS[u.key], pose));
         if (u.hp < u.max - 0.5) this.bar(c, -100, 34, u.hp / u.max, '#8ff0a0');
       });
     }
@@ -387,6 +489,7 @@ export class Scene {
 
   private drawEnemies(c: CanvasRenderingContext2D, game: Game, alpha: number): void {
     const list = [...game.enemies].sort((a, b) => ENEMIES[b.key].radius - ENEMIES[a.key].radius || this.depth(a) - this.depth(b));
+    this.seen = [];
     for (const e of list) {
       const r = ENEMIES[e.key].radius;
       // Rozestup, aby se slizy u hradby úplně nepřekrývaly.
@@ -394,9 +497,10 @@ export class Scene {
       const d = e.pd + (e.d - e.pd) * alpha + gap;
       const s = e.side === 0 ? -1 : 1;
       const prey = game.swallowed(e);
+      this.seen.push({ key: e.key, d: e.d, side: e.side, x: s * d, y: this.depth(e) + 4 });
       this.at(s * d, this.depth(e) + 4, s, () => {
         shadow(c, r);
-        drawSlime(c, e.key, {
+        this.sprites.slime(c, e.key, {
           t: this.t + e.id * 0.83, moving: Math.abs(e.d - e.pd) > 0.01,
           swing: (game.time - e.atkAt) / 0.3,
           hurt: game.time - e.hurtAt < 0.14, rage: game.enraged(e),
@@ -524,7 +628,10 @@ export class Scene {
     for (const r of this.runners) r.x += r.dir * 260 * dt;
     this.blobs = live(this.blobs, (o) => o.life);
     this.texts = live(this.texts, () => 1.1);
+    for (const s of this.shots) if (s.age + dt >= s.dur) this.fx.land(s.who, s.x1, s.y1, calm());
     this.shots = live(this.shots, (o) => o.dur);
+    this.fx.step(dt);
+    this.coins.step(dt);
     this.runners = live(this.runners, (o) => (Math.abs(o.x) < 25 ? 0 : 4));
     this.sweeps = live(this.sweeps, () => 0.9);
     this.rings = live(this.rings, () => 0.8);
@@ -547,7 +654,9 @@ export class Scene {
       const p = s.age / s.dur;
       const x = s.x0 + (s.x1 - s.x0) * p;
       const arc = s.who === 'katapult' ? 130 : s.who === 'bomberka' || s.who === 'kralovna' ? 70 : 12;
-      const y = s.y0 + (s.y1 - s.y0) * p - Math.sin(p * Math.PI) * arc;
+      const at = (q: number): [number, number] => [s.x0 + (s.x1 - s.x0) * q, s.y0 + (s.y1 - s.y0) * q - Math.sin(q * Math.PI) * arc];
+      const y = at(p)[1];
+      shotTail(c, s.who, p, at);
       if (s.who === 'bomberka') {
         yarn(c, x, y, 9, '#e0567a', this.t * 14);
         continue;
@@ -611,6 +720,8 @@ export class Scene {
         c.stroke();
       }
     }
+    c.globalAlpha = 1;
+    this.fx.drawFront(c);
     for (const b of this.blobs) {
       c.globalAlpha = 1 - b.age / b.life;
       c.fillStyle = b.color;

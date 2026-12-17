@@ -1,5 +1,6 @@
 import '@fontsource-variable/baloo-2';
 import './style.css';
+import './motion.css';
 import { LANG_KEY, lang, tr } from '../i18n.ts';
 import { STEP } from '../sim/bot.ts';
 import { BOSSES, CARDS } from '../sim/data.ts';
