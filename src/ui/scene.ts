@@ -1,12 +1,12 @@
 // Kreslení bojiště. Ze hry jen čte, nikdy ji nemění.
 import { num, tr } from '../i18n.ts';
-import { BOSSES, ENEMIES, UNITS } from '../sim/data.ts';
+import { BOSSES, ENEMIES } from '../sim/data.ts';
 import type { CardKey, EnemyKey, Side, TargetKind, UnitKey } from '../sim/data.ts';
-import { wallX } from '../sim/game.ts';
+import { statsOf, wallX } from '../sim/game.ts';
 import type { Building, Game, GameEvent, Target, Unit, Wall } from '../sim/game.ts';
 import type { Town } from '../sim/progress.ts';
 import {
-  DECOR_ART, FAR_DECOR, FRONT_DECOR, INK, UNIT_LOOKS, drawBuilding, drawCat, drawHall, drawPuddle, drawSlime, drawStuck, drawWall, fish, shadow, slimeColor, yarn,
+  DECOR_ART, FAR_DECOR, FRONT_DECOR, INK, drawBuilding, drawCat, drawHall, drawPuddle, drawSlime, drawStuck, drawWall, fish, shadow, slimeColor, unitLook, yarn,
 } from './art.ts';
 import { STRIKE, drawFighter, drawTrail } from './attacks.ts';
 import { Coins } from './coins.ts';
@@ -25,7 +25,7 @@ interface Blob { x: number; y: number; vx: number; vy: number; r: number; color:
 interface Text { x: number; y: number; text: string; color: string; size: number; age: number; icon?: boolean }
 type Shooter = Extract<GameEvent, { k: 'shot' }>['who'];
 interface Shot { x0: number; x1: number; y0: number; y1: number; age: number; dur: number; who: Shooter }
-interface Runner { x: number; dir: number; key: UnitKey; age: number }
+interface Runner { x: number; dir: number; key: UnitKey; alt: boolean; age: number }
 interface Sweep { k: 'yarn' | 'salt'; side: Side; age: number }
 interface Ring { x: number; color: string; age: number }
 /** Kde byl který sliz nakreslený naposledy, ať se rozplácne přesně tam. */
@@ -202,7 +202,7 @@ export class Scene {
           if (r > 40) this.shake = 10;
           break;
         }
-        case 'flee': this.runners.push({ x: e.x, dir: e.x > 0 ? -1 : 1, key: e.key, age: 0 }); break;
+        case 'flee': this.runners.push({ x: e.x, dir: e.x > 0 ? -1 : 1, key: e.key, alt: e.alt, age: 0 }); break;
         case 'heal': this.say(e.x, -88, `+${num(e.n)}`, '#8ff0c0', 17); break;
         case 'gold': this.say(0, -212, `+${num(e.n)}`, '#ffd24d', e.why === 'tax' ? 24 : 28, true); if (!still) this.payOut(e.n, e.why === 'tax'); break;
         case 'wallHit':
@@ -452,13 +452,14 @@ export class Scene {
 
   /** Kolik z útoku uplynulo, 1 a víc je klid. Trubačka neútočí, v boji troubí do rytmu. */
   private swingOf(u: Unit, game: Game): number {
-    if (!UNITS[u.key].haste) return (game.time - u.atkAt) / STRIKE;
+    const { haste, daunt } = statsOf(u);
+    if (!haste && !daunt) return (game.time - u.atkAt) / STRIKE;
     const busy = u.atPost && game.enemies.some((e) => e.side === u.wall.side && e.d < u.wall.d + 200);
     return busy ? ((game.time + u.id * 0.37) % 1.1) / STRIKE : 1;
   }
 
   private drawUnits(c: CanvasRenderingContext2D, game: Game, alpha: number, aim: Aim, front: boolean): void {
-    const list = game.units.filter((u) => !u.inside && UNITS[u.key].front === front).sort((a, b) => this.depth(a) - this.depth(b));
+    const list = game.units.filter((u) => !u.inside && statsOf(u).front === front).sort((a, b) => this.depth(a) - this.depth(b));
     const still = calm();
     if (!front) this.swings = [];
     for (const u of list) {
@@ -478,10 +479,11 @@ export class Scene {
           c.strokeStyle = '#fff6e0';
           c.stroke();
         } else shadow(c, 18);
-        const pose = { t: this.t + u.id * 1.37, walk, up: u.card, hurt: game.time - u.hurtAt < 0.18 };
+        const look = unitLook(u.key, u.alt);
+        const pose = { t: this.t + u.id * 1.37, walk, up: u.card, alt: u.alt, hurt: game.time - u.hurtAt < 0.18 };
         if (game.phase === 'won' && !still) c.translate(0, -Math.abs(Math.sin(pose.t * 7)) * 16);
-        if (walk || p < 1) drawFighter(c, u.key, pose, p, still);
-        else this.sprites.hold(c, `u${u.id}`, `${pose.hurt}`, 14, CAT, (o) => drawCat(o, UNIT_LOOKS[u.key], pose));
+        if (walk || p < 1) drawFighter(c, u.key, pose, p, still, look);
+        else this.sprites.hold(c, `u${u.id}`, `${pose.hurt}`, 14, CAT, (o) => drawCat(o, look, pose));
         if (u.hp < u.max - 0.5) this.bar(c, -100, 34, u.hp / u.max, '#8ff0a0');
       });
     }
@@ -504,7 +506,7 @@ export class Scene {
           t: this.t + e.id * 0.83, moving: Math.abs(e.d - e.pd) > 0.01,
           swing: (game.time - e.atkAt) / 0.3,
           hurt: game.time - e.hurtAt < 0.14, rage: game.enraged(e),
-          prey: prey && UNIT_LOOKS[prey.key], riders: e.riders,
+          prey: prey && unitLook(prey.key, prey.alt), riders: e.riders,
         });
         const stuck = game.puddleAt(e);
         if (stuck) drawStuck(c, stuck.key, r);
@@ -641,7 +643,7 @@ export class Scene {
     for (const r of this.runners) {
       this.at(r.x, 8, r.dir, () => {
         shadow(c, 18);
-        drawCat(c, UNIT_LOOKS[r.key], { t: this.t, walk: true, hurt: true });
+        drawCat(c, unitLook(r.key, r.alt), { t: this.t, walk: true, hurt: true });
         c.fillStyle = 'rgba(140,220,110,.85)';
         for (const [x, y, q] of [[-8, -72, 7], [6, -30, 6], [-10, -24, 5], [12, -62, 4]]) {
           c.beginPath();

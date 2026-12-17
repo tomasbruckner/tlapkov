@@ -42,13 +42,14 @@ export const waveOfMul = (mul: number, sent: number): number =>
 
 /**
  * Rozdělí ránu obránkyně. Kdo zrychluje, má zásluhu na útocích navíc, a kdo přidává sílu, na přidané síle.
- * `bonus` = jakou část síly přidal Tréninkový dvorek, `meow` a `haste` = kolikrát rychleji díky nim útočí.
+ * `bonus` = jakou část síly přidal Tréninkový dvorek, `cheer` = jakou Roztleskávačky, `meow` a `haste` = kolikrát rychleji díky nim útočí.
  */
-export function share(who: CardKey, bonus: number, meow: number, meowBy: Source, haste: number): Credit {
+export function share(who: CardKey, bonus: number, meow: number, meowBy: Source, haste: number, cheer = 0): Credit {
   const more = meow - 1 + (haste - 1);
   const extra = more > 0 ? 1 - 1 / (meow * haste) : 0;
-  const out: Credit = { [who]: (1 - extra) * (1 - bonus) };
+  const out: Credit = { [who]: (1 - extra) * (1 - bonus - cheer) };
   if (bonus > 0) out.dvorek = (1 - extra) * bonus;
+  if (cheer > 0) out.partacka = (out.partacka ?? 0) + (1 - extra) * cheer;
   if (meow > 1) out[meowBy] = extra * (meow - 1) / more;
   if (haste > 1) out.trubacka = extra * (haste - 1) / more;
   return out;

@@ -1,5 +1,6 @@
 // Kdo je kdo: přehled obránkyň, slizů, karet a rádkyň v menu.
 import { num, plural, tr } from '../i18n.ts';
+import { BRANCHES, formText, trainingOf } from '../sim/branches.ts';
 import {
   ADVISOR_KEYS, CARDS, CARD_KEYS, ENEMIES, GEO, LEADER_KEYS, RULES, STYLES, STYLE_KEYS, UNITS, UNLOCKS, cardText, isUnit,
 } from '../sim/data.ts';
@@ -68,11 +69,15 @@ function unitEntry(key: UnitKey, stars: number): HTMLElement {
   }
   rows.push([tr('Místo'), u.front ? tr('přední řada') : tr('za hradbou')]);
   const special = u.stray || u.pack || u.spell || u.greed || u.haste || u.targets > 1;
+  const second = el('p', 'second');
+  second.append(el('b', '', tr('Druhá větev: {0}', BRANCHES[key].name)), ...lockTag(trainingOf(key), stars), el('span', '', formText(key, true, true)));
+  const info = el('div');
+  info.append(table([tr('základní'), tr('vylepšená')], rows), second);
   return entry(
     portrait(UNIT_LOOKS[key], 92, 0.94, 88), card.name,
     [...(card.style ? [styleTag(card.style)] : []), ...lockTag(key, stars)],
     special ? cardText(key, false).split('\n')[0] : '',
-    table([tr('základní'), tr('vylepšená')], rows),
+    info,
   );
 }
 
@@ -103,7 +108,7 @@ function slimeEntry(key: EnemyKey): HTMLElement {
 export function glossary(stars: number, click: () => void, start: Tab = 'units'): HTMLElement {
   const box = el('div', 'glossary');
   const body = el('div', 'entries');
-  let up = false;
+  let form = 0; // 0 základní, 1 vylepšené, 2 druhá větev
   const show = (tab: Tab) => {
     body.className = `entries ${tab}`;
     body.scrollTop = 0;
@@ -122,11 +127,11 @@ export function glossary(stars: number, click: () => void, start: Tab = 'units')
         styles.append(item);
       }
       const order = ['eko', 'stavba', 'obrana', 'trik'];
-      const cards = [...CARD_KEYS].sort((a, b) => order.indexOf(CARDS[a].type) - order.indexOf(CARDS[b].type));
+      const cards = CARD_KEYS.filter((k) => form < 2 || isUnit(k)).sort((a, b) => order.indexOf(CARDS[a].type) - order.indexOf(CARDS[b].type));
       body.replaceChildren(
         styles,
-        button(up ? tr('Ukázat základní') : tr('Ukázat vylepšené'), 'btn small', () => { click(); up = !up; show('cards'); }),
-        ...cards.map((k) => still(cardFace(k, up), k)),
+        button([tr('Ukázat vylepšené'), tr('Ukázat druhou větev'), tr('Ukázat základní')][form], 'btn small', () => { click(); form = (form + 1) % 3; show('cards'); }),
+        ...cards.map((k) => still(cardFace(k, form > 0, '', form === 2), form === 2 && isUnit(k) ? trainingOf(k) : k)),
       );
     } else {
       body.replaceChildren(
