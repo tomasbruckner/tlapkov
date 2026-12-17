@@ -5,6 +5,24 @@ export interface Release { version: string; date: string; items: string[] }
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.11.0', date: '2026-12-17',
+    items: [
+      tr('Hra jde hrát i na telefonu na šířku a na tabletu. Podrž prst na kartě nebo tlačítku a uvidíš, co dělá.'),
+      tr('Nového hráče provede první hrou průvodce. Znovu ho pustíš v menu pod Jak se hraje.'),
+      tr('Finální bossové mají vlastní příchod, konec a v půlce životů i nový útok. Když jim včas ubereš dost životů, nevyjde jim.'),
+      tr('Šest výzev: krátké hry s vlastními pravidly. Za každou splněnou přibude městu ozdoba.'),
+      tr('Obránkyně mají druhou větev vylepšení. Odemkneš ji výcvikem za hvězdičky a při vylepšování si pak vybereš: třeba Lučištnice +, nebo Odstřelovačka, která míří na největší sliz.'),
+      tr('Nekonečný režim: po poražení bosse můžeš bránit dál, dokud radnice nepadne. Výhra platí, ať to dopadne jakkoli, a nejlepší vlnu najdeš v rekordech.'),
+      tr('Pět nových stupňů obtížnosti, které mění pravidla. Na 10. stupni přijdou dva bossové. Za výhru na nich je víc hvězdiček.'),
+      tr('9 nových událostí. Některá rozhodnutí se ti navíc o pár vln později vrátí: odmítnutá kočka přivede pomoc, nebo slizy.'),
+      tr('Přibylo 20 úspěchů, které tě přimějí hrát jinak, třeba vyhrát bez věží. Zdobí město květinami v oknech, kotětem na střeše i duhou.'),
+      tr('Po hře si otevřeš souhrn: která vlna a strana ti nejvíc ublížila, kdo dal nejvíc zranění a s jakým balíčkem jsi skončil.'),
+      tr('Živější boj i město: každá obránkyně má vlastní útok, karty létají a na náměstí chodí obyvatelky.'),
+      tr('Obránkyně a vůdkyně občas něco prohodí, vypnout to jde v nastavení. Na bojišti se navíc schovává 8 vtípků.'),
+      tr('Hru jde i zpomalit na polovinu, klávesou F nebo tlačítkem rychlosti.'),
+    ],
+  },
+  {
     version: '0.10.0', date: '2026-12-16',
     items: [
       tr('Budovu postavíš tam, kam klikneš. Věž blíž hradbě dostřelí dál.'),

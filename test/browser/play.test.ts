@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { chromium } from 'playwright-core';
-import type { Browser, BrowserContextOptions, Page } from 'playwright-core';
+import type { Browser, BrowserContextOptions, Locator, Page } from 'playwright-core';
 import { build, preview } from 'vite';
 import type { PreviewServer } from 'vite';
 import { BOTS, Bot, STEP } from '../../src/sim/bot.ts';
@@ -69,6 +69,9 @@ const hand = (page: Page, n: number) =>
 /** Počká, až karty doletí do ruky. Do té doby jsou jinde, než kde nakonec zůstanou. */
 const dealt = (page: Page) => page.waitForFunction(() =>
   document.querySelector('#hand')!.getAnimations({ subtree: true }).every((a) => a.playState === 'finished'));
+
+/** Počká, až okno přiletí na místo. */
+const landed = (page: Page) => page.waitForFunction(() => document.querySelector('#modal')!.getAnimations({ subtree: true }).every((a) => a.playState === 'finished'));
 
 /** Kolik různých barev je na bojišti. Prázdné plátno má jednu. */
 const colors = (page: Page) => page.evaluate(() => {
@@ -247,6 +250,7 @@ test('průvodce funguje i dotykem, v malém okně a anglicky', async () => {
     await page.locator('#guide').waitFor();
     await follow(page, /Choose your reward/, (x, y) => page.touchscreen.tap(x, y));
     // Nic se nevejde na úkor výběru: bublina ani okno z obrazovky nelezou.
+    await landed(page);
     for (const what of ['#guide', '#modal .panel']) {
       const b = (await page.locator(what).boundingBox())!;
       assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.width <= 800 && b.y + b.height <= 600, `${what} ${JSON.stringify(b)}`);
@@ -433,20 +437,31 @@ test('splněná výzva přidá městu ozdobu a vrátí odloženou hru', async ()
   });
 });
 
+/** Počká, až se volba uloží. Po sobě můžou jít i dvě stejná okna, proto i počet těch, která ještě čekají. */
+const chosen = (page: Page, { choice, pending }: any) => page.waitForFunction((was) => {
+  const { state } = JSON.parse(localStorage.getItem('tlapkov.game')!);
+  return JSON.stringify([state.choice, state.pending.length]) !== was;
+}, JSON.stringify([choice, pending.length]));
+
+/** Čím se potvrdí vylepšení vybrané karty: druhou ze dvou větví, když je má odemčené, jinak tlačítkem. */
+async function upgrade(page: Page): Promise<Locator> {
+  const fork = page.locator('#modal .forks .option').last();
+  return await fork.isVisible() ? fork : page.getByRole('button', { name: 'Vylepšit', exact: true });
+}
+
 for (const kind of ['card', 'path', 'shop', 'event', 'improve', 'advisor']) {
   test(`okno mezi vlnami: ${kind}`, async () => {
     await play(inGame(kind), async (page) => {
       await menu(page, 'Pokračovat');
       await page.locator('#modal .pick').first().waitFor();
       await page.keyboard.press('Digit1');
-      if (kind === 'improve') await click(page, 'Vylepšit');
+      if (kind === 'improve') await (await upgrade(page)).click();
       if (kind === 'event') await click(page, 'Jít dál');
       if (kind === 'shop') {
         await page.locator('#modal .pick:disabled').first().waitFor(); // koupená karta
         await click(page, 'Jít dál');
       }
-      const was = JSON.stringify(samples[kind].choice);
-      await page.waitForFunction((c) => JSON.stringify(JSON.parse(localStorage.getItem('tlapkov.game')!).state.choice) !== c, was);
+      await chosen(page, samples[kind]);
     });
   });
 }
@@ -562,7 +577,7 @@ test('po výhře jde bránit dál a výhra se započítá jen jednou', async () 
     for (let i = 0; i < 6 && await page.locator('#modal').isVisible(); i++) {
       const was = await page.locator('#modal').innerHTML();
       await page.locator('#modal .pick').first().click();
-      const up = page.getByRole('button', { name: 'Vylepšit', exact: true });
+      const up = await upgrade(page);
       if (await up.count()) await up.click();
       await page.waitForFunction((html) => document.querySelector('#modal')!.innerHTML !== html, was);
     }
@@ -681,7 +696,7 @@ test('telefon: okna se vejdou na šířku a tlačítka jsou pořád vidět', asy
     await play(inGame(kind), async (page) => {
       await page.locator('.menu button', { hasText: 'Pokračovat' }).tap();
       await page.locator('#modal .pick').first().waitFor();
-      await page.waitForFunction(() => document.querySelector('#modal')!.getAnimations({ subtree: true }).every((a) => a.playState === 'finished')); // okno teprve přilétá
+      await landed(page);
       const view = await page.evaluate(() => {
         const panel = document.querySelector('#modal .panel')!;
         const foot = panel.querySelector('.foot')!.getBoundingClientRect();
@@ -689,10 +704,9 @@ test('telefon: okna se vejdou na šířku a tlačítka jsou pořád vidět', asy
       });
       assert.ok(view.wide <= 0 && view.low <= 0, `${kind}: ${JSON.stringify(view)}`);
       await page.locator('#modal .pick').first().tap();
-      if (kind === 'improve') await page.locator('.foot .btn', { hasText: 'Vylepšit' }).tap();
+      if (kind === 'improve') await (await upgrade(page)).tap();
       if (kind === 'event') await page.locator('#modal .btn', { hasText: 'Jít dál' }).tap();
-      const was = JSON.stringify(samples[kind].choice);
-      await page.waitForFunction((c) => JSON.stringify(JSON.parse(localStorage.getItem('tlapkov.game')!).state.choice) !== c, was);
+      await chosen(page, samples[kind]);
     }, '', phone);
   }
 });
@@ -702,6 +716,7 @@ test('telefon: průvodce dovede hráče k odměně a okno s ní se vejde', async
     await page.locator('.menu button', { hasText: 'Nová hra' }).tap();
     await page.locator('#guide').waitFor();
     await follow(page, /Vyber si odměnu/, (x, y) => page.touchscreen.tap(x, y));
+    await landed(page);
     for (const what of ['#modal > #guide', '#modal .panel', '#modal .foot .btn']) {
       const b = (await page.locator(what).boundingBox())!;
       assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.width <= 780 && b.y + b.height <= 320, `${what} ${JSON.stringify(b)}`);
