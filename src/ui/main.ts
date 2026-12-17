@@ -1,5 +1,6 @@
 import '@fontsource-variable/baloo-2';
 import './style.css';
+import './motion.css';
 import { LANG_KEY, lang, tr } from '../i18n.ts';
 import { STEP } from '../sim/bot.ts';
 import { BOSSES, CARDS } from '../sim/data.ts';
@@ -17,7 +18,7 @@ import { banner } from './feedback.ts';
 import { initHand, syncHand } from './hand.ts';
 import { dressLeader, initHud, syncHud } from './hud.ts';
 import { showMenu } from './menu.ts';
-import { close } from './panel.ts';
+import { close, holdBack } from './panel.ts';
 import { settings, store } from './settings.ts';
 import { steadyTicker } from './ticker.ts';
 import { showChoice } from './windows.ts';
@@ -109,9 +110,10 @@ function step(now: number): void {
 }
 
 /** Výsledek i odměny platí hned, jen okno počká, až boss dohraje svůj konec. V nekonečném režimu se to opakuje. */
-function showAfterBoss(show: () => void): void {
-  show();
-  $('modal').classList.toggle('wait', scene.bossEnding);
+function showAfterBoss(show: () => (() => void) | void): void {
+  const then = show() ?? undefined;
+  if (scene.bossEnding) holdBack(then);
+  else then?.();
 }
 
 /** Když je hráč jinde, dá mu záložka vědět, že na něj hra čeká. */

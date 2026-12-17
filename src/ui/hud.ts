@@ -24,6 +24,15 @@ export function initHud(): void {
     c.scale(1.02, 1.02);
     drawCat(c, UNIT_LOOKS.drapalka, { t: 0.4 });
   }
+  const icon = $('fish-icon');
+  scene.purse = {
+    at: () => {
+      const { left, top, width, height } = icon.getBoundingClientRect();
+      return { x: left + width / 2, y: top + height / 2 };
+    },
+    // Rybka dopadla: počítadlo poskočí.
+    land: () => { if (!icon.getAnimations().length) icon.animate([{ scale: 1 }, { scale: 1.35, rotate: '-8deg' }, { scale: 1 }], 190); },
+  };
 }
 
 export function dressLeader(): void {

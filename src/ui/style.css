@@ -210,8 +210,6 @@ b { font-weight: 800; }
 #hand .card.sel .face { border-color: #fff; box-shadow: 0 0 0 3px var(--gold); }
 #hand .card.off .face { filter: grayscale(.75) brightness(.78); }
 #hand .card.off .cost { background: #cfc0c6; }
-#hand .card.new { animation: deal .28s ease-out backwards; }
-@keyframes deal { from { transform: translateY(150px) rotate(6deg); } }
 
 #toast {
   position: fixed; left: 50%; bottom: calc(var(--card-h) + 46px); transform: translateX(-50%);
@@ -242,8 +240,7 @@ b { font-weight: 800; }
   background: rgba(45, 24, 46, .72); z-index: 10;
 }
 /* Po porážce bosse se výsledek nebo odměna ukáže až za chvíli, ať je vidět jeho konec. */
-#modal.wait { animation: modal-wait 2.8s linear; }
-@keyframes modal-wait { 0%, 88% { opacity: 0; visibility: hidden; } 100% { opacity: 1; visibility: visible; } }
+#modal.wait { display: none; }
 .panel {
   background: var(--night); border: 3px solid var(--ink); border-radius: 22px; padding: 24px 30px 26px;
   max-width: min(920px, 100%); text-align: center;
@@ -337,7 +334,7 @@ b { font-weight: 800; }
 /* ---------- Úspěchy a výzdoba za ně ---------- */
 /* Zpráva visí na obloze mezi ukazateli a střechou radnice, nad bojem. */
 #feat { position: fixed; z-index: 11; top: calc(24% + 52px); left: 50%; transform: translateX(-50%); pointer-events: none; }
-body:has(#modal:not([hidden])) #feat { top: 8px; }
+body:has(#modal:not([hidden], .wait)) #feat { top: 8px; }
 #feat > div {
   display: flex; align-items: center; gap: 8px; padding: 4px 18px 4px 8px; white-space: nowrap; line-height: 1.1;
   background: var(--gold); color: var(--ink); border: 3px solid var(--ink); border-radius: 99px; animation: feat 4.5s ease-out both;
@@ -608,6 +605,5 @@ body:has(#modal:not([hidden])) #feat { top: 8px; }
   .tools button { font-size: 14px; padding: 0 9px; height: 42px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .card, #hand .card.new, #banner.show { animation-duration: .01s; transition: none; }
-  #banner.show { animation-duration: 1.9s; }
+  .card, .pick, .person, .path, .option { transition: none; }
 }

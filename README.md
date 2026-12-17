@@ -57,8 +57,13 @@ V prohlížeči se ukládá postup (`tlapkov.progress`), rozehraná hra (`tlapko
 | `src/sim/bot.ts` | Automatický hráč |
 | `src/ui/art.ts` | Kresba postav, slizů, budov a karet |
 | `src/ui/event-art.ts` | Obrázky k událostem |
-| `src/ui/scene.ts` | Bojiště a efekty |
+| `src/ui/scene.ts` | Bojiště |
 | `src/ui/bosses.ts` | Představení finálních bossů: příchod, varování, kousky a konce |
+| `src/ui/attacks.ts`, `src/ui/effects.ts` | Útok každé obránkyně, rozplácnutí, suť, stavba a další efekty v boji |
+| `src/ui/townsfolk.ts`, `src/ui/coins.ts` | Obyvatelky na náměstí, rybky letící k počítadlu |
+| `src/ui/card-fx.ts`, `src/ui/celebrate.ts`, `src/ui/motion.css` | Pohyb karet a oken, výhra, prohra a odemčení |
+| `src/ui/motion.ts` | Pozná omezený pohyb v systému. Třesení a velké efekty se pak vynechají |
+| `src/ui/sprites.ts` | Předkreslené obrázky, aby plné bojiště běželo plynule |
 | `src/ui/main.ts` | Spuštění a smyčka hry |
 | `src/ui/app.ts` | Stav společný pro celou obrazovku, ukládání |
 | `src/ui/session.ts` | Začátek, pauza a pokračování hry |

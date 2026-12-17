@@ -3,6 +3,7 @@ import { plural, tr } from '../i18n.ts';
 import { BOSSES, DECORS, LEVELS, UNLOCKS } from '../sim/data.ts';
 import { finishGame, openLevels, townAt } from '../sim/progress.ts';
 import { app, audio, dropGame, save, saveGame } from './app.ts';
+import { celebrate } from './celebrate.ts';
 import { button, clock, el } from './dom.ts';
 import { advisorFace, cardFace, leaderFace } from './faces.ts';
 import { featNews } from './feats.ts';
@@ -21,7 +22,8 @@ function onward(): HTMLElement {
   return b;
 }
 
-export function showEnd(): void {
+/** Vrací oslavu. Spustí se, až bude okno vidět. */
+export function showEnd(): () => void {
   const record = describe(app.game, app.log);
   const won = app.game.phase === 'won';
   const closed = app.wonAt !== null; // výhra už se započítala, jen se znovu ukazuje, nebo se po ní hrálo dál
@@ -92,5 +94,6 @@ export function showEnd(): void {
     button(tr('Stejná hra znovu'), 'btn', () => restart(app.game.seed, app.game.setup)),
     esc(button(tr('Do menu'), 'btn', () => { audio.click(); showMenu(); })),
   ];
-  showPanel(...content);
+  const panel = showPanel(...content);
+  return () => { if (!won || !closed) celebrate(panel, won); };
 }

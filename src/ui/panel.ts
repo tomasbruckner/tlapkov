@@ -3,21 +3,41 @@ import { tr } from '../i18n.ts';
 import { audio } from './app.ts';
 import { $, button, el } from './dom.ts';
 
+const LATER = 2450; // ms, než boss dohraje svůj konec
+let waiting = 0;
+
 export function showPanel(...content: (Node | string)[]): HTMLElement {
   const panel = el('div', 'panel');
   panel.append(...content);
   const modal = $('modal');
+  // Přilétá jen nově otevřené okno, ne to, které se po kliknutí překreslí.
+  panel.classList.toggle('in', !!modal.hidden);
   modal.replaceChildren(panel);
   modal.hidden = false;
-  modal.classList.remove('wait');
+  uncover();
   modal.scrollTop = 0; // Chrome si pamatuje posun z minulého okna
   return panel;
 }
 
-/** Okno už je otevřené, ale ještě není vidět, protože boss dohrává svůj konec. */
-export const unseen = (): boolean => getComputedStyle($('modal')).visibility === 'hidden';
+function uncover(): void {
+  clearTimeout(waiting);
+  $('modal').classList.remove('wait');
+}
+
+/** Otevřené okno schová, dokud boss nedohraje svůj konec. Animace okna začnou, až se ukáže, a s nimi i `then`. */
+export function holdBack(then?: () => void): void {
+  $('modal').classList.add('wait');
+  waiting = window.setTimeout(() => {
+    uncover();
+    then?.();
+  }, LATER);
+}
+
+/** Okno je otevřené, ale ještě není vidět. */
+export const unseen = (): boolean => $('modal').classList.contains('wait');
 
 export function close(): void {
+  uncover();
   $('modal').hidden = true;
   $('modal').replaceChildren();
 }
