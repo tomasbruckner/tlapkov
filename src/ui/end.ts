@@ -5,7 +5,7 @@ import { finishGame, openLevels, townAt } from '../sim/progress.ts';
 import { app, audio, dropGame, save, saveGame } from './app.ts';
 import { celebrate } from './celebrate.ts';
 import { button, clock, el } from './dom.ts';
-import { advisorFace, cardFace, leaderFace } from './faces.ts';
+import { advisorFace, cardFace, leaderFace, trainingFace } from './faces.ts';
 import { featNews } from './feats.ts';
 import { addGame, describe } from './journal.ts';
 import { showMenu } from './menu.ts';
@@ -70,10 +70,11 @@ export function showEnd(): () => void {
     ...featNews(),
     ...(fresh.length ? [
       el('p', 'news', fresh.some((u) => u.kind !== 'leader')
-        ? tr('Nově odemčeno. Od příští hry na to můžeš narazit v nabídkách:')
+        ? tr('Nově odemčeno. Od příští hry na to můžeš narazit:')
         : tr('Nově odemčeno. Vybereš si ji před novou hrou:')),
       row(...fresh.map((u) => {
-        const face = u.kind === 'card' ? cardFace(u.key, false) : u.kind === 'advisor' ? advisorFace(u.key) : leaderFace(u.key);
+        const face = u.kind === 'card' ? cardFace(u.key, false) : u.kind === 'advisor' ? advisorFace(u.key)
+          : u.kind === 'training' ? trainingFace(u.key) : leaderFace(u.key);
         face.tabIndex = -1;
         face.classList.add('still');
         return face;

@@ -1,6 +1,7 @@
 // Okna během hry: výběry mezi vlnami, balíček a boss.
 import { plural, tr } from '../i18n.ts';
-import { BOSSES, CARDS, ENEMIES, FOIL_TEXT, STYLE_KEYS, cardText } from '../sim/data.ts';
+import { formName, formText } from '../sim/branches.ts';
+import { BOSSES, CARDS, ENEMIES, FOIL_TEXT, STYLE_KEYS } from '../sim/data.ts';
 import type { Side } from '../sim/data.ts';
 import { REWARDS } from '../sim/encounters.ts';
 import { EVENTS, sequels } from '../sim/events.ts';
@@ -135,6 +136,19 @@ function showImprove(wave: number): void {
   const up = button(tr('Vylepšit'), 'btn main', () => { if (sel) { audio.click(); note(`up ${sel.key}`); app.game.improve(sel.id, 'up'); upgradeCard(face!, cardFace(sel.key, true)); } });
   const rm = button(tr('Odstranit'), 'btn', () => { if (sel) { audio.click(); note(`remove ${sel.key}`); app.game.improve(sel.id, 'remove'); dropCard(face!); } });
   up.disabled = rm.disabled = true;
+  // Dvě větve vedle sebe, ať je vidět rozdíl. Kliknutí na jednu z nich kartu rovnou vylepší.
+  const forks = el('div', 'forks');
+  forks.hidden = true;
+  const fork = (card: Card, alt: boolean) => {
+    const b = pickable(button('', 'option', () => undefined), () => {
+      audio.click();
+      note(`up ${card.key}${alt ? '*' : ''}`);
+      app.game.improve(card.id, alt ? 'alt' : 'up');
+      upgradeCard(face!, cardFace(card.key, true, '', alt));
+    });
+    b.append(el('b', '', formName(card.key, true, alt)), el('span', '', formText(card.key, true, alt)));
+    return b;
+  };
   const grid = cardGrid((card, e) => {
     sel = card;
     face = e;
@@ -142,12 +156,17 @@ function showImprove(wave: number): void {
     e.classList.add('sel');
     up.disabled = card.up;
     rm.disabled = !app.game.canRemove;
-    info.textContent = card.up ? tr('Tahle karta už je vylepšená.') : tr('Po vylepšení: {0}', cardText(card.key, true));
+    const two = !card.up && app.game.canBranch(card.key);
+    up.hidden = two;
+    forks.hidden = !two;
+    if (two) forks.replaceChildren(fork(card, false), fork(card, true));
+    info.textContent = card.up ? tr('Tahle karta už je vylepšená.') : two ? tr('Vyber jednu ze dvou větví:')
+      : tr('Po vylepšení: {0}', formText(card.key, true));
   });
   showPanel(
     el('h2', '', tr('Úprava balíčku po {0}. vlně', wave)),
     el('p', '', tr('Jednu kartu můžeš vylepšit, nebo odstranit.')),
-    grid, info, up, rm,
+    grid, info, forks, up, rm,
     esc(button(tr('Nechat být'), 'btn', () => app.game.improve(null))),
   );
 }
@@ -156,7 +175,7 @@ function cardGrid(onPick?: (c: Card, e: HTMLElement) => void): HTMLElement {
   const grid = el('div', 'grid');
   const order = Object.keys(CARDS);
   for (const card of app.game.allCards().sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key))) {
-    const e = cardFace(card.key, card.up);
+    const e = cardFace(card.key, card.up, '', card.alt);
     if (onPick) pickable(e, () => onPick(card, e));
     grid.append(e);
   }

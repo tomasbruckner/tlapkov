@@ -2,7 +2,8 @@ import {
   ADVISORS, ADVISOR_KEYS, AFTER_WAVE, BOSSES, BOSS_HALF, BOSS_KEYS, CARDS, CARD_KEYS, ENEMIES, GEO, HEAL_PERIOD, HIDE_HASTE, HIDE_KEEP, KING_SHUT,
   KING_SPAWN_PERIOD, KING_STOMP, LEADERS, LOANS, PLOT_AIR, PLOT_FOIL, PLOT_REST, PLOT_SECONDS, QUEEN_RAIN, RULES, SPIT_CREEP, STYLE_KEYS, TWIN_RAGE, UNITS, UNLOCKS, isUnit, modsFor,
 } from './data.ts';
-import type { AdvisorKey, BossKey, CardKey, EnemyKey, LeaderKey, Mods, Side, StyleKey, UnitKey, UnlockKey } from './data.ts';
+import type { AdvisorKey, BossKey, CardKey, EnemyKey, LeaderKey, Mods, Side, StyleKey, UnitDef, UnitKey, UnlockKey } from './data.ts';
+import { branchOpen, unitStats } from './branches.ts';
 import { REWARD_GOLD, REWARD_HOME, REWARD_KEYS, STAGES, WAVE_COUNT, addBoss } from './encounters.ts';
 import type { RewardKey, Stage, WaveDef } from './encounters.ts';
 import { DRAWN_EVENTS, EVENTS, hasSequel } from './events.ts';
@@ -26,6 +27,8 @@ export interface Card {
   id: number;
   key: CardKey;
   up: boolean;
+  /** Vylepšená druhou větví, viz branches.ts. Jen spolu s up. */
+  alt?: boolean;
   /** Půjčená od Knihovnice: nic nestojí a nikdy nejde do balíčku. */
   loan?: boolean;
 }
@@ -45,6 +48,7 @@ export interface Unit {
   id: number;
   key: UnitKey;
   card: boolean; // vylepšená
+  alt: boolean; // druhou větví
   x: number; // poloha na mapě (vlevo záporná)
   px: number; // poloha v minulém kroku, pro plynulé kreslení
   hp: number;
@@ -115,7 +119,7 @@ export type GameEvent =
   | { k: 'shot'; from: number; to: number; who: 'lucistnice' | 'bomberka' | 'carodejka' | 'vez' | 'katapult' | 'balista' | 'budova' | 'kralovna' }
   | { k: 'hit'; x: number; n: number; r: number }
   | { k: 'splat'; x: number; key: EnemyKey }
-  | { k: 'flee'; x: number; key: UnitKey }
+  | { k: 'flee'; x: number; key: UnitKey; alt: boolean }
   | { k: 'heal'; x: number; n: number }
   | { k: 'gold'; n: number; why: 'tax' | 'card' | 'wave' | 'leader' }
   | { k: 'wallHit'; x: number }
@@ -155,7 +159,7 @@ const SAVE_VERSION = 1;
  */
 const FRESH = {
   wall: { up: true, meow: 0, alarm: false },
-  unit: { x: 0, px: 0, slot: 99, cd: 0, atkAt: -9, hurtAt: -9, atPost: false, inside: 0 },
+  unit: { x: 0, px: 0, slot: 99, cd: 0, atkAt: -9, hurtAt: -9, atPost: false, inside: 0, alt: false },
   enemy: { cd: 0, spawnCd: KING_SPAWN_PERIOD, atkAt: -9, hurtAt: -9, jumped: false, riders: 0, turn: null },
   building: { cd: 0, atkAt: -9, off: 0 },
 };
@@ -165,6 +169,8 @@ export const enemyX = (e: { side: Side; d: number }) => sign(e.side) * e.d;
 export const wallX = (w: Wall) => sign(w.side) * w.d;
 /** Odměny se po 7. vlně pravidelně střídají po třech: 8. je jako 5., 9. jako 6., 10. jako 7. a tak dál. */
 const rhythm = (wave: number) => (wave < 8 ? wave : 5 + ((wave - 5) % 3));
+/** Vlastnosti obránkyně i s vylepšením. */
+export const statsOf = (u: Unit): UnitDef => unitStats(u.key, u.card, u.alt);
 
 export class Game {
   readonly seed: number;
@@ -610,13 +616,19 @@ export class Game {
     this.waveTricks++;
     this.earn(this.sumBuildings('cajovna'), 'card');
     for (const u of this.units) {
-      const dmg = UNITS[u.key].spell;
-      if (!dmg || !u.atPost) continue;
+      const { spell: dmg, soothe } = statsOf(u);
+      if (!u.atPost) continue;
+      if (soothe) {
+        this.healUnits(this.crew(u.wall), soothe);
+        u.wall.hp = Math.min(u.wall.max, u.wall.hp + soothe);
+        this.emit({ k: 'spell', x: u.x });
+      }
+      if (!dmg) continue;
       const foes = this.enemies.filter((e) => e.side === u.wall.side);
       if (!foes.length) continue;
       u.atkAt = this.time;
       this.emit({ k: 'spell', x: u.x });
-      for (const e of foes) this.hurtEnemy(e, dmg * (u.card ? 1.5 : 1), u.key);
+      for (const e of foes) this.hurtEnemy(e, dmg, u.key);
     }
     this.buryEnemies();
   }
@@ -625,7 +637,7 @@ export class Game {
     const v = this.value(card);
     const key = card.key;
     if (isUnit(key)) {
-      this.recruit(key, v, card.up, this.resolveWall(t)!);
+      this.recruit(key, v, card.up, this.resolveWall(t)!, card.alt);
       return;
     }
     switch (key) {
@@ -836,14 +848,19 @@ export class Game {
     this.nextChoice();
   }
 
-  improve(cardId: number | null, how: 'up' | 'remove' = 'up'): void {
+  /** Jde kartu vylepšit i druhou větví? */
+  canBranch(key: CardKey): boolean { return branchOpen(key, this.setup.unlocked); }
+
+  /** Vylepší kartu první (up) nebo druhou větví (alt), případně ji odstraní. Náhodná vylepšení dávají vždycky první. */
+  improve(cardId: number | null, how: 'up' | 'alt' | 'remove' = 'up'): void {
     if (this.choice?.kind !== 'improve') return;
     if (cardId !== null) {
       const card = this.allCards().find((c) => c.id === cardId);
       if (!card) return;
-      if (how === 'up') {
-        if (card.up) return;
+      if (how !== 'remove') {
+        if (card.up || (how === 'alt' && !this.canBranch(card.key))) return;
         card.up = true;
+        if (how === 'alt') card.alt = true;
       } else {
         if (!this.canRemove) return;
         for (const pile of [this.hand, this.deck, this.discard]) {
@@ -1057,8 +1074,8 @@ export class Game {
   private stepUnits(dt: number): void {
     const haste = new Map<Wall, number>();
     for (const u of this.units) {
-      const h = UNITS[u.key].haste;
-      if (h && u.atPost) haste.set(u.wall, (haste.get(u.wall) ?? 1) + h * (u.card ? 1.5 : 1));
+      const h = statsOf(u).haste;
+      if (h && u.atPost) haste.set(u.wall, (haste.get(u.wall) ?? 1) + h);
     }
     for (const u of this.units) {
       if (u.inside) continue;
@@ -1070,34 +1087,42 @@ export class Game {
       u.atPost = u.wall.up && Math.abs(goal - u.x) < 20;
       if (!u.atPost) continue;
 
-      const def = UNITS[u.key];
+      const def = statsOf(u);
       if (!this.enemies.some((e) => e.side === u.wall.side)) {
         u.hp = Math.min(u.max, u.hp + this.mods.unitRegen * dt);
       }
       u.cd -= dt * (u.wall.meow > 0 ? 2 : 1) * (haste.get(u.wall) ?? 1);
       if (u.cd > 0) continue;
 
-      const mul = u.card ? 1.5 : 1;
       if (def.heal) {
         const hurt = this.units
           .filter((o) => o.wall === u.wall && o.atPost && o.hp < o.max)
-          .sort((a, b) => a.hp / a.max - b.hp / b.max)[0];
-        if (!hurt) continue;
-        const n = Math.min(def.heal * mul, hurt.max - hurt.hp);
-        hurt.hp += n;
-        if (n >= 1) this.emit({ k: 'heal', x: hurt.x, n });
+          .sort((a, b) => a.hp / a.max - b.hp / b.max)
+          .slice(0, def.targets || 1);
+        if (!hurt.length) continue;
+        for (const o of hurt) {
+          const n = Math.min(def.heal, o.max - o.hp);
+          o.hp += n;
+          if (n >= 1) this.emit({ k: 'heal', x: o.x, n });
+        }
       } else {
         const foes = this.enemies
           .filter((e) => e.side === u.wall.side && e.hp > 0 && Math.abs(e.d - u.wall.d) <= def.range)
-          .sort((a, b) => a.d - b.d)
+          .sort((a, b) => (def.big ? b.hp - a.hp : a.d - b.d))
           .slice(0, def.targets);
         if (!foes.length) continue;
-        if (u.key === 'lucistnice' || u.key === 'bomberka' || u.key === 'carodejka') {
-          this.emit({ k: 'shot', from: u.x, to: enemyX(foes[0]), who: u.key });
+        if (!def.front) {
+          this.emit({ k: 'shot', from: u.x, to: enemyX(foes[0]), who: u.key === 'bomberka' || u.key === 'carodejka' ? u.key : 'lucistnice' });
         }
         const atk = this.attack(u);
-        const by = share(u.key, this.atkBonus / atk, u.wall.meow > 0 ? 2 : 1, u.wall.alarm ? 'liza' : 'mnau', haste.get(u.wall) ?? 1);
-        for (const e of foes) this.hurtEnemy(e, atk, by);
+        const by = share(
+          u.key, this.atkBonus / atk, u.wall.meow > 0 ? 2 : 1, u.wall.alarm ? 'liza' : 'mnau', haste.get(u.wall) ?? 1, this.cheer(u) / atk,
+        );
+        for (const e of foes) {
+          this.hurtEnemy(e, atk, by);
+          if (def.push) this.knockBack(e, def.push);
+          if (def.bounty && e.hp <= 0) this.earn(def.bounty, 'card');
+        }
       }
       u.cd = def.period;
       u.atkAt = this.time;
@@ -1106,11 +1131,23 @@ export class Game {
 
   /** Síla jednoho útoku i se vším, co ji zvyšuje. */
   attack(u: Unit): number {
-    const def = UNITS[u.key];
-    const mul = u.card ? 1.5 : 1;
-    const pack = def.pack ? def.pack * mul * (this.units.filter((o) => o.wall === u.wall && o.atPost).length - 1) : 0;
-    const greed = def.greed ? Math.min(def.greed * mul, Math.floor(this.gold / RULES.zoldnerkaPer)) : 0;
-    return def.atk * mul + Math.max(0, pack) + greed + this.atkBonus;
+    const def = statsOf(u);
+    const others = this.mates(u);
+    const pack = (def.pack ?? 0) * others.length;
+    const greed = def.greed ? Math.min(def.greed, Math.floor(this.gold / RULES.zoldnerkaPer)) : 0;
+    const rage = 1 + (def.fury ?? 0) * (1 - u.hp / u.max);
+    return def.atk * rage + pack + greed + this.cheer(u) + this.atkBonus;
+  }
+
+  private mates(u: Unit): Unit[] { return this.units.filter((o) => o !== u && o.wall === u.wall && o.atPost); }
+
+  /** Kolik síly přidávají Roztleskávačky u stejné hradby. */
+  private cheer(u: Unit): number { return this.mates(u).reduce((n, o) => n + (statsOf(o).cheer ?? 0), 0); }
+
+  /** Odhodí sliz od hradby. Velké skoro neposune. */
+  private knockBack(e: Enemy, n: number): void {
+    e.d = Math.min(GEO.spawn, e.d + (ENEMIES[e.key].heavy ? n * 0.2 : n));
+    e.jumped = false;
   }
 
   /** Budovy, které střílí: věže, katapulty a s Dělostřelkyní i všechny ostatní. */
@@ -1193,6 +1230,7 @@ export class Game {
 
   private stepEnemies(dt: number): void {
     for (const e of [...this.enemies]) {
+      if (e.hp <= 0) continue; // padl až teď, třeba o Ježurčiny bodliny
       const def = ENEMIES[e.key];
       const pace = this.slowed(e) * (this.enraged(e) ? TWIN_RAGE : 1);
       if (def.heals) this.mend(e, def.heals * e.mul, dt);
@@ -1209,9 +1247,10 @@ export class Game {
 
       const wall = this.facing(e);
       const here = wall ? this.units.filter((u) => u.wall === wall && u.atPost && u.hp > 0) : [];
-      const backs = here.filter((u) => !UNITS[u.key].front);
-      const fronts = here.filter((u) => UNITS[u.key].front);
-      if (def.jumps && !e.jumped && wall && backs.length && e.d <= wall.d + GEO.contact + 4) e.jumped = true;
+      const backs = here.filter((u) => !statsOf(u).front);
+      const fronts = here.filter((u) => statsOf(u).front);
+      const decoy = here.find((u) => statsOf(u).taunt);
+      if (def.jumps && !e.jumped && wall && backs.length && !decoy && e.d <= wall.d + GEO.contact + 4) e.jumped = true;
 
       const hides = !!wall && this.hides(e);
       const stop = wall ? (e.jumped ? wall.d - 12 : wall.d + (hides ? HIDE_KEEP : GEO.contact)) : GEO.hall;
@@ -1238,13 +1277,15 @@ export class Game {
       }
       const nearest = (a: Unit[]): Unit | undefined => a.sort((p, q) => p.slot - q.slot)[0];
       if (spits) this.emit({ k: 'shot', from: enemyX(e), to: wallX(wall), who: 'kralovna' });
-      const prey = def.spits ? undefined : def.jumps ? nearest(backs) ?? nearest(fronts) : nearest(fronts);
+      const prey = def.spits ? undefined : decoy ?? (def.jumps ? nearest(backs) ?? nearest(fronts) : nearest(fronts));
       if (prey && def.gulps && !this.swallowed(e)) {
         prey.inside = e.id;
         prey.atPost = false;
         this.emit({ k: 'gulp', x: prey.x });
         this.reslot();
       } else if (prey) {
+        const { thorns } = statsOf(prey);
+        if (thorns) this.hurtEnemy(e, thorns, prey.key);
         this.hurtUnit(prey, e.atk, here);
       } else this.hurtWall(wall, e, e.atk * (def.acid ? 2 : 1));
     }
@@ -1259,12 +1300,18 @@ export class Game {
 
   /** Zraní obránkyni. Kapitánka mezi těmi, kdo stojí u hradby s ní, ránu zmírní. */
   private hurtUnit(u: Unit, dmg: number, here: Unit[]): void {
-    u.hp -= dmg * (1 - Math.max(0, ...here.map((o) => UNITS[o.key].guard ?? 0)));
+    u.hp -= dmg * (1 - Math.max(0, ...here.map((o) => statsOf(o).guard ?? 0)));
     u.hurtAt = this.time;
     if (u.hp > 0) return;
     this.units.splice(this.units.indexOf(u), 1);
     this.stats.fled++;
-    this.emit({ k: 'flee', x: u.x, key: u.key });
+    this.emit({ k: 'flee', x: u.x, key: u.key, alt: u.alt });
+    const { parting } = statsOf(u);
+    const { side } = u.wall;
+    if (parting) {
+      this.emit({ k: 'salt', side });
+      for (const o of this.enemies) if (o.side === side && o.hp > 0) this.hurtEnemy(o, parting, u.key);
+    }
     if (this.has('naborarka') && u.key !== 'ulicnice') this.recruit('ulicnice', 1, false, u.wall);
     this.reslot();
   }
@@ -1365,7 +1412,7 @@ export class Game {
   private mend(e: Enemy, n: number, dt: number): void {
     e.spawnCd -= dt;
     if (e.spawnCd > 0) return;
-    const hurt = this.enemies.filter((o) => o.side === e.side && !ENEMIES[o.key].heals && o.hp < o.max);
+    const hurt = this.enemies.filter((o) => o.side === e.side && !ENEMIES[o.key].heals && o.hp > 0 && o.hp < o.max);
     if (!hurt.length) return;
     e.spawnCd = HEAL_PERIOD;
     e.atkAt = this.time;
@@ -1395,9 +1442,10 @@ export class Game {
     return ENEMIES[e.key].jumps ? undefined : this.puddles.find((p) => p.side === e.side && Math.abs(p.d - e.d) <= p.r);
   }
 
-  /** Smetana a loužička se nesčítají, platí ta silnější. */
+  /** Smetana, loužička a Bubenice se nesčítají, platí to nejsilnější. */
   private slowed(e: Enemy): number {
-    return this.cream[e.side] > 0 ? RULES.creamSlow : this.puddleAt(e) ? RULES.puddleSlow : 1;
+    const daunt = Math.max(0, ...this.units.map((u) => (u.atPost && u.wall.side === e.side ? statsOf(u).daunt ?? 0 : 0)));
+    return Math.min(1 - daunt, this.cream[e.side] > 0 ? RULES.creamSlow : this.puddleAt(e) ? RULES.puddleSlow : 1);
   }
 
   private dropWall(wall: Wall): void {
@@ -1523,9 +1571,9 @@ export class Game {
 
   // ---------- Obránkyně a budovy ----------
 
-  private recruit(key: UnitKey, mul: number, up: boolean, wall: Wall): void {
-    const max = UNITS[key].hp * mul + (this.has('kucharka') ? ADVISORS.kucharka.value : 0);
-    this.units.push({ ...FRESH.unit, id: this.nextId++, key, card: up, hp: max, max, wall });
+  private recruit(key: UnitKey, mul: number, up: boolean, wall: Wall, alt = false): void {
+    const max = (alt ? unitStats(key, up, alt).hp : UNITS[key].hp * mul) + (this.has('kucharka') ? ADVISORS.kucharka.value : 0);
+    this.units.push({ ...FRESH.unit, id: this.nextId++, key, card: up, alt, hp: max, max, wall });
     this.reslot();
     this.emit({ k: 'recruit' });
   }
@@ -1550,7 +1598,7 @@ export class Game {
     for (const wall of this.walls.flat()) {
       for (const front of [true, false]) {
         this.units
-          .filter((u) => u.wall === wall && !u.inside && UNITS[u.key].front === front)
+          .filter((u) => u.wall === wall && !u.inside && statsOf(u).front === front)
           .sort((a, b) => a.slot - b.slot || a.id - b.id)
           .forEach((u, i) => { u.slot = i; });
       }
@@ -1561,7 +1609,7 @@ export class Game {
   private postOf(u: Unit): number {
     const col = u.slot % 6;
     const row = Math.floor(u.slot / 6);
-    const d = UNITS[u.key].front
+    const d = statsOf(u).front
       ? u.wall.d + 28 - col * 12 - row * 5
       : u.wall.d - 42 - col * 17 - row * 8;
     return sign(u.wall.side) * d;

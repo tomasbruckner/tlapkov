@@ -75,6 +75,10 @@ export const UNIT_LOOKS: Record<UnitKey, Look> = {
   kapitanka: { hair: '#5a3b3b', eye: '#4f9d45', outfit: '#2f4f8f', trim: '#ffffff', gear: 'captain', style: 'pony' },
 };
 
+/** Druhá větev má prohozené barvy oblečení, ať ji jde v boji poznat. */
+export const unitLook = (key: UnitKey, alt = false): Look =>
+  (alt ? { ...UNIT_LOOKS[key], outfit: UNIT_LOOKS[key].trim, trim: UNIT_LOOKS[key].outfit } : UNIT_LOOKS[key]);
+
 export const LEADER_LOOKS: Record<LeaderKey, Look> = {
   micka: { hair: '#e9a25c', eye: '#3f8f63', outfit: '#6d4aa0', trim: '#ffc94d', gear: 'sash', style: 'bob' },
   liza: { hair: '#6b4a3a', eye: '#4f9d45', outfit: '#a8343f', trim: '#ffc94d', gear: 'marshal', style: 'long' },
@@ -103,6 +107,8 @@ export interface Pose {
   swing?: number;
   hurt?: boolean;
   up?: boolean;
+  /** Vylepšená druhou větví. */
+  alt?: boolean;
 }
 
 const SKIN = '#ffe3cd';
@@ -242,7 +248,8 @@ export function drawCat(c: Ctx, look: Look, pose: Pose): void {
   if (look.gear !== 'shield' && look.gear !== 'bow') drawArm(c, look, -1, 0);
   drawArm(c, look, 1, swing);
   drawGear(c, look, swing, t);
-  if (pose.up) {
+  if (pose.alt) paw(c, -17, -72, 6.5, '#7fd6ff');
+  else if (pose.up) {
     c.fillStyle = '#ffd24d';
     c.strokeStyle = INK;
     c.lineWidth = 1.6;
@@ -1473,13 +1480,13 @@ export function put(c: Ctx, x: number, y: number, k: number, f: () => void): voi
 }
 
 /** Obrázek karty doprostřed plochy w × h. */
-export function drawCardArt(c: Ctx, key: CardKey, w: number, h: number, up = false): void {
+export function drawCardArt(c: Ctx, key: CardKey, w: number, h: number, up = false, alt = false): void {
   c.save();
   c.lineJoin = c.lineCap = 'round';
   c.translate(w / 2, h - 5);
   const k = (h - 10) / 92;
   c.scale(k, k);
-  if (isUnit(key)) drawCat(c, UNIT_LOOKS[key], { t: 0.4, up });
+  if (isUnit(key)) drawCat(c, unitLook(key, alt), { t: 0.4, up, alt });
   else if (ICON[key]) ICON[key]!(c);
   else {
     const s = key === 'vez' ? 0.68 : key === 'palisada' || key === 'kovarna' ? 0.9 : 1.2;

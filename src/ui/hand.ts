@@ -36,7 +36,7 @@ export function syncHand(): void {
   app.game.hand.forEach((card, i) => {
     let e = handEls.get(card.id);
     if (!e) {
-      e = cardFace(card.key, card.up, String(i + 1));
+      e = cardFace(card.key, card.up, String(i + 1), card.alt);
       if (card.loan) e.classList.add('loan');
       if (app.game.now(card)) e.append(el('span', 'now'));
       e.addEventListener('pointerdown', (ev) => startDrag(ev, card));

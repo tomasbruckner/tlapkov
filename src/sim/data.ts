@@ -109,6 +109,27 @@ export interface UnitDef {
   greed?: number;
   /** O jakou část sníží zranění všem obránkyním u své hradby. Nesčítá se. */
   guard?: number;
+  // Jen u druhé větve vylepšení, viz branches.ts.
+  /** Míří na největší sliz místo nejbližšího. */
+  big?: boolean;
+  /** Zranění každému, kdo ji praští. */
+  thorns?: number;
+  /** O kolik odhodí zasažené slizy. */
+  push?: number;
+  /** Útok navíc pro všechny ostatní u hradby. */
+  cheer?: number;
+  /** Kolik životů vrátí hradbě i všem u ní za každý zahraný trik. */
+  soothe?: number;
+  /** Rybky za každý sliz, který sama dorazí. */
+  bounty?: number;
+  /** Zranění všem slizům na straně, když uteče. */
+  parting?: number;
+  /** O jakou část útoku zesílí, než přijde o všechny životy. */
+  fury?: number;
+  /** O jakou část zpomalí slizy na své straně. Nesčítá se. */
+  daunt?: number;
+  /** Slizy útočí nejdřív na ni. */
+  taunt?: boolean;
 }
 
 export const UNITS: Record<UnitKey, UnitDef> = {
@@ -310,14 +331,18 @@ export { plural };
 
 const fish = (n: number) => `${num(n)} ${plural(n, 'rybka', 'rybky', 'rybek')}`;
 
+/** Poslední řádek karty: životy a útok nebo léčení. */
+export function unitLine(u: UnitDef, mul = 1): string {
+  const hp = `♥ ${Math.round(u.hp * mul)}`;
+  if (!u.heal && !u.atk) return hp;
+  return `${hp}, ${u.heal ? tr('léčí {0}/s', num(u.heal * mul))
+    : u.period === 1 ? tr('útok {0}/s', num(u.atk * mul)) : tr('útok {0} za {1} s', num(u.atk * mul), num(u.period))}`;
+}
+
 /** Vylepšená obránkyně má životy i útok krát 1,5. */
 const unitText = (key: UnitKey, role: string) => (mul: number) => {
   const u = UNITS[key];
-  const hp = Math.round(u.hp * mul);
-  if (u.haste) return `${tr('Zrychlí ostatní u hradby o {0} %', Math.round(u.haste * mul * 100))}\n♥ ${hp}`;
-  const power = u.heal ? tr('léčí {0}/s', num(u.heal * mul))
-    : u.period === 1 ? tr('útok {0}/s', num(u.atk * mul)) : tr('útok {0} za {1} s', num(u.atk * mul), num(u.period));
-  return `${role}\n♥ ${hp}, ${power}`;
+  return `${u.haste ? tr('Zrychlí ostatní u hradby o {0} %', Math.round(u.haste * mul * 100)) : role}\n${unitLine(u, mul)}`;
 };
 
 export const CARDS: Record<CardKey, CardDef> = {
@@ -597,19 +622,25 @@ export type Unlock = { stars: number } & (
   | { kind: 'card'; key: CardKey }
   | { kind: 'advisor'; key: AdvisorKey }
   | { kind: 'leader'; key: LeaderKey }
+  | { kind: 'training'; key: TrainingKey }
 );
+/** Druhá větev vylepšení pro skupinu obránkyň, viz TRAININGS v branches.ts. */
+export type TrainingKey = 'vycvik1' | 'vycvik2' | 'vycvik3' | 'vycvik4';
 export type UnlockKey = Unlock['key'];
 
 export const UNLOCKS: Unlock[] = [
   { stars: 6, kind: 'card', key: 'sermirka' },
   { stars: 14, kind: 'card', key: 'svacinka' },
   { stars: 23, kind: 'advisor', key: 'zvedka' },
+  { stars: 28, kind: 'training', key: 'vycvik1' },
   { stars: 33, kind: 'card', key: 'prehlidka' },
   { stars: 44, kind: 'card', key: 'trubacka' },
   { stars: 56, kind: 'card', key: 'smetana' },
+  { stars: 62, kind: 'training', key: 'vycvik2' },
   { stars: 69, kind: 'card', key: 'salva' },
   { stars: 83, kind: 'advisor', key: 'svadlena' },
   { stars: 100, kind: 'leader', key: 'liza' },
+  { stars: 109, kind: 'training', key: 'vycvik3' },
   { stars: 118, kind: 'card', key: 'kopinice' },
   { stars: 136, kind: 'advisor', key: 'hodinarka' },
   { stars: 155, kind: 'card', key: 'obchod' },
@@ -617,6 +648,7 @@ export const UNLOCKS: Unlock[] = [
   { stars: 196, kind: 'advisor', key: 'hledacka' },
   { stars: 217, kind: 'card', key: 'ozvena' },
   { stars: 238, kind: 'card', key: 'kapitanka' },
+  { stars: 249, kind: 'training', key: 'vycvik4' },
   { stars: 260, kind: 'leader', key: 'roza' },
 ];
 

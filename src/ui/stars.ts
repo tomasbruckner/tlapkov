@@ -1,18 +1,20 @@
 // Hvězdičky a co se za ně odemyká.
 import { plural, tr } from '../i18n.ts';
+import { TRAININGS } from '../sim/branches.ts';
 import { ADVISORS, CARDS, LEADERS, cardText } from '../sim/data.ts';
 import type { Unlock } from '../sim/data.ts';
 import { nextGoal, townAt } from '../sim/progress.ts';
 import { app } from './app.ts';
-import { ADVISOR_LOOKS, LEADER_LOOKS, drawCardArt } from './art.ts';
+import { ADVISOR_LOOKS, LEADER_LOOKS, drawCardArt, unitLook } from './art.ts';
 import { button, canvas, el } from './dom.ts';
-import { portrait } from './faces.ts';
+import { portrait, trainingText } from './faces.ts';
 
 export const starsText = (n: number) => `${n} ${plural(n, 'hvězdička', 'hvězdičky', 'hvězdiček')}`;
 
 function unlockInfo(u: Unlock): { kind: string; name: string; text: string } {
   if (u.kind === 'card') return { kind: tr('Karta'), name: CARDS[u.key].name, text: cardText(u.key, false).replace('\n', ' ') };
   if (u.kind === 'advisor') return { kind: tr('Rádkyně'), ...ADVISORS[u.key] };
+  if (u.kind === 'training') return { kind: '', name: TRAININGS[u.key].name, text: trainingText(u.key) };
   const l = LEADERS[u.key];
   return { kind: tr('Vůdkyně'), name: l.name, text: `${tr('Jiný startovní balíček.')} ${l.skill}: ${l.text}` };
 }
@@ -36,14 +38,15 @@ export function starBar(): HTMLElement {
 export function unlockChip(u: Unlock, show: (text: string) => void): HTMLElement {
   const info = unlockInfo(u);
   const b = button('', 'unlock', () => tell());
-  const tell = () => show(`${info.kind} ${info.name}. ${info.text}`);
+  const tell = () => show(`${info.kind} ${info.name}. ${info.text}`.trim());
   b.onmouseenter = b.onfocus = tell;
   if (u.kind === 'card') {
     const [art, c] = canvas(76, 56);
     drawCardArt(c, u.key, 76, 56);
     b.append(art);
   } else {
-    const look = u.kind === 'advisor' ? ADVISOR_LOOKS[u.key] : LEADER_LOOKS[u.key];
+    const look = u.kind === 'advisor' ? ADVISOR_LOOKS[u.key]
+      : u.kind === 'training' ? unitLook(TRAININGS[u.key].units[0], true) : LEADER_LOOKS[u.key];
     b.append(portrait(look, 56, 0.6, 54));
   }
   const price = el('small', '', String(u.stars));

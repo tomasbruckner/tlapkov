@@ -7,6 +7,8 @@ import { Game } from '../sim/game.ts';
 import type { Choice, Setup } from '../sim/game.ts';
 import { Audio } from './audio.ts';
 import { $ } from './dom.ts';
+import { parseGuide } from './guide-steps.ts';
+import type { Guide } from './guide-steps.ts';
 import { entry } from './journal.ts';
 import { Scene } from './scene.ts';
 import { read, store } from './settings.ts';
@@ -31,6 +33,8 @@ export const app = {
   gained: [] as FeatKey[],
   /** Kdy se výhra zapsala do postupu a deníku, nebo null. Podle toho se v nekonečném režimu nezapočítá dvakrát. */
   wonAt: null as string | null,
+  /** Průvodce první hrou, nebo null, když hráč hraje sám. */
+  guide: null as Guide | null,
   /** Deník rozehrané hry. */
   log: [] as string[],
   /** Chyba v průběhu hry, už se nic neposouvá ani neukládá. */
@@ -74,7 +78,7 @@ export function save(p: Progress): void {
 
 /** Rozehraná hra tak, jak se ukládá do prohlížeče i do zálohy. */
 export const savedGame = () => ({
-  starsBefore: app.starsBefore, credited: app.credited, wonAt: app.wonAt, gained: app.gained, log: app.log, state: app.game.save(),
+  starsBefore: app.starsBefore, credited: app.credited, wonAt: app.wonAt, gained: app.gained, log: app.log, guide: app.guide, state: app.game.save(),
 });
 
 /** Uloží rozehranou hru, aby se k ní šlo vrátit i po zavření prohlížeče. */
@@ -93,6 +97,7 @@ export function loadGame(): boolean {
     app.wonAt = typeof raw.wonAt === 'string' ? raw.wonAt : null;
     app.starsBefore = Number.isInteger(raw.starsBefore) ? raw.starsBefore : app.progress.stars;
     app.gained = FEAT_KEYS.filter((k) => Array.isArray(raw.gained) && raw.gained.includes(k));
+    app.guide = parseGuide(raw.guide, old);
     app.log = Array.isArray(raw.log) ? raw.log.map(String) : [];
     return true;
   } catch {
