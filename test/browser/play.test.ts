@@ -477,6 +477,7 @@ test('telefon: okna se vejdou na šířku a tlačítka jsou pořád vidět', asy
     await play(inGame(kind), async (page) => {
       await page.locator('.menu button', { hasText: 'Pokračovat' }).tap();
       await page.locator('#modal .pick').first().waitFor();
+      await page.waitForFunction(() => document.querySelector('#modal')!.getAnimations({ subtree: true }).every((a) => a.playState === 'finished')); // okno teprve přilétá
       const view = await page.evaluate(() => {
         const panel = document.querySelector('#modal .panel')!;
         const foot = panel.querySelector('.foot')!.getBoundingClientRect();
@@ -490,4 +491,18 @@ test('telefon: okna se vejdou na šířku a tlačítka jsou pořád vidět', asy
       await page.waitForFunction((c) => JSON.stringify(JSON.parse(localStorage.getItem('tlapkov.game')!).state.choice) !== c, was);
     }, '', phone);
   }
+});
+
+test('telefon: průvodce dovede hráče k odměně a okno s ní se vejde', async () => {
+  await play(slow, async (page) => {
+    await page.locator('.menu button', { hasText: 'Nová hra' }).tap();
+    await page.locator('#guide').waitFor();
+    await follow(page, /Vyber si odměnu/, (x, y) => page.touchscreen.tap(x, y));
+    for (const what of ['#modal > #guide', '#modal .panel', '#modal .foot .btn']) {
+      const b = (await page.locator(what).boundingBox())!;
+      assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.width <= 780 && b.y + b.height <= 320, `${what} ${JSON.stringify(b)}`);
+    }
+    await page.locator('#modal .pick').first().tap();
+    await page.locator('#modal .path').first().waitFor();
+  }, '?seed=7', phone);
 });
