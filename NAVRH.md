@@ -407,6 +407,31 @@ Cíle, které tě přimějí hrát jinak než obvykle. Je jich 20. Odměnou je v
 
 Za úspěchy přibývá výzdoba, kterou za hvězdičky získat nejde: **květiny v oknech radnice** (3 úspěchy), **kotě na střeše** (7), **velké škrabadlo** (11), **papírový drak** (15) a **duha nad městem** (všech 20).
 
+### Hlášky
+
+Každá obránkyně má vlastní povahu a občas něco prohodí: když dorazí k hradbě, když utíká domů a po odražené vlně. Vůdkyně se ozve při své schopnosti, po vlně a v okně na konci hry. Všechny mají na každou chvíli aspoň dvě věty.
+
+- Mluví vždycky nejvýš jedna. Po bublině je chvíli ticho a stejná věta se vrátí nejdřív za 2,5 minuty hraní.
+- Bublina visí nad hradbou a natahuje se k městu, nikdy ven ke slizům. Pod ní je vidět ukazatel životů i šipka.
+- Čas na přečtení je při každé rychlosti stejný. V pauze a pod okny bublina počká.
+- U finálního bosse a během [první hry s průvodcem](#první-hra-s-průvodcem) všichni mlčí.
+- Na hru nemají vliv ani na ni nesahají. Kdo je nechce, vypne je v nastavení.
+
+### Skryté vtípky
+
+Drobnosti, které hra nikde nezmiňuje. Klik na ně přijde na řadu až po kartách, šipkách, obránkyních a budovách, takže hraní nepřekáží. Stačí na ně i prst.
+
+| Co | Kde | Co se stane |
+|---|---|---|
+| Spící kočka | na kopci vlevo | Otevře jedno oko a chce ještě pět minut |
+| Studna | na kopci vpravo | Vykoukne sliz, že dole nikdo není. Občas kouká i sám |
+| Ukazatel k bažině | na kraji cesty vlevo | Otočí se na druhou stranu |
+| Radnice | uprostřed | V okně se objeví vůdkyně a ohlásí úřední hodiny |
+| Obyvatelka | na náměstí | Poskočí a ohradí se |
+| Mrak | na obloze | Na chvíli je z něj kočka |
+| Rybka v kašně | jen s touhle výzdobou | Vyskočí z vody |
+| Kotě na střeše | jen s touhle výzdobou | Vrní a létají z něj srdíčka |
+
 ### Stupně obtížnosti
 
 Výhra na nejvyšším otevřeném stupni odemkne další. Ztížení se sčítají.
@@ -459,7 +484,7 @@ Hra rozehraná ve starší verzi počítá až od aktualizace a souhrn to napí�
 - **Úspěchy:** které máš, které chybí a jaká výzdoba za ně je.
 - **Jak se hraje:** pravidla v sedmi větách a hra s průvodcem, i pro toho, kdo už hrál.
 - **Kdo je kdo:** obránkyně, slizy, karty, vůdkyně a rádkyně i s čísly, včetně těch zamčených.
-- **Nastavení:** čeština nebo angličtina, hlasitost, rychlost, chování při přepnutí jinam, hlášení chyby, záloha a smazání postupu.
+- **Nastavení:** čeština nebo angličtina, hlasitost, rychlost, hlášky, chování při přepnutí jinam, hlášení chyby, záloha a smazání postupu.
 - **Co je nového:** číslo verze a seznam změn. Po aktualizaci se odkaz zvýrazní.
 
 Všechno se ukládá v prohlížeči, takže je v každém prohlížeči a na každé adrese zvlášť a smazáním dat webu zmizí. Safari maže data webů, které jsi týden neotevřel. Hra proto po dohrané hře požádá prohlížeč, ať její data nechá být. Ne každý vyhoví.

@@ -31,7 +31,7 @@ export class Audio {
     o.stop(t + dur + 0.02);
   }
 
-  private meow(delay = 0): void {
+  meow(delay = 0): void {
     this.tone(520, 880, 0.12, 0.07, 'triangle', delay);
     this.tone(880, 430, 0.24, 0.07, 'triangle', delay + 0.11);
   }

@@ -1,6 +1,6 @@
 // Okno po výhře nebo prohře.
 import { plural, tr } from '../i18n.ts';
-import { BOSSES, DECORS, LEVELS, UNLOCKS } from '../sim/data.ts';
+import { BOSSES, DECORS, LEADERS, LEVELS, UNLOCKS } from '../sim/data.ts';
 import { finishGame, openLevels, townAt } from '../sim/progress.ts';
 import { app, audio, dropGame, save, saveGame } from './app.ts';
 import { celebrate } from './celebrate.ts';
@@ -11,7 +11,8 @@ import { addGame, describe } from './journal.ts';
 import { showMenu } from './menu.ts';
 import { backButton, esc, row, showPanel } from './panel.ts';
 import { goOn, restart } from './session.ts';
-import { keepStorage } from './settings.ts';
+import { LEADER_QUIPS } from './quips.ts';
+import { keepStorage, settings } from './settings.ts';
 import { starBar, starsText } from './stars.ts';
 import { gap, summary, verdict } from './summary.ts';
 
@@ -20,6 +21,16 @@ function onward(): HTMLElement {
   const b = button(tr('Bránit dál'), 'btn', () => { audio.click(); goOn(); });
   b.title = tr('Za každou druhou odraženou vlnu dostaneš hvězdičku');
   return b;
+}
+
+/** Co k tomu řekne vůdkyně. */
+function lastWord(won: boolean): HTMLElement[] {
+  if (!settings.quips) return [];
+  const { leader } = app.game.setup;
+  const lines = LEADER_QUIPS[leader][won ? 'won' : 'lost'];
+  const p = el('p', 'quip', lines[Math.floor(Math.random() * lines.length)]);
+  p.append(el('small', '', LEADERS[leader].name));
+  return [p];
 }
 
 export function showEnd(): void {
@@ -63,6 +74,7 @@ export function showEnd(): void {
       ? app.game.bosses.map((b) => BOSSES[b].beaten).join(' ')
       : app.game.endless ? `${tr('Slizy prorazily až v {0}. vlně. Boss je poražený a výhra platí.', app.game.wave)} ${verdict(record)}`
       : `${verdict(record)} ${gap(record)} ${tr('Obyvatelky stihly utéct a město postaví znovu.')}`),
+    ...lastWord(won),
     sums,
     el('h2', 'gain', `+${starsText(app.progress.stars - app.starsBefore)}`),
     starBar(),

@@ -60,6 +60,8 @@ V prohlížeči se ukládá postup (`tlapkov.progress`), rozehraná hra (`tlapko
 | `src/ui/event-art.ts` | Obrázky k událostem |
 | `src/ui/scene.ts` | Bojiště |
 | `src/ui/attacks.ts`, `src/ui/effects.ts` | Útok každé obránkyně, rozplácnutí, suť, stavba a další efekty v boji |
+| `src/ui/quips.ts`, `src/ui/talk.ts` | Hlášky: texty, výběr a časování bez stránky, kdo mluví a kresba bublin |
+| `src/ui/jokes.ts` | Skryté vtípky na bojišti: místa, texty, co se stane po kliknutí |
 | `src/ui/townsfolk.ts`, `src/ui/coins.ts` | Obyvatelky na náměstí, rybky letící k počítadlu |
 | `src/ui/card-fx.ts`, `src/ui/celebrate.ts`, `src/ui/motion.css` | Pohyb karet a oken, výhra, prohra a odemčení |
 | `src/ui/motion.ts` | Pozná omezený pohyb v systému. Třesení a velké efekty se pak vynechají |
@@ -101,6 +103,10 @@ Když by výchozí hodnota o starší hře tvrdila něco, co se neví, použij `
 ### Nový úspěch nebo výzdoba
 
 Úspěch přidáš do `FEATS` v `src/sim/feats.ts` a jeho zkoušku do `test/feats.test.ts`. Výzdoba, která se nedá získat za hvězdičky, patří do `PRIZES` v `src/sim/data.ts`, její kresba do `DECOR_ART` v `src/ui/art.ts` a výřez pro obrázek do `src/ui/prizes.ts`. Když se má dávat za něco jiného než za úspěchy, přidej druh do `Prize.for` a jeho počítání do `prizeCount` v `src/sim/progress.ts`.
+
+### Nová hláška nebo vtípek
+
+Hlášku přidáš do `UNIT_QUIPS` nebo `LEADER_QUIPS` v `src/ui/quips.ts`. Musí sedět i na druhou větev vylepšení (Trubačka v ní bubnuje, Kopinice stojí vzadu) a vejít se do 52 znaků, česky i anglicky. Vtípek patří do `JOKES` v `src/ui/jokes.ts` a jeho místo do `SPOTS`. Nesmí ležet tam, kde se staví, bojuje nebo mačká šipka, to hlídá `test/jokes.test.ts`.
 
 ### Hlášení a deník hry
 
