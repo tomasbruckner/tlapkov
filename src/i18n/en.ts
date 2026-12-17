@@ -768,6 +768,7 @@ export const EN: Dict = {
     // ---------- Novinky, odehrané hry, hlášení ----------
     'Verze {0}': 'Version {0}',
     'Co je nového': 'What’s new',
+    'Opravené české texty a popisky karet, které se nevešly a byly useknuté.': 'Fixed Czech wording and card texts that were cut off.',
     'Hra jde hrát i na telefonu na šířku a na tabletu. Podrž prst na kartě nebo tlačítku a uvidíš, co dělá.': 'You can now play on a phone held sideways and on a tablet. Press and hold a card or button to see what it does.',
     'Nového hráče provede první hrou průvodce. Znovu ho pustíš v menu pod Jak se hraje.': 'A guide now leads new players through their first game. You can start it again from How to play in the menu.',
     'Finální bossové mají vlastní příchod, konec a v půlce životů i nový útok. Když jim včas ubereš dost životů, nevyjde jim.': 'Final bosses have their own entrance, ending and a new attack at half health. Hurt them enough in time and it fails.',

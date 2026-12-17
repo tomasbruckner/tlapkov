@@ -5,6 +5,12 @@ export interface Release { version: string; date: string; items: string[] }
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.11.1', date: '2026-12-17',
+    items: [
+      tr('Opravené české texty a popisky karet, které se nevešly a byly useknuté.'),
+    ],
+  },
+  {
     version: '0.11.0', date: '2026-12-17',
     items: [
       tr('Hra jde hrát i na telefonu na šířku a na tabletu. Podrž prst na kartě nebo tlačítku a uvidíš, co dělá.'),
