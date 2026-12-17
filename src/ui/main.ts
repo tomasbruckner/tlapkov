@@ -3,7 +3,6 @@ import './style.css';
 import { LANG_KEY, lang, tr } from '../i18n.ts';
 import { STEP } from '../sim/bot.ts';
 import { BOSSES, CARDS } from '../sim/data.ts';
-import { WAVE_COUNT } from '../sim/encounters.ts';
 import type { GameEvent } from '../sim/game.ts';
 import { addWaves } from '../sim/progress.ts';
 import { app, audio, cancel, dropGame, hasSavedGame, live, loadGame, note, save, saveGame, scene } from './app.ts';
@@ -13,6 +12,7 @@ import { initControls } from './controls.ts';
 import { catchErrors, crash } from './crash.ts';
 import { $ } from './dom.ts';
 import { showEnd } from './end.ts';
+import { checkFeats } from './feats.ts';
 import { banner } from './feedback.ts';
 import { initHand, syncHand } from './hand.ts';
 import { dressLeader, initHud, syncHud } from './hud.ts';
@@ -48,13 +48,14 @@ function handle(events: GameEvent[]): void {
   for (const e of events) {
     if (e.k === 'cleared') {
       note(`cleared ${e.n} hall ${Math.ceil(app.game.hall)} gold ${Math.floor(app.game.gold)} units ${app.game.units.length}`);
-      save(addWaves(app.progress, e.n - app.credited));
+      save(addWaves(app.progress, e.n, app.credited));
       app.credited = e.n;
       saveGame();
     }
     if (e.k === 'wave') {
       note(`wave ${e.n}`);
-      banner(e.n === WAVE_COUNT ? BOSSES[app.game.boss].coming : tr('Vlna {0}', e.n));
+      const bosses = app.game.bossesAt(e.n);
+      banner(bosses.length > 1 ? tr('Přicházejí dva bossové!') : bosses.length ? BOSSES[bosses[0]].coming : tr('Vlna {0}', e.n));
     }
   }
 }
@@ -90,22 +91,27 @@ function step(now: number): void {
     }
   }
   if (app.game.events.length) handle(app.game.events.splice(0));
+  checkFeats();
   for (const id of app.picked) if (!app.game.units.some((u) => u.id === id)) app.picked.delete(id);
 
   if (app.running && app.game.choice !== app.shownChoice) {
     app.shownChoice = app.game.choice;
     cancel();
-    if (app.shownChoice) showChoice(app.shownChoice);
+    if (app.shownChoice) showAfterBoss(() => showChoice(app.shownChoice!));
     else close();
     saveGame();
   }
   if (app.running && !app.ended && (app.game.phase === 'won' || app.game.phase === 'lost')) {
     app.ended = true;
-    showEnd();
-    // Výsledek je zapsaný hned, jen okno počká, až boss dohraje svůj konec.
-    $('modal').classList.toggle('wait', scene.bossEnding);
+    showAfterBoss(showEnd);
   }
   syncTitle();
+}
+
+/** Výsledek i odměny platí hned, jen okno počká, až boss dohraje svůj konec. V nekonečném režimu se to opakuje. */
+function showAfterBoss(show: () => void): void {
+  show();
+  $('modal').classList.toggle('wait', scene.bossEnding);
 }
 
 /** Když je hráč jinde, dá mu záložka vědět, že na něj hra čeká. */

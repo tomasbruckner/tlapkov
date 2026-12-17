@@ -14,6 +14,9 @@ export function showPanel(...content: (Node | string)[]): HTMLElement {
   return panel;
 }
 
+/** Okno už je otevřené, ale ještě není vidět, protože boss dohrává svůj konec. */
+export const unseen = (): boolean => getComputedStyle($('modal')).visibility === 'hidden';
+
 export function close(): void {
   $('modal').hidden = true;
   $('modal').replaceChildren();

@@ -7,8 +7,9 @@ import { report, toast } from './feedback.ts';
 import { aimKind, playAt, useCard } from './hand.ts';
 import { pickBuilding } from './building.ts';
 import { showMenu } from './menu.ts';
+import { unseen } from './panel.ts';
 import { togglePause } from './session.ts';
-import { SPEEDS, change, settings } from './settings.ts';
+import { change, nextSpeed, settings } from './settings.ts';
 import { showBoss, showDeck } from './windows.ts';
 
 export function initControls(): void {
@@ -55,7 +56,7 @@ export function initControls(): void {
   $('pause').onclick = () => togglePause();
   $('speed').onclick = () => {
     audio.click();
-    change({ speed: SPEEDS[settings.speed % SPEEDS.length] });
+    change({ speed: nextSpeed(settings.speed) });
   };
   $('menu').onclick = () => openMenu();
   $('deck').onclick = () => showDeck();
@@ -66,6 +67,7 @@ export function initControls(): void {
     const digit = /^(?:Digit|Numpad)([1-9])$/.exec(ev.code);
     const modal = $('modal');
     if (!modal.hidden) {
+      if (unseen()) return; // ať hráč naslepo nevybere odměnu
       if (digit) modal.querySelectorAll<HTMLButtonElement>('.pick')[Number(digit[1]) - 1]?.click();
       if (ev.code === 'Escape') modal.querySelector<HTMLButtonElement>('[data-esc]')?.click();
       return;

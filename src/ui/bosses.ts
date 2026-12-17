@@ -297,8 +297,11 @@ export class BossShow {
 
   // ---------- Nad slizy ----------
 
-  /** `scale` je velikost světové jednotky v bodech, ať jdou texty přečíst i v malém okně. */
-  over(c: Ctx, game: Game, scale: number): void {
+  /**
+   * `scale` je velikost světové jednotky v bodech, ať jdou texty přečíst i v malém okně.
+   * `roof` říká, kam na které straně sahají panely. Boss může přijít, i když už je nahoře vidět další vlna.
+   */
+  over(c: Ctx, game: Game, scale: number, roof: (side: Side) => number = () => -Infinity): void {
     const px = (n: number, min: number) => Math.max(n, min / scale);
     for (const b of game.buildings) if (b.off > 0) this.shut(c, b.x, b.off, px(17, 13));
     for (const [id, a] of this.shown) {
@@ -318,7 +321,7 @@ export class BossShow {
     for (const b of [...this.bubbles].sort((p, q) => q.y - p.y)) {
       const e = b.id ? game.enemies.find((o) => o.id === b.id) : undefined;
       if (e) b.x = sign(e.side) * (e.d + spread(e));
-      this.bubble(c, b, px(24, 14), taken);
+      this.bubble(c, b, px(24, 14), taken, roof(b.x < 0 ? 0 : 1));
     }
     c.globalAlpha = 1;
   }
@@ -449,7 +452,7 @@ export class BossShow {
     c.globalAlpha = 1;
   }
 
-  private bubble(c: Ctx, b: Bubble, size: number, taken: Box[]): void {
+  private bubble(c: Ctx, b: Bubble, size: number, taken: Box[], roof: number): void {
     c.font = `800 ${size}px ${FONT}`;
     const lines: string[] = [];
     for (const word of b.text.split(' ')) {
@@ -461,7 +464,8 @@ export class BossShow {
     const h = lines.length * size * 1.12 + size * 0.7;
     const x = Math.max(-EDGE + w + 12, Math.min(EDGE - w - 12, b.x - Math.sign(b.x) * 40));
     const tip = Math.max(x - w + 26, Math.min(x + w - 26, b.x));
-    const tail = b.y + 4 + stack(taken, { left: x - w - 4, right: x + w + 4, top: b.y - 20 - h, bottom: b.y + 4 });
+    const low = Math.max(b.y + 4, roof + h + 30);
+    const tail = low + stack(taken, { left: x - w - 4, right: x + w + 4, top: low - 24 - h, bottom: low });
     const bottom = tail - 20;
     const pop = Math.min(1, b.age / 0.18);
     c.save();

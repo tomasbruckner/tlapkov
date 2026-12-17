@@ -1,6 +1,7 @@
 // Okno před novou hrou.
 import { plural, tr } from '../i18n.ts';
 import { LEADERS, LEADER_KEYS, LEVELS, UNLOCKS } from '../sim/data.ts';
+import { WAVE_COUNT } from '../sim/encounters.ts';
 import { hasLeader, openCards, openLevels, toggleCard, winStars } from '../sim/progress.ts';
 import type { Progress } from '../sim/progress.ts';
 import { app, audio, save } from './app.ts';
@@ -35,7 +36,9 @@ export function showSetup(toMenu: () => void, focus = '.main'): void {
     : [
       `${app.progress.games} ${plural(app.progress.games, 'hra', 'hry', 'her')}`,
       `${app.progress.wins} ${plural(app.progress.wins, 'výhra', 'výhry', 'výher')}`,
-      app.progress.fastest ? tr('nejrychlejší výhra {0}', clock(app.progress.fastest)) : tr('nejdál {0}. vlna', app.progress.bestWave),
+      ...(app.progress.fastest ? [tr('nejrychlejší výhra {0}', clock(app.progress.fastest))] : []),
+      // Po výhře je to zajímavé až v nekonečném režimu.
+      ...(!app.progress.fastest || app.progress.bestWave > WAVE_COUNT ? [tr('nejdál {0}. vlna', app.progress.bestWave)] : []),
     ].join(', '));
 
   const detail = el('p', 'detail', tr('Najeď na obrázek a uvidíš, co umí.'));
@@ -83,7 +86,7 @@ export function showSetup(toMenu: () => void, focus = '.main'): void {
   choices.append(col(tr('Obtížnost'), levels, rules), col(tr('Vůdkyně'), leaders));
   const panel = showPanel(
     el('h2', '', tr('Nová hra')), records, starBar(), ...(soon.length ? [unlocks, detail] : []), choices,
-    ...(app.started ? [el('p', 'news', tr('Rozehraná hra se začátkem nové zahodí.'))] : []),
+    ...(app.started && app.game.phase !== 'won' ? [el('p', 'news', tr('Rozehraná hra se začátkem nové zahodí.'))] : []),
     button(tr('Začít hru'), 'btn main', () => { audio.click(); start(); }),
     ...(openCards(app.progress.stars).length ? [button(tr('Karty v nabídkách'), 'btn', () => { audio.click(); showPool(toMenu); })] : []),
     backButton(toMenu, 'btn'),

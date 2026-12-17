@@ -9,6 +9,8 @@ import { chromium } from 'playwright-core';
 import type { Browser, Page } from 'playwright-core';
 import { build, preview } from 'vite';
 import type { PreviewServer } from 'vite';
+import { WAVE_COUNT } from '../../src/sim/encounters.ts';
+import { Game } from '../../src/sim/game.ts';
 
 const outDir = mkdtempSync(join(tmpdir(), 'tlapkov-'));
 let server: PreviewServer | undefined;
@@ -140,7 +142,7 @@ test('karta jde přetáhnout na bojiště', async () => {
 
 test('všechna okna v menu jdou otevřít a zavřít, i anglicky', async () => {
   await play({ progress: { stars: 60, games: 2, bestWave: 6, beaten: 0 } }, async (page) => {
-    for (const [name, inside] of [['Nová hra', '.leaders'], ['Kdo je kdo', '.entry'], ['Jak se hraje', '.how'], ['Nastavení', '.settings']]) {
+    for (const [name, inside] of [['Nová hra', '.leaders'], ['Úspěchy', '.feats'], ['Kdo je kdo', '.entry'], ['Jak se hraje', '.how'], ['Nastavení', '.settings']]) {
       await menu(page, name);
       await page.locator(inside).first().waitFor();
       await page.keyboard.press('Escape');
@@ -160,6 +162,24 @@ test('všechna okna v menu jdou otevřít a zavřít, i anglicky', async () => {
     await click(page, 'English');
     await page.locator('.menu button', { hasText: 'New game' }).waitFor();
     assert.equal(await page.getAttribute('html', 'lang'), 'en');
+  });
+});
+
+test('úspěch se ohlásí během hry, uloží se a je vidět v menu', async () => {
+  const saved = inGame('battle');
+  saved.game.state = { ...saved.game.state, gold: 200 };
+  await play(saved, async (page) => {
+    await menu(page, 'Pokračovat');
+    await page.locator('#feat', { hasText: 'Zásoby na zimu' }).waitFor();
+    // Zpráva nesmí sahat až k boji: končí nad střechou radnice.
+    const low = await page.locator('#feat').evaluate((e) => e.getBoundingClientRect().bottom);
+    assert.ok(low < 768 * 0.45, `zpráva končí na ${low}`);
+    assert.deepEqual((await stored(page, 'progress')).feats, ['zasoby']);
+    assert.deepEqual((await stored(page, 'game')).gained, ['zasoby']);
+    await page.keyboard.press('Escape');
+    await menu(page, 'Úspěchy');
+    await page.locator('.feat.done', { hasText: 'Zásoby na zimu' }).waitFor();
+    assert.ok(await page.locator('.feat:not(.done)').count() >= 14);
   });
 });
 
@@ -214,10 +234,109 @@ for (const [name, title, won] of [['nearWin', 'Tlapkov je zachráněný!', 1], [
       const progress = await stored(page, 'progress');
       assert.deepEqual([progress.games, progress.wins], [4, 1 + won]);
       assert.equal((await stored(page, 'history'))[0].result, won ? 'won' : 'lost');
-      assert.equal(await stored(page, 'game'), null, 'dohraná hra se už nenabízí');
+      if (won) assert.equal((await stored(page, 'game')).state.phase, 'won', 'po výhře jde hrát dál i po zavření okna');
+      else assert.equal(await stored(page, 'game'), null, 'dohraná hra se už nenabízí');
+      await click(page, 'Souhrn hry');
+      await page.locator('#modal .summary .losses').waitFor();
+      await page.keyboard.press('Escape');
+      await page.locator('#modal h1', { hasText: title }).waitFor();
       await page.locator('#modal .btn.main').click();
       await playing(page);
       await hand(page, 5);
     });
   });
 }
+
+test('nekonečný režim: odměna počká na konec bosse a naslepo ji vybrat nejde', async () => {
+  const g = new Game(1);
+  g.wave = g.cleared = WAVE_COUNT;
+  g.phase = 'won';
+  g.goOn();
+  while (g.wave < 13) {
+    while (g.choice) {
+      if (g.choice.kind === 'card') g.pickCard(null);
+      else if (g.choice.kind === 'path') g.pickPath(0);
+      else if (g.choice.kind === 'improve') g.improve(null);
+      else if (g.choice.kind === 'shop') g.leaveShop();
+      else if (g.choice.kind === 'advisor') g.pickAdvisor(0);
+      else if (g.choice.result === null) g.pickEvent(1);
+      else g.leaveEvent();
+    }
+    g.callWave();
+    if (g.wave < 13) g.enemies = [];
+    g.step(0.05);
+  }
+  g.enemies = g.enemies.filter((e) => g.bossesAt(13).some((k) => k === e.key));
+  for (const e of g.enemies) e.hp = 0;
+  const saved = { ...inGame('nearWin'), game: { starsBefore: 300, credited: 12, log: [], state: g.save() } };
+  await play(saved, async (page) => {
+    await menu(page, 'Pokračovat');
+    await playing(page);
+    await page.keyboard.press('Space');
+    const modal = page.locator('#modal');
+    await page.waitForFunction(() => document.querySelector('#modal')!.textContent!.includes('13'));
+    assert.equal(await modal.isVisible(), false);
+    await page.keyboard.press('Digit1');
+    await page.locator('#modal h2', { hasText: 'Vlna 13 odražená' }).waitFor();
+    await page.keyboard.press('Digit1');
+    await page.waitForFunction(() => !document.querySelector('#modal')!.textContent!.includes('Vlna 13 odražená'));
+  });
+});
+
+test('po výhře jde bránit dál a výhra se započítá jen jednou', async () => {
+  await play(inGame('nearWin'), async (page) => {
+    const won = page.locator('#modal h1', { hasText: 'Tlapkov je zachráněný!' });
+    await menu(page, 'Pokračovat');
+    await playing(page);
+    await page.keyboard.press('Space');
+    await won.waitFor();
+    const progress = await stored(page, 'progress');
+
+    // Zavřené okno ani návrat přes menu výhru nepřidají, ani o volbu nepřipraví.
+    await page.reload();
+    await menu(page, 'Pokračovat');
+    await won.waitFor();
+    await click(page, 'Do menu');
+    await menu(page, 'Pokračovat');
+    await won.waitFor();
+    assert.deepEqual(await stored(page, 'progress'), progress);
+    assert.equal((await stored(page, 'history')).length, 1);
+
+    await click(page, 'Bránit dál');
+    await page.locator('#modal .pick').first().waitFor(); // okno po výhře se vymění až v dalším snímku
+    for (let i = 0; i < 6 && await page.locator('#modal').isVisible(); i++) {
+      const was = await page.locator('#modal').innerHTML();
+      await page.locator('#modal .pick').first().click();
+      const up = page.getByRole('button', { name: 'Vylepšit', exact: true });
+      if (await up.count()) await up.click();
+      await page.waitForFunction((html) => document.querySelector('#modal')!.innerHTML !== html, was);
+    }
+    await playing(page);
+    await page.locator('#wave-title', { hasText: /^Vlna.11$/ }).waitFor();
+    await page.keyboard.press('n');
+    await page.reload();
+    await menu(page, 'Pokračovat');
+    await page.locator('#wave-title', { hasText: /^Vlna.12$/ }).waitFor();
+
+    // Radnice na jedné ráně: prohra nic z výhry nevezme a deník má hru jednou.
+    await page.evaluate(() => {
+      const raw = JSON.parse(localStorage.getItem('tlapkov.game')!);
+      raw.state.hall = 0;
+      sessionStorage.setItem('hra', JSON.stringify(raw));
+    });
+    await page.addInitScript(() => {
+      const raw = sessionStorage.getItem('hra');
+      if (raw) localStorage.setItem('tlapkov.game', raw);
+      sessionStorage.removeItem('hra');
+    });
+    await page.reload();
+    await menu(page, 'Pokračovat');
+    await playing(page);
+    await page.keyboard.press('Space');
+    await page.locator('#modal h1', { hasText: 'Radnice padla' }).waitFor();
+    const after = await stored(page, 'progress');
+    assert.deepEqual([after.games, after.wins, after.stars], [progress.games, progress.wins, progress.stars]);
+    assert.deepEqual((await stored(page, 'history')).map((g: any) => [g.result, g.wave]), [['won', 11]]);
+    assert.equal(await stored(page, 'game'), null);
+  });
+});

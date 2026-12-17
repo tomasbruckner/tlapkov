@@ -1,4 +1,4 @@
-// Čísla hry: pravidla, karty, slizy, odemykání. Vlny a události jsou v encounters.ts.
+// Čísla hry: pravidla, karty, slizy, odemykání. Vlny jsou v encounters.ts, události v events.ts.
 import { num, plural, tr } from '../i18n.ts';
 
 export type Side = 0 | 1; // 0 = vlevo, 1 = vpravo
@@ -13,6 +13,12 @@ export const RULES = {
   drawPeriod: 20,
   wavePeriod: 60,
   waveGrowth: 0.21,
+  /** Nekonečný režim: o kolik se po 10. vlně síla slizů každou vlnu násobí navíc. */
+  endlessGrowth: 1.1,
+  /** Za kolik zelených slizů stojí jedna strana klidnější vlny, kolikrát víc těžší a o kolik nejvýš přibude. */
+  endlessSize: 10,
+  endlessHard: 1.5,
+  endlessCrowd: 10,
   earlySecondsPerGold: 2,
   slots: 4,
   hallHp: 100,
@@ -48,6 +54,10 @@ export const RULES = {
   upgradeBase: 0.6,
   upgradeStep: 0.4,
   winStars: 5,
+  /** Od kterého stupně obtížnosti je za výhru o 2 hvězdičky víc než na předchozím, ne jen o 1. */
+  hardLevel: 6,
+  /** Po kolika vlnách nad 10. je další hvězdička. */
+  endlessStarEvery: 2,
   /** Loužička po rozpláclém slizu: kolik sekund vydrží a jak rychlé jsou v ní ostatní slizy. */
   puddleSeconds: 8,
   puddleSlow: 0.7,
@@ -181,9 +191,9 @@ export const ENEMIES: Record<EnemyKey, EnemyDef> = {
     note: tr('Malý boss. Hrnec na hlavě ubere z každé rány 2. Platí na něj silné rány, slabé ho jen lechtají.'),
     hp: 60, atk: 6, speed: 18, radius: 48, heavy: true, armor: 2,
   },
-  kral: { name: tr('Král Sliz'), note: tr('Boss 10. vlny. Každých 10 sekund vypustí dva malé slizy.'), hp: 200, atk: 6, speed: 12, radius: 82, heavy: true, spawns: true },
-  kralovna: { name: tr('Kyselá královna'), note: tr('Boss 10. vlny. Plive kyselinu na hradbu z dálky, kam přední řada dlouho nedosáhne. Obránkyň si nevšímá.'), hp: 180, atk: 1.5, speed: 14, radius: 70, heavy: true, spits: 130 },
-  dvojce: { name: tr('Slizí dvojče'), note: tr('Boss 10. vlny. Z každé strany přijde jedno. Když první padne, druhé začne zuřit: pohybuje se i útočí dvakrát rychleji.'), hp: 150, atk: 5, speed: 14, radius: 62, heavy: true, twin: true },
+  kral: { name: tr('Král Sliz'), note: tr('Finální boss. Každých 10 sekund vypustí dva malé slizy.'), hp: 200, atk: 6, speed: 12, radius: 82, heavy: true, spawns: true },
+  kralovna: { name: tr('Kyselá královna'), note: tr('Finální boss. Plive kyselinu na hradbu z dálky, kam přední řada dlouho nedosáhne. Obránkyň si nevšímá.'), hp: 180, atk: 1.5, speed: 14, radius: 70, heavy: true, spits: 130 },
+  dvojce: { name: tr('Slizí dvojče'), note: tr('Finální boss. Z každé strany přijde jedno. Když první padne, druhé začne zuřit: pohybuje se i útočí dvakrát rychleji.'), hp: 150, atk: 5, speed: 14, radius: 62, heavy: true, twin: true },
 };
 
 export const KING_SPAWN_PERIOD = 10;
@@ -225,7 +235,7 @@ export interface BossDef {
   last: string;
 }
 
-/** Bossové 10. vlny. Přijde jeden, losuje se na začátku hry. */
+/** Finální bossové. V 10. vlně přijde jeden vylosovaný, na nejvyšším stupni dva. V nekonečném režimu se po jednom vracejí. */
 export const BOSSES: Record<BossKey, BossDef> = {
   kral: {
     wave: tr('Král Sliz'), coming: tr('Přichází Král Sliz!'), beaten: tr('Král Sliz je jen loužička na dlažbě.'),
@@ -610,10 +620,12 @@ export const UNLOCKS: Unlock[] = [
   { stars: 260, kind: 'leader', key: 'roza' },
 ];
 
-export type DecorKey = 'lampiony' | 'zahony' | 'kasna' | 'socha' | 'balon';
+export type StarDecorKey = 'lampiony' | 'zahony' | 'kasna' | 'socha' | 'balon';
+export type PrizeKey = 'truhliky' | 'kote' | 'skrabadlo' | 'drak' | 'duha';
+export type DecorKey = StarDecorKey | PrizeKey;
 
 /** Výzdoba města za další hvězdičky. Jen pro radost, na hru nemá vliv. */
-export const DECORS: { stars: number; key: DecorKey; name: string }[] = [
+export const DECORS: { stars: number; key: StarDecorKey; name: string }[] = [
   { stars: 300, key: 'lampiony', name: tr('Lampiony') },
   { stars: 340, key: 'zahony', name: tr('Květinové záhony') },
   { stars: 380, key: 'kasna', name: tr('Kašna') },
@@ -623,10 +635,34 @@ export const DECORS: { stars: number; key: DecorKey; name: string }[] = [
 /** Když má město všechno, přibude zlatá tlapka na prapor radnice za každých tolik hvězdiček. */
 export const PAW_STARS = 50;
 
+/**
+ * Výzdoba, která se za hvězdičky získat nedá. `for` říká, co se počítá, `need` kolik je toho potřeba.
+ * Nový druh odměny stačí přidat sem a do `prizeCount` v progress.ts.
+ */
+export interface Prize { key: PrizeKey; name: string; for: 'feats'; need: number }
+
+export const PRIZES: Prize[] = [
+  { key: 'truhliky', name: tr('Květiny v oknech radnice'), for: 'feats', need: 3 },
+  { key: 'kote', name: tr('Kotě na střeše radnice'), for: 'feats', need: 7 },
+  { key: 'skrabadlo', name: tr('Velké škrabadlo'), for: 'feats', need: 11 },
+  { key: 'drak', name: tr('Papírový drak'), for: 'feats', need: 15 },
+  { key: 'duha', name: tr('Duha nad městem'), for: 'feats', need: 20 },
+];
+
 export interface Mods {
   enemyHp: number;
   enemyAtk: number;
   shopPrice: number;
+  /** Kolik sekund je mezi vlnami. */
+  wavePeriod: number;
+  /** Místa pro budovy ve městě na začátku hry. */
+  slots: readonly number[];
+  /** Opraví se stojící hradba po vlně o RULES.wallRepair? Jinak se jen dorovná na RULES.wallRebuilt, když je na tom hůř než znovu postavená. */
+  selfRepair: boolean;
+  /** Kolik životů za sekundu si léčí obránkyně, když na její straně nejsou slizy. */
+  unitRegen: number;
+  /** Kolik různých bossů přijde v poslední vlně. */
+  bosses: 1 | 2;
 }
 
 /** Stupně obtížnosti. Každý platí i se všemi ztíženími pod sebou. */
@@ -636,10 +672,19 @@ export const LEVELS: { text: string; mods: Partial<Mods> }[] = [
   { text: tr('Slizy mají o 10 % víc životů'), mods: { enemyHp: 1.1 } },
   { text: tr('Slizy útočí o 10 % silněji'), mods: { enemyAtk: 1.1 } },
   { text: tr('Slizy mají o dalších 10 % víc životů'), mods: { enemyHp: 1.2 } },
+  // Odsud se mění pravidla, ne jen síla slizů.
+  { text: tr('Hradby se po vlně samy opraví jen do {0} životů', RULES.wallRebuilt), mods: { selfRepair: false } },
+  { text: tr('Další vlna přijde už za {0} s', 50), mods: { wavePeriod: 50 } },
+  { text: tr('Ve městě jsou jen 2 místa pro budovy, na každé straně jedno'), mods: { slots: [GEO.innerSlots[0], GEO.innerSlots[3]] } },
+  { text: tr('Obránkyně se mezi boji samy neléčí'), mods: { unitRegen: 0 } },
+  { text: tr('V poslední vlně přijdou dva různí bossové'), mods: { bosses: 2 } },
 ];
 
 export const modsFor = (level: number): Mods => Object.assign(
-  { enemyHp: 1, enemyAtk: 1, shopPrice: RULES.shopPrice },
+  {
+    enemyHp: 1, enemyAtk: 1, shopPrice: RULES.shopPrice, wavePeriod: RULES.wavePeriod, slots: GEO.innerSlots,
+    selfRepair: true, unitRegen: RULES.unitRegen, bosses: 1,
+  },
   ...LEVELS.slice(0, level).map((l) => l.mods),
 );
 

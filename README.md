@@ -32,7 +32,7 @@ V prohlížeči se ukládá postup (`tlapkov.progress`), rozehraná hra (`tlapko
 | Vybrat všechny stejné u hradby | dvojklik | |
 | Přesunout celou hradbu | šipka nad hradbou | |
 | Pauza | tlačítko | mezerník |
-| Rychlost 1×, 2×, 3× | tlačítko | F |
+| Rychlost 0,5×, 1×, 2×, 3× | tlačítko | F |
 | Zrušit výběr | pravé tlačítko | Esc |
 | Menu | tlačítko | Esc, když nic není vybrané |
 | Vypnout zvuk | Menu → Nastavení | M |
@@ -47,20 +47,27 @@ V prohlížeči se ukládá postup (`tlapkov.progress`), rozehraná hra (`tlapko
 | Kde | Co |
 |---|---|
 | `src/sim/data.ts` | Čísla: pravidla, karty, styly, rádkyně, slizy, odemykání a stupně obtížnosti |
-| `src/sim/encounters.ts` | Vlny, cesty na výběr, jejich odměny a události |
+| `src/sim/encounters.ts` | Vlny, cesty na výběr a jejich odměny |
+| `src/sim/events.ts` | Události a jejich pokračování |
+| `src/sim/endless.ts` | Nekonečný režim: skládání vln po desáté a jejich síla |
 | `src/sim/game.ts` | Pravidla hry, bez obrazu. Umí se uložit a načíst |
+| `src/sim/ledger.ts` | Účet hry pro souhrn: kdo kolik zranil a co vzala městu která vlna |
 | `src/sim/progress.ts` | Postup mezi hrami: hvězdičky, rekordy, načtení uloženého stavu |
+| `src/sim/feats.ts` | Úspěchy: názvy a podmínky |
 | `src/sim/bot.ts` | Automatický hráč |
 | `src/ui/art.ts` | Kresba postav, slizů, budov a karet |
+| `src/ui/event-art.ts` | Obrázky k událostem |
 | `src/ui/scene.ts` | Bojiště a efekty |
 | `src/ui/bosses.ts` | Představení finálních bossů: příchod, varování, kousky a konce |
 | `src/ui/main.ts` | Spuštění a smyčka hry |
 | `src/ui/app.ts` | Stav společný pro celou obrazovku, ukládání |
 | `src/ui/session.ts` | Začátek, pauza a pokračování hry |
 | `src/ui/controls.ts`, `src/ui/hand.ts` | Myš a klávesy, karty v ruce |
-| `src/ui/hud.ts`, `src/ui/feedback.ts` | Ukazatele kolem bojiště, krátké zprávy |
+| `src/ui/hud.ts`, `src/ui/wave.ts`, `src/ui/feedback.ts` | Ukazatele kolem bojiště, číslo vlny, krátké zprávy |
 | `src/ui/windows.ts`, `src/ui/end.ts` | Okna během hry a po ní |
+| `src/ui/summary.ts` | Souhrn hry ze záznamu v deníku, po hře i v Odehraných hrách |
 | `src/ui/menu.ts`, `src/ui/setup.ts`, `src/ui/stars.ts` | Menu, okno před novou hrou, hvězdičky |
+| `src/ui/feats.ts`, `src/ui/prizes.ts` | Úspěchy ve hře a v menu, obrázky výzdoby za ně |
 | `src/ui/panel.ts`, `src/ui/crash.ts` | Základ všech oken, zachycení chyb |
 | `src/ui/glossary.ts` | Přehled „Kdo je kdo“ |
 | `src/ui/pool.ts` | Vypínání odemčených karet před hrou |
@@ -82,6 +89,12 @@ Vedle čísla verze je v hlášení i zkratka commitu, takže jde poznat přesn�
 ### Rozehraná hra a nová verze
 
 Hráč nesmí aktualizací přijít o rozehranou hru. Nový údaj ve stavu hry proto dostane při načtení výchozí hodnotu. U obránkyň, slizů, budov a hradeb patří do `FRESH` v `src/sim/game.ts`. Když údaj přejmenuješ nebo zrušíš, převeď starší hru v `Game.load`. Na obojí upozorní `test/save.test.ts`.
+
+Když by výchozí hodnota o starší hře tvrdila něco, co se neví, použij `null`. Třeba `cardsPlayed`: prázdný záznam by znamenal, že hráč zatím nic nezahrál, a dostal by úspěch, který si nezasloužil.
+
+### Nový úspěch nebo výzdoba
+
+Úspěch přidáš do `FEATS` v `src/sim/feats.ts` a jeho zkoušku do `test/feats.test.ts`. Výzdoba, která se nedá získat za hvězdičky, patří do `PRIZES` v `src/sim/data.ts`, její kresba do `DECOR_ART` v `src/ui/art.ts` a výřez pro obrázek do `src/ui/prizes.ts`. Když se má dávat za něco jiného než za úspěchy, přidej druh do `Prize.for` a jeho počítání do `prizeCount` v `src/sim/progress.ts`.
 
 ### Hlášení a deník hry
 

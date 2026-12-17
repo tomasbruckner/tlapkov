@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { STEP } from '../src/sim/bot.ts';
-import { BOSSES, BOSS_KEYS } from '../src/sim/data.ts';
+import { BOSSES, BOSS_KEYS, KING_STOMP } from '../src/sim/data.ts';
+import { WAVE_COUNT } from '../src/sim/encounters.ts';
 import type { BossKey, EnemyKey, Side } from '../src/sim/data.ts';
 import { Game } from '../src/sim/game.ts';
 import type { Enemy, GameEvent } from '../src/sim/game.ts';
@@ -31,8 +32,9 @@ function paper() {
   return { c: c as unknown as CanvasRenderingContext2D, labels, get size() { return size; } };
 }
 
-function stage(...keys: [BossKey, Side, number][]) {
-  const g = new Game(1);
+function stage(...keys: [BossKey, Side, number][]) { return staged(new Game(1), ...keys); }
+
+function staged(g: Game, ...keys: [BossKey, Side, number][]) {
   g.waveTimer = 1e9;
   for (const w of g.walls.flat()) w.hp = w.max = 1e6;
   const add = (g as unknown as { addEnemy(k: EnemyKey, s: Side, d: number, mul: number): void }).addEnemy.bind(g);
@@ -140,10 +142,87 @@ test('konec jednoho bosse nevezme druhému ani bublinu, ani varování', () => {
   assert.ok(said(after, BOSSES.kral.plot) && said(after, BOSSES.dvojce.last));
 });
 
+test('bublina se vejde pod panel s další vlnou', () => {
+  const s = stage(['kralovna', 1, 430]);
+  s.frame();
+  s.boss('kralovna').hp = 0;
+  s.frame();
+  const top = (roof?: (side: Side) => number) => {
+    const p = paper();
+    s.show.over(p.c, s.g, 0.5, roof);
+    return Math.min(...p.labels.map((l) => l.y));
+  };
+  const free = top();
+  assert.equal(top((side) => (side ? -900 : -100)), free, 'panel na druhé straně nevadí');
+  assert.ok(free < -300 && top((side) => (side ? -300 : -900)) > -300);
+});
+
 test('nápis, který by se kryl s jiným, se posune nad něj, i přes několik', () => {
   const box = (left: number, top: number) => ({ left, right: left + 100, top, bottom: top + 20 });
   const taken = [box(0, -20), box(0, -46)];
   assert.equal(stack(taken, box(200, -20)), 0);
   assert.equal(stack(taken, box(50, -20)), -52);
   assert.equal(taken.length, 4);
+});
+
+test('v nekonečném režimu má každý boss příchod, zlom i konec znovu a hra jde dál', () => {
+  const g = new Game(1);
+  g.wave = g.cleared = WAVE_COUNT;
+  g.phase = 'won';
+  g.goOn();
+  const s = staged(g);
+  const skip = () => {
+    while (g.choice) {
+      const c = g.choice;
+      if (c.kind === 'card') g.pickCard(null);
+      else if (c.kind === 'path') g.pickPath(0);
+      else if (c.kind === 'improve') g.improve(null);
+      else if (c.kind === 'shop') g.leaveShop();
+      else if (c.kind === 'advisor') g.pickAdvisor(0);
+      else { g.pickEvent(1); g.leaveEvent(); }
+    }
+  };
+  const met: BossKey[] = [];
+  skip();
+  for (let n = WAVE_COUNT + 1; n <= 22; n++) {
+    g.hall = 1e6;
+    for (const w of g.walls.flat()) Object.assign(w, { up: true, hp: 1e6, max: 1e6 });
+    assert.equal(g.callWave(), null);
+    const [boss] = g.bossesAt(n);
+    if (boss) {
+      met.push(boss);
+      s.events.length = 0;
+      g.enemies = g.enemies.filter((e) => e.key === boss);
+      let heard = false;
+      let warned = false;
+      for (let i = 0; i < 90 / STEP && !s.events.some((e) => ['stomp', 'rain', 'share'].includes(e.k)); i++) {
+        const labels = s.frame();
+        heard ||= said(labels, BOSSES[boss].line);
+        warned ||= said(labels, BOSSES[boss].plot);
+        if (!g.enemies.some((e) => e.turn)) for (const e of g.enemies) if (e.key === boss && e.d < 500 && (boss !== 'dvojce' || !e.side)) e.hp = e.max * 0.49;
+      }
+      assert.ok(heard && warned, `${n}. vlna: ${boss}`);
+      assert.equal(s.events.filter((e) => e.k === 'boss').length, boss === 'dvojce' ? 2 : 1);
+      if (boss === 'kral') {
+        const king = s.boss('kral');
+        assert.ok(g.ledger.waves[n - 1].walls[king.side] >= king.atk * KING_STOMP - 1e-6, 'skok je v souhrnu hry');
+      }
+      for (const e of g.enemies) e.hp = 0;
+      for (let i = 0; i < 3 && g.enemies.length; i++) { s.frame(); for (const e of g.enemies) e.hp = 0; }
+      assert.ok(said(s.frame(), BOSSES[boss].last), boss);
+      assert.ok(s.show.ending, 'okno s odměnou počká na konec bosse');
+    } else {
+      g.enemies = [];
+      s.frame();
+    }
+    assert.equal(g.phase, 'choice');
+    assert.ok(g.won);
+    // Hra čeká na volbu, představení se ale dohraje.
+    for (let i = 0; i < 5 / STEP; i++) s.frame();
+    assert.equal(s.show.ending, false);
+    skip();
+    assert.equal(g.phase, 'play');
+  }
+  assert.deepEqual([...met.slice(0, 3)].sort(), [...BOSS_KEYS].sort());
+  assert.equal(met[3], met[0]);
 });

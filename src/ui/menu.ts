@@ -1,14 +1,14 @@
 // Hlavní menu a okna, do kterých se z něj chodí.
-import { LANGS, LANG_KEY, lang, tr } from '../i18n.ts';
+import { LANGS, LANG_KEY, lang, num, tr } from '../i18n.ts';
 import { LEADERS } from '../sim/data.ts';
-import { WAVE_COUNT } from '../sim/encounters.ts';
 import { NEW_PROGRESS } from '../sim/progress.ts';
-import { gamesTable, hasNews, newsList, newsRead, reportBox, versionText } from './about.ts';
+import { gameTitle, gamesTable, hasNews, newsList, newsRead, reportBox, versionText } from './about.ts';
 import { app, audio, dropGame, save, saveGame, savedGame } from './app.ts';
 import { UNIT_LOOKS, drawCat, drawSlime } from './art.ts';
 import { backupButtons } from './backup-ui.ts';
 import { gameState } from './crash.ts';
 import { button, canvas, choice, el } from './dom.ts';
+import { featsBadge, featsView } from './feats.ts';
 import { glossary } from './glossary.ts';
 import { games, wipeJournal } from './journal.ts';
 import { backButton, esc, showPanel } from './panel.ts';
@@ -16,6 +16,8 @@ import { resume, start } from './session.ts';
 import { SPEEDS, change, settings, store } from './settings.ts';
 import { showSetup } from './setup.ts';
 import { starBar } from './stars.ts';
+import { summary } from './summary.ts';
+import { waveText } from './wave.ts';
 
 /** Ještě nehrál, nemá tedy před hrou z čeho vybírat. */
 const newcomer = () => !app.progress.games && !app.progress.stars;
@@ -45,13 +47,13 @@ export function showMenu(note = ''): void {
   };
   const list = el('nav', 'menu');
   if (app.started) {
-    const wave = Math.min(app.game.wave + 1, WAVE_COUNT);
-    const where = [tr('Vlna {0} z {1}', wave, WAVE_COUNT), tr('stupeň {0}', app.game.setup.level), LEADERS[app.game.setup.leader].name];
+    const where = [app.game.phase === 'won' ? tr('Po výhře můžeš bránit dál') : waveText(app.game), tr('stupeň {0}', app.game.setup.level), LEADERS[app.game.setup.leader].name];
     list.append(esc(item(tr('Pokračovat'), where.join(', '), true, resume)));
   }
   list.append(
     item(tr('Nová hra'), '', !app.started, () => (newcomer() ? showIntro(true) : showSetup(() => showMenu()))),
     ...(games().length ? [item(tr('Odehrané hry'), '', false, showGames)] : []),
+    item(tr('Úspěchy'), featsBadge(), false, showFeats),
     item(tr('Kdo je kdo'), '', false, showGlossary),
     item(tr('Jak se hraje'), '', false, () => showIntro()),
     item(tr('Nastavení'), '', false, showSettings),
@@ -79,13 +81,20 @@ function showGlossary(): void {
   showPanel(el('h2', '', tr('Kdo je kdo')), glossary(app.progress.stars, () => audio.click()), back());
 }
 
+function showFeats(): void {
+  showPanel(el('h2', '', tr('Úspěchy')), ...featsView(), back());
+}
+
 function showNews(): void {
   newsRead();
   showPanel(el('h2', '', tr('Co je nového')), newsList(), back());
 }
 
 function showGames(): void {
-  showPanel(el('h2', '', tr('Odehrané hry')), gamesTable(), back());
+  showPanel(el('h2', '', tr('Odehrané hry')), gamesTable((g) => {
+    audio.click();
+    showPanel(el('h2', '', gameTitle(g)), summary(g), backButton(showGames));
+  }), back());
 }
 
 function showReport(): void {
@@ -134,7 +143,7 @@ function showSettings(): void {
       location.reload();
     })),
     line(tr('Hlasitost'), volume, tr('Zvuk vypne i klávesa M.')),
-    line(tr('Rychlost hry'), choice(SPEEDS.map((s) => [s, `${s}×`]), settings.speed, (speed) => change({ speed })),
+    line(tr('Rychlost hry'), choice(SPEEDS.map((s) => [s, `${num(s)}×`]), settings.speed, (speed) => change({ speed })),
       tr('Během hry ji změníš klávesou F.')),
     line(tr('Když přepneš jinam'), choice([[false, tr('Hra běží dál')], [true, tr('Hra se zastaví')]], settings.autoPause,
       (autoPause) => change({ autoPause }))),
@@ -156,7 +165,7 @@ function showIntro(first = false): void {
     [tr('Hlídej obě strany.'), tr('Nahoře vidíš, odkud přijde další vlna. Obránkyně můžeš kdykoli přesunout.')],
     [tr('Vybírej cestu.'), tr('Po vlně často rozhodneš, která přijde příště. Těžší cesta má odměnu navíc.')],
     [tr('Drž se stylu.'), tr('Karty se stejným štítkem se navzájem posilují. Nabídka ti vždy jednu takovou přidá.')],
-    [tr('Řiď si čas.'), tr('Mezerník hru zastaví, když si chceš přečíst karty. Klávesa F ji zrychlí.')],
+    [tr('Řiď si čas.'), tr('Mezerník hru zastaví, když si chceš přečíst karty. Klávesa F ji zrychlí nebo zpomalí.')],
     [tr('Sbírej hvězdičky.'), tr('Za každou odraženou vlnu je jedna, i když nakonec prohraješ. Odemykají nové karty a zdobí město.')],
   ]) {
     const li = el('li');

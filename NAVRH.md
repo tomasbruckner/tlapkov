@@ -14,7 +14,7 @@ Pohled je z boku. Uprostřed stojí radnice, vlevo a vpravo je hradba. Čas bě�
 2. Když ruka dojde, dobereš novou. Dobírání má časovač a za rybky ho můžeš přeskočit.
 3. Každou minutu přijde vlna. Předem vidíš, ze které strany a co v ní je.
 4. Po vlně si vybereš odměnu a tím si upravuješ balíček. Pak zvolíš cestu další vlny, nebo řešíš událost.
-5. Když padne radnice, končíš. Když odrazíš bosse v 10. vlně, vyhráváš.
+5. Když padne radnice, končíš. Když odrazíš bosse v 10. vlně, vyhráváš. Pak si vybereš, jestli hru uzavřeš, nebo budeš [bránit dál](#nekonečný-režim).
 
 Pořád řešíš tři otázky: **vydělávat, nebo se bránit? Vlevo, nebo vpravo? Zahrát kartu hned, nebo si ji nechat?**
 
@@ -43,14 +43,14 @@ Pořád řešíš tři otázky: **vydělávat, nebo se bránit? Vlevo, nebo vpra
 - Slizy útočí nejdřív na přední řadu, a když v ní nikdo není, na hradbu.
 - Po pádu hradby obránkyně utečou k druhé straně a slizy jdou na radnici.
 - Budovy za padlou hradbou jsou zavřené a nic nedělají, dokud se hradba po vlně znovu nepostaví. Obyvatelky z Domku zůstávají.
-- Po vlně se hradba opraví o 20 životů. Zbořená se postaví znovu s 30 životy.
+- Po vlně se hradba opraví o 20 životů (od 6. stupně obtížnosti ne). Zbořená se postaví znovu s 30 životy.
 - Když na dané straně nejsou slizy, obránkyně si léčí 1 život za sekundu.
 
 ### Čas
 
 - Během výběru odměny a nákupu čas stojí.
 - Mezerník hru zastaví kdykoli: karty si můžeš číst, ale ne hrát.
-- Klávesa F nebo tlačítko nahoře přepíná rychlost 1×, 2× a 3×. Pravidla se tím nemění, jen všechno běží rychleji.
+- Klávesa F nebo tlačítko nahoře přepíná rychlost 0,5×, 1×, 2× a 3×. Pravidla se tím nemění, jen všechno běží pomaleji nebo rychleji.
 - Když přepneš na jinou záložku nebo okno, hra běží dál. Jakmile čeká na tvoje rozhodnutí, poznáš to podle tečky v názvu záložky. Kdo chce, zapne si v nastavení, aby se hra zastavila.
 
 ## 3. Karty (29 základních)
@@ -194,7 +194,7 @@ Vyplatí se tak rozplácnout první slizy dřív, než k hradbě dorazí ostatn�
 
 ### Finální bossové
 
-V každé hře přijde jeden ze tří bossů. Vylosuje se hned na začátku a celou hru je vidět nahoře uprostřed. Kliknutím se ukáže, co umí a jak se na něj připravit.
+V každé hře přijde jeden ze tří bossů, na 10. stupni obtížnosti dva různí. Vylosuje se hned na začátku a celou hru je vidět nahoře uprostřed. Kliknutím se ukáže, co umí a jak se na něj připravit.
 
 | Boss | Co na něj platí | S čím se prohrává |
 |---|---|---|
@@ -214,9 +214,23 @@ Každý má vlastní příchod s hláškou, zlom v půlce životů a vlastní ko
 - **Zlom je vidět předem.** Na ukazateli životů ho ukazuje ryska. Na každý kousek se boss 4 s chystá, bojuje u toho dál a hra ukazuje, kam míří: na kterou budovu, na kterou hradbu, ke kterému dvojčeti.
 - **Dá se na něj reagovat.** Část životů bosse (20 % ze všech) bliká žlutě. Když ji hráč během chystání ubere, kousek nevyjde. Dešti jde navíc uhnout přesunem obránkyň, skok se dá spravit Opravou hradby a svačina nic nepřidá, když jsou dvojčata oslabená stejně.
 - Když přijdou bossové dva, má každý vlastní hlášku, varování i konec. Nápisy se skládají nad sebe.
-- Představení hru nezastaví. Jen okno po výhře počká asi 2 s, až boss dohraje svůj konec.
+- Představení hru nezastaví. Jen okno po výhře počká asi 2 s, až boss dohraje svůj konec. V [nekonečném režimu](#nekonečný-režim) stejně počká okno s odměnou.
+- V nekonečném režimu se bossové vracejí i s příchodem, zlomem a koncem. Jejich kousky sílí s nimi.
 
 Že každý boss vyžaduje jinou obranu, hlídá test. Automatický hráč poráží všechny tři zhruba v 90 % her, ve kterých se k nim dostane.
+
+### Nekonečný režim
+
+Po výhře jde bránit dál, dokud radnice nepadne. **Výhra i hvězdičky za ni platí hned**, ať to pak dopadne jakkoli, a započítají se jen jednou. Volba počká i po zavření prohlížeče, dokud hráč nezačne novou hru.
+
+- **Vlny se skládají samy** z čísla hry a čísla vlny. Každá je rozcestí s klidnější a těžší cestou, těžší má asi o polovinu víc slizů. Vlnu vede jeden nebo dva druhy slizů a zbytek doplní zelené.
+- **Každá třetí vlna je s bossem** (13., 16., 19. …). Než se některý vrátí, vystřídají se všichni tři.
+- **Slizy sílí čím dál rychleji.** K běžným 21 % se od 11. vlny síla každou vlnu násobí ještě 1,1. Balíček tak rychle růst nemůže, takže hra jednou skončí. Slizů přibývá jen do 20. vlny, aby se na bojiště vešly, pak už jen sílí.
+- **Odměny se dál střídají po třech:** po 10., 13. a 16. vlně rádkyně, po 11. a 14. obchodnice, po 12. a 15. úprava balíčku a událost. Když dojdou rádkyně, nic místo nich není. Když dojdou události, začnou se opakovat.
+- **Hvězdička je jen za každou druhou vlnu** (12., 14., 16. …). Běžná hra dá 15 hvězdiček za 10 vln, další vlny jen půl za každou. Zůstávat v jedné hře se tedy kvůli postupu nevyplatí, hraje se o rekord.
+- **Rekord** v okně *Nová hra* ukazuje nejvyšší odraženou vlnu, jakmile je to víc než 10. Zapisuje se po každé vlně.
+
+Ve 12 zkušebních hrách skončil bot mezi 12. a 20. vlnou.
 
 ### Volba cesty
 
@@ -235,11 +249,10 @@ Každý má vlastní příchod s hláškou, zlom v půlce životů a vlastní ko
 
 ### Události
 
-Krátká situace se dvěma volbami, z nichž aspoň jedna je vždy zdarma. V jedné hře se neopakují. Šance na úspěch je vždy napsaná.
+Krátká situace se dvěma volbami, druhá z nich je vždy zdarma. Losuje se z 18 událostí a v jedné hře se neopakují. Šance na úspěch je vždy napsaná.
 
 | Událost | První volba | Druhá volba |
 |---|---|---|
-| **Toulavá kočka** | *Nakrmit ji:* Zaplatíš 10 rybek. Na 60 % se přidá jako Drápalka, jinak s rybkami uteče. | *Poslat ji dál:* Nic se nestane. |
 | **Velký úlovek** | *Prodat je na trhu:* Dostaneš 20 rybek. | *Nasolit je:* Do balíčku dostaneš vylepšenou Sůl. |
 | **Rodina ze sousední vsi** | *Ubytovat je:* Zaplatíš 30 rybek. Přibydou 2 obyvatelky. | *Ukázat jim cestu dál:* Z vděčnosti ti dají 10 rybek. |
 | **Bublající studna** | *Nabrat sliz:* Vylepší náhodnou kartu. V příští vlně přijde na každé straně 1 zelený sliz navíc. | *Zasypat studnu:* Zbylé kamení opraví hradby o 30 životů. |
@@ -248,6 +261,34 @@ Krátká situace se dvěma volbami, z nichž aspoň jedna je vždy zdarma. V jed
 | **Truhla v příkopu** | *Otevřít ji:* Na 60 % je v ní 35 rybek. Jinak vyletí slizy a každá hradba přijde o 25 životů. | *Prodat ji zavřenou:* Dostaneš 12 rybek. |
 | **Pojízdná kovárna** | *Zatopit v peci:* Zaplatíš 20 rybek. Jednu kartu vylepšíš, nebo odstraníš. | *Prodat jí staré železo:* Dostaneš 8 rybek. |
 | **Svátek tlapek** | *Uspořádat slavnost:* Zaplatíš 15 rybek. Přibyde 1 obyvatelka a všechny obránkyně se vyléčí. | *Slavit doma:* Dostaneš 10 rybek. |
+| **Padající hvězda** | *Vykopat ji:* Na 50 % vylepší 2 náhodné karty. Jinak v příští vlně přijdou na každé straně 2 skokani navíc. | *Něco si přát:* Radnice se opraví o 20 životů. |
+| **Potulný cirkus** | *Přemluvit polykačku ohně:* Zaplatíš 25 rybek. Přidá se jako Bombardérka. | *Vybírat vstupné:* Dostaneš 12 rybek. |
+| **Zapomenutá chodba** | *Prozkoumat ji:* Na 60 % tam najdeš 2 nové obyvatelky. Jinak se strop propadne a radnice přijde o 15 životů. | *Zazdít ji:* Zbylé cihly přidají hradbám 10 životů. |
+| **Zapadlý vůz** | *Vytáhnout vůz:* Obchodnice ti hned nabídne 3 karty na prodej. | *Půjčit jí lopatu:* Dostaneš 12 rybek. |
+| **Sliz s bílým praporkem** | *Vyslechnout ho:* Na 60 % prozradí slabiny slizů a vylepší náhodnou kartu obránkyně. Jinak je to past a každá hradba přijde o 20 životů. | *Vzít mu praporek:* Do balíčku dostaneš Povolávací rozkaz. |
+
+**S pokračováním.** Rozhodnutí po 3. vlně se vrátí po 6. a rozhodnutí po 6. vlně po 9. Hráč předem vidí, po které vlně to bude a s jakou šancí. Jak to dopadne, se rozhodne hned, ale dozví se to až s pokračováním. Po 9. vlně už tyhle události nechodí, pokračování by nemělo kdy přijít.
+
+| Událost | První volba | Druhá volba |
+|---|---|---|
+| **Toulavá kočka** | *Nakrmit ji:* Zaplatíš 10 rybek. Na 60 % se přidá jako Drápalka, jinak s rybkami uteče. | *Poslat ji dál:* Na 60 % se vrátí s pomocí, jinak se slizy v patách. |
+| **Průhledné vejce** | *Zahřívat ho u pece:* Na 65 % se vylíhne kotě, jinak malý sliz. | *Prodat ho kuchařce:* Dostaneš 12 rybek. |
+| **Lichvářka** | *Půjčit si:* Dostaneš 30 rybek. Buď jich pak vrátíš 40, nebo na tebe pošle kyselé slizy. | *Nechat si poradit:* Do balíčku dostaneš Výběr daní. |
+| **Sazenice šanty** | *Zasadit je:* Zaplatíš 10 rybek. Až vyrostou, vybereš si 2 obyvatelky, nebo 35 rybek. | *Usušit je:* Do balíčku dostaneš vylepšenou Šantu. |
+| **Výprava do bažin** | *Vybavit je:* Zaplatíš 15 rybek. Na 70 % se vrátí s pokladem, jinak s prázdnou. | *Nechat je doma:* Z dlouhé chvíle opraví hradby o 30 životů. |
+
+Pokračování přijde místo vylosované události, takže událostí je ve hře pořád stejně.
+
+| Pokračování | Po události | První volba | Druhá volba |
+|---|---|---|---|
+| **Kotě z vejce** | Průhledné vejce | *Dát ho do učení:* Zaplatíš 10 rybek. Přidá se jako Čarodějka. | *Nechat ho ve městě:* Přibyde 1 obyvatelka. |
+| **Sliz z vejce** | Průhledné vejce | *Vykrmit ho:* Zaplatíš 10 rybek. Zbude po něm kaluž, která vylepší náhodnou kartu. | *Vyhnat ho:* Cestou ohlodá hradby, každá přijde o 15 životů. |
+| **Splatnost** | Lichvářka | *Splatit dluh:* Zaplatíš 40 rybek. Tím to končí. | *Zapřít se:* V příští vlně přijdou na každé straně 2 kyselé slizy navíc. |
+| **Šanta kvete** | Sazenice šanty | *Pozvat celý kraj:* Přibydou 2 obyvatelky. | *Prodat úrodu:* Dostaneš 35 rybek. |
+| **Poklad z bažin** | Výprava do bažin | *Vzít si rybky:* Dostaneš 45 rybek. | *Vzít si nářadí:* Dostaneš 20 rybek a jednu kartu vylepšíš, nebo odstraníš. |
+| **Výprava s prázdnou** | Výprava do bažin | *Dát jim novou práci:* Zaplatíš 10 rybek. Jedna se přidá jako Lučištnice. | *Poslat je do vany:* Dostaneš 8 rybek. |
+| **Cizinka se vrátila** | Toulavá kočka | *Pozvat ji na hradby:* Přidá se jako Drápalka. | *Poslat smečku na lov:* Dostaneš 20 rybek. |
+| **Slizy v patách** | Toulavá kočka | *Odlákat je rybkami:* Zaplatíš 15 rybek. Slizy odejdou. | *Zavřít bránu:* V příští vlně přijdou na každé straně 2 zelené slizy navíc. |
 
 Obyvatelky jsou nejcennější odměna, protože každá znamená další obránkyni. Proto jich události dávají málo.
 
@@ -272,7 +313,7 @@ Odemknout všechno trvá **20 až 25 her**. Potom hvězdičky zdobí město, tak
 
 ### Hvězdičky
 
-- 1 za každou odraženou vlnu, 5 navíc za výhru a za každý stupeň obtížnosti nad první ještě 1. Posune tě tedy i prohra.
+- 1 za každou odraženou vlnu, v [nekonečném režimu](#nekonečný-režim) za každou druhou, 5 navíc za výhru a za každý stupeň obtížnosti nad první ještě 1, od 6. stupně 2. Výhra na 5. stupni tak dá navíc 9 hvězdiček, na 10. stupni 19. Posune tě tedy i prohra.
 - Za vlnu se připíše hned, takže o ni nepřijdeš ani zavřením okna.
 - Neutrácejí se. Jakmile jich máš dost, věc se odemkne a od příští hry se objevuje v odměnách a u obchodnice.
 
@@ -308,6 +349,35 @@ Odemknout všechno trvá **20 až 25 her**. Potom hvězdičky zdobí město, tak
 
 Nemá vliv na hru, jen je v ní vidět: **lampiony** (300 hvězdiček), **květinové záhony** (340), **kašna** (380), **zlatá socha** (420) a **horkovzdušný balon** (465). Pak za každých dalších 50 hvězdiček přibude **zlatá tlapka** na praporu radnice, a to bez konce.
 
+### Úspěchy
+
+Cíle, které tě přimějí hrát jinak než obvykle. Je jich 20. Odměnou je výzdoba města, nikdy síla.
+
+| Úspěch | Co pro něj udělat |
+|---|---|
+| Kočičí hrad, Všechny za jednu, Čáry máry, Truhla plná rybek | Vyhraj s aspoň 6 kartami stylu Pevnost, Smečka, Kouzla, nebo Poklad. Počítají se i postavené budovy |
+| Věže nepotřebujeme | Vyhraj bez Strážní věže, Balisty a Katapultu |
+| Pod širým nebem | Vyhraj bez jediné budovy a palisády |
+| Bez triků | Vyhraj bez jediného triku |
+| Tváří v tvář | Vyhraj bez obránkyň, které střílí zpoza hradby |
+| Hradba není všechno | Vyhraj, i když ti během hry padla hradba |
+| Nalehko | Vyhraj s nejvýš 10 kartami v balíčku na konci |
+| Všechny v pořádku | Vyhraj a žádná obránkyně neuteče |
+| Než vystydne oběd | Vyhraj do 8 minut hry |
+| Vždycky tou těžší | Vyhraj a na každém rozcestí zvol těžší cestu |
+| Rozkaz zní jasně, Všechno podle plánu | Vyhraj s Generálkou Lízou, nebo s Architektkou Rózou |
+| Dvě mouchy jednou ranou | Odraz dvě vlny najednou |
+| Zásoby na zimu | Měj ušetřených 200 rybek |
+| Plné město | Měj ve městě 8 budov naráz |
+| Kočičí armáda | Měj 30 obránkyň naráz |
+| Kouzelnické číslo | Zahraj 8 triků během jedné vlny |
+
+- Posledních pět jde splnit i ve hře, kterou nakonec prohraješ. Hra to ohlásí hned, krátkou zprávou na obloze nad radnicí. Co splníš výhrou, ukáže okno na konci hry.
+- Úspěch se uloží ve chvíli, kdy ho splníš, a je i v záloze postupu.
+- Hra rozehraná ve starší verzi nedostane úspěch, který z ní nejde doložit, třeba výhru bez věží.
+
+Za úspěchy přibývá výzdoba, kterou za hvězdičky získat nejde: **květiny v oknech radnice** (3 úspěchy), **kotě na střeše** (7), **velké škrabadlo** (11), **papírový drak** (15) a **duha nad městem** (všech 20).
+
 ### Stupně obtížnosti
 
 Výhra na nejvyšším otevřeném stupni odemkne další. Ztížení se sčítají.
@@ -319,23 +389,56 @@ Výhra na nejvyšším otevřeném stupni odemkne další. Ztížení se sčíta
 | 3 | Slizy mají o 10 % víc životů |
 | 4 | Slizy útočí o 10 % silněji |
 | 5 | Slizy mají o dalších 10 % víc životů |
+| 6 | Hradby se po vlně samy opraví jen do 30 životů |
+| 7 | Další vlna přijde už za 50 s |
+| 8 | Ve městě jsou jen 2 místa pro budovy, na každé straně jedno |
+| 9 | Obránkyně se mezi boji samy neléčí |
+| 10 | V poslední vlně přijdou dva různí bossové |
+
+Stupně 2 až 5 jen zvedají čísla, od 6. se mění pravidla a s nimi i to, co se vyplatí:
+
+- **6:** Oprava hradby, palisády a Architektka Róza jsou najednou cenné. Zbořená hradba se postaví znovu s 30 životy jako dřív a stojící pod 30 se na ně dorovná, aby se nevyplatilo nechat hradbu spadnout.
+- **7:** Platí i pro první vlnu. Mezi vlnami přijde o jednu daň méně a za dřív zavolanou vlnu je méně rybek.
+- **8:** Palisáda přidá 2 místa jako vždycky, takže je to cesta k většímu městu. Jinak rozhoduje, které dvě budovy za to stojí, a vylepšování.
+- **9:** Léčí Léčitelka, Ošetřovna, Svačinka, Poplach a Svátek tlapek. Kdo si z boje odnese rány, jde s nimi i do dalšího.
+- **10:** K bossovi, který by přišel i na nižším stupni, se vylosuje druhý. Když první jde jen z jedné strany, druhý přijde z opačné. Obrana na jednu stranu a na jednoho bosse nestačí.
+
+Kdo porazil 5. stupeň v dřívější verzi, má 6. hned otevřený.
+
+### Souhrn po hře
+
+Hráč má po hře vědět, co fungovalo a proč prohrál. Po prohře to řekne rovnou první věta: *„7. vlna zleva prorazila v 7:59 k radnici a vzala jí 55 životů.“* Za viníka se bere vlna a strana, která radnici vzala nejvíc. Když poslední ránu dala jiná, věta ji dodá.
+
+Tlačítko *Souhrn hry* (a *Souhrn* v Odehraných hrách) ukáže:
+
+- kolik životů ztratily hradby a radnice v jednotlivých vlnách, zvlášť zleva a zprava, s vyznačenou nejhorší vlnou,
+- tři obránkyně, budovy a triky, které daly nejvíc zranění,
+- konečný balíček.
+
+Komu se co počítá:
+
+- **Ztráty** patří vlně, se kterou sliz přišel, i když už mezitím vyrazila další. Malé slizy patří k vlně toho, ze kterého vznikly.
+- **Zranění** patří tomu, kdo ho způsobil, i nepřímo: výstřely při Salvě Salvě, rána po triku Čarodějce, přidaná síla Tréninkovému dvorku a útoky navíc Trubačce, Bojovému zamňoukání nebo Poplachu. Síla, která slizu přebyla, se nepočítá.
+
+Hra rozehraná ve starší verzi počítá až od aktualizace a souhrn to napíše. U starších odehraných her je jen konečný balíček.
 
 ### Menu a ukládání
 
-- **Pokračovat:** rozehraná hra se ukládá průběžně. Když zavřeš prohlížeč, příště navážeš přesně tam, kde jsi skončil, a hra na tebe počká pozastavená. Po výhře, prohře nebo začátku nové hry se uložená hra smaže.
+- **Pokračovat:** rozehraná hra se ukládá průběžně. Když zavřeš prohlížeč, příště navážeš přesně tam, kde jsi skončil, a hra na tebe počká pozastavená. Po prohře nebo začátku nové hry se uložená hra smaže. Po výhře zůstane, aby šlo bránit dál.
 - **Nová hra:** hvězdičky, 6 nejbližších odměn, rekordy a volba stupně a vůdkyně.
-- **Odehrané hry:** výsledek, vlna, styl a délka posledních 50 her.
+- **Odehrané hry:** výsledek, vlna, styl a délka posledních 50 her a u každé její souhrn.
+- **Úspěchy:** které máš, které chybí a jaká výzdoba za ně je.
 - **Kdo je kdo:** obránkyně, slizy, karty, vůdkyně a rádkyně i s čísly, včetně těch zamčených.
 - **Nastavení:** čeština nebo angličtina, hlasitost, rychlost, chování při přepnutí jinam, hlášení chyby, záloha a smazání postupu.
 - **Co je nového:** číslo verze a seznam změn. Po aktualizaci se odkaz zvýrazní.
 
 Všechno se ukládá v prohlížeči, takže je v každém prohlížeči a na každé adrese zvlášť a smazáním dat webu zmizí. Safari maže data webů, které jsi týden neotevřel. Hra proto po dohrané hře požádá prohlížeč, ať její data nechá být. Ne každý vyhoví.
 
-**Záloha postupu** je soubor nebo text ke zkopírování. Jsou v ní hvězdičky, rekordy, odehrané hry, nastavení, jazyk i rozehraná hra, hlášení chyb ne. Nahrává se v nastavení. Hra nejdřív zálohu celou ověří, ukáže, co je teď ve hře a co v záloze, a přepíše postup až po potvrzení. Poškozenou nebo cizí zálohu odmítne a nic nezmění. Když nejde načíst jen rozehraná hra, nahraje zbytek a řekne to.
+**Záloha postupu** je soubor nebo text ke zkopírování. Jsou v ní hvězdičky, úspěchy, rekordy, odehrané hry, nastavení, jazyk i rozehraná hra, hlášení chyb ne. Nahrává se v nastavení. Hra nejdřív zálohu celou ověří, ukáže, co je teď ve hře a co v záloze, a přepíše postup až po potvrzení. Poškozenou nebo cizí zálohu odmítne a nic nezmění. Když nejde načíst jen rozehraná hra, nahraje zbytek a řekne to.
 
 ## 7. Rozsah prototypu
 
-**Je v něm:** jedna hra na 10 vln (zhruba 10–15 minut), 40 karet ve 4 stylech, 8 druhů slizů, 2 minibossové, 3 finální bossové, 12 rádkyň, 3 vůdkyně, volba cesty, 9 událostí, postup mezi hrami, uložení rozehrané hry, čeština a angličtina a jednoduchá kreslená grafika z tvarů.
+**Je v něm:** jedna hra na 10 vln (zhruba 10–15 minut), 40 karet ve 4 stylech, 8 druhů slizů, 2 minibossové, 3 finální bossové, 12 rádkyň, 3 vůdkyně, volba cesty, 18 událostí a 8 pokračování, nekonečný režim po výhře, postup mezi hrami, 20 úspěchů, uložení rozehrané hry, čeština a angličtina a jednoduchá kreslená grafika z tvarů.
 
 **Není v něm:** 30 vln, hudba ani finální ilustrace.
 
@@ -397,13 +500,15 @@ Hráč, který využívá všechno, dopadne na vyšších stupních takhle (bez 
 | Generálka Líza | 76 / 77 / 74 % | 77 / 77 / 73 % | 69 / 69 / 66 % | 63 / 63 / 61 % | 56 / 56 / 54 % |
 | Architektka Róza | 80 / 80 / 76 % | 81 / 79 / 76 % | 73 / 72 / 68 % | 71 / 68 / 64 % | 64 / 62 / 56 % |
 
+Stupně 6 až 10 zatím takhle změřené nejsou, je to odhad. Orientační zkouška se Starostkou Mickou měla jen 40 her na stupeň, půlku bez odemčených věcí a půlku se vším: na 5. bot vyhrál 29, na 8. 17 a na 10. 9. Bez odemčených věcí je 10. stupeň výrazně těžší, tam vyhrál 3 ze 40. Botovi přitom nikdo neřekl, že platí jiná pravidla, třeba že má víc opravovat hradby. Že se 10. stupeň dá vyhrát, hlídá test.
+
 Se vším odemčeným vyhrává bot o něco méně, protože se mu v nabídce ředí karty, se kterými umí nejlíp. Když si jich nechá jen pár, rozdíl skoro zmizí. Za hru nasbírá v průměru 13 hvězdiček, se samotným startovním balíčkem 5. Všechno odemkne asi za 20 her, pomalejší hráč za 22 a hráč, který jen bere nové karty, za 24.
 
 Bot nepřesouvá obránkyně, nevolá vlny dřív a neodstraňuje karty. Nepozná ani, jestli je hra zábavná, to ukáže až hraní.
 
 - **Náhlá prohra:** pád hradby už neznamená jistý konec, po něm se povedla asi polovina výher. Počítá se i pád předsunuté hradby. Kdyby přesto působil nefér, pomůže poslední záchrana, třeba zvon, který jednou za hru slizy odhodí.
 - **Prohry jsou rozprostřené:** kromě finále bot nejčastěji prohrává v 8. a 9. vlně.
-- **Stres z reálného času:** některým hráčům vadí i v Ratropolis. Kdyby pauza nestačila, přidáme k rychlostem i poloviční.
+- **Stres z reálného času:** některým hráčům vadí i v Ratropolis. Pomáhá pauza a poloviční rychlost. Samo se při míření kartou nic nezpomaluje, aby čas běžel pořád stejně a dalo se podle něj plánovat.
 
 ## 10. Nápady na později
 

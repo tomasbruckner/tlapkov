@@ -38,7 +38,10 @@ function resultText(g: Played): string {
   return g.result === 'lost' ? tr('Prohra') : tr('Nedohraná');
 }
 
-export function gamesTable(): HTMLElement {
+/** Výsledek a čas, kdy hra skončila. Nadpis souhrnu jedné hry. */
+export const gameTitle = (g: Played): string => `${resultText(g)}, ${moment(g.at)}`;
+
+export function gamesTable(open: (g: Played) => void): HTMLElement {
   const all = games();
   const done = all.filter((g) => g.result !== 'left');
   const wins = done.filter((g) => g.result === 'won').length;
@@ -59,10 +62,10 @@ export function gamesTable(): HTMLElement {
     table.append(line);
     return line;
   };
-  row('th', tr('Kdy'), tr('Výsledek'), tr('Vlna'), tr('Stupeň'), tr('Vůdkyně'), tr('Styl'), tr('Délka'));
+  row('th', tr('Kdy'), tr('Výsledek'), tr('Vlna'), tr('Stupeň'), tr('Vůdkyně'), tr('Styl'), tr('Délka'), '');
   for (const g of all) {
     row('td', moment(g.at), resultText(g), String(g.wave), String(g.level), LEADERS[g.leader].name,
-      g.style ? styleTag(g.style) : '–', clock(g.time)).className = g.result;
+      g.style ? styleTag(g.style) : '–', clock(g.time), button(tr('Souhrn'), 'btn small', () => open(g))).className = g.result;
   }
   const scroll = el('div', 'scroll');
   scroll.append(table);

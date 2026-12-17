@@ -1,10 +1,15 @@
 // Postup mezi hrami. Jen čisté funkce, ukládání řeší UI.
-import { DECORS, LEADERS, LEVELS, PAW_STARS, RULES, UNLOCKS } from './data.ts';
-import type { CardKey, DecorKey, LeaderKey, Unlock, UnlockKey } from './data.ts';
+import { DECORS, LEADERS, LEVELS, PAW_STARS, PRIZES, RULES, UNLOCKS } from './data.ts';
+import type { CardKey, DecorKey, LeaderKey, Prize, Unlock, UnlockKey } from './data.ts';
+import { WAVE_COUNT } from './encounters.ts';
+import { FEAT_KEYS } from './feats.ts';
+import type { FeatKey } from './feats.ts';
 
 export interface Progress {
   /** Odemčené karty, které si hráč vypnul, aby mu neředily nabídku. */
   off: CardKey[];
+  /** Splněné úspěchy. */
+  feats: FeatKey[];
   stars: number;
   games: number;
   wins: number;
@@ -19,7 +24,7 @@ export interface Progress {
 }
 
 export const NEW_PROGRESS: Progress = {
-  off: [], stars: 0, games: 0, wins: 0, bestWave: 0, fastest: null, beaten: 0, level: 1, leader: 'micka',
+  off: [], feats: [], stars: 0, games: 0, wins: 0, bestWave: 0, fastest: null, beaten: 0, level: 1, leader: 'micka',
 };
 
 /** Načte uložený postup. Poškozené nebo chybějící hodnoty nahradí výchozími. */
@@ -32,6 +37,7 @@ export function parseProgress(text: string | null): Progress {
   const count = (v: unknown, max = 1e9) => (typeof v === 'number' && v > 0 ? Math.min(max, Math.floor(v)) : 0);
   const p: Progress = {
     off: openCards(count(raw.stars)).filter((k) => Array.isArray(raw.off) && raw.off.includes(k)),
+    feats: FEAT_KEYS.filter((k) => Array.isArray(raw.feats) && raw.feats.includes(k)),
     stars: count(raw.stars),
     games: count(raw.games),
     wins: count(raw.wins),
@@ -65,6 +71,23 @@ export const townAt = (stars: number): Town => ({
   paws: Math.max(0, Math.floor((stars - DECORS.at(-1)!.stars) / PAW_STARS)),
 });
 
+/** Přidá splněné úspěchy, v pořadí, v jakém jsou v přehledu. */
+export const addFeats = (p: Progress, keys: FeatKey[]): Progress =>
+  ({ ...p, feats: FEAT_KEYS.filter((k) => p.feats.includes(k) || keys.includes(k)) });
+
+/** Kolik má hráč toho, za co je výzdoba navíc. */
+const prizeCount = (p: Progress): Record<Prize['for'], number> => ({ feats: p.feats.length });
+
+/** Kolik ještě chybí k výzdobě, 0 = hráč ji má. */
+export const prizeLeft = (p: Progress, prize: Prize): number => Math.max(0, prize.need - prizeCount(p)[prize.for]);
+export const hasPrize = (p: Progress, prize: Prize): boolean => !prizeLeft(p, prize);
+
+/** Město se vší výzdobou, za hvězdičky i za ostatní. Duha patří za všechno, proto jsou odměny první. */
+export function townOf(p: Progress): Town {
+  const { decors, paws } = townAt(p.stars);
+  return { decors: [...PRIZES.filter((z) => hasPrize(p, z)).map((z) => z.key), ...decors], paws };
+}
+
 /** Na co hráč právě sbírá: odemčení, výzdobu, nebo další zlatou tlapku. Vždycky nějaký cíl je. */
 export function nextGoal(stars: number): { from: number; to: number; unlock?: Unlock; decor?: string } {
   const steps = [...UNLOCKS, ...DECORS].map((s) => s.stars);
@@ -83,11 +106,23 @@ export const openLevels = (p: Progress): number => Math.min(LEVELS.length, p.bea
 export const hasLeader = (p: Progress, key: LeaderKey): boolean =>
   !UNLOCKS.some((u) => u.key === key && u.stars > p.stars);
 
-/** Hvězdička za každou odraženou vlnu. Připisuje se hned, aby o ni hráč zavřením okna nepřišel. */
-export const addWaves = (p: Progress, n: number): Progress => ({ ...p, stars: p.stars + n });
+/** Kolik hvězdiček je za odražené vlny: jedna za každou, po poslední pevné už jen za každou druhou. */
+export const waveStars = (cleared: number): number =>
+  Math.min(cleared, WAVE_COUNT) + Math.floor(Math.max(0, cleared - WAVE_COUNT) / RULES.endlessStarEvery);
 
-/** Za výhru 5 hvězdiček a 1 navíc za každý stupeň nad první. */
-export const winStars = (level: number): number => RULES.winStars + level - 1;
+/**
+ * Hvězdičky za odražené vlny, `credited` z nich už je připsaných. Připisují se hned, aby o ně hráč zavřením okna nepřišel.
+ * V nekonečném režimu je hra už uzavřená výhrou, proto se hned zapisuje i rekord.
+ */
+export const addWaves = (p: Progress, cleared: number, credited = 0): Progress => ({
+  ...p,
+  stars: p.stars + waveStars(cleared) - waveStars(credited),
+  bestWave: cleared > WAVE_COUNT ? Math.max(p.bestWave, cleared) : p.bestWave,
+});
+
+/** Za výhru 5 hvězdiček, 1 navíc za každý stupeň nad první a od 6. stupně ještě jedna k tomu. */
+export const winStars = (level: number): number =>
+  RULES.winStars + level - 1 + Math.max(0, level - RULES.hardLevel + 1);
 
 export interface Result { won: boolean; level: number; cleared: number; time: number }
 

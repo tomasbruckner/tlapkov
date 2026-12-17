@@ -1,7 +1,7 @@
 // Jednoduchý automatický hráč pro ověřování obtížnosti.
 import { ADVISORS, CARDS, RULES, UNITS, isUnit } from './data.ts';
 import type { CardKey, Side, StyleKey } from './data.ts';
-import { EVENTS } from './encounters.ts';
+import { EVENTS } from './events.ts';
 import type { Card, Game, Target } from './game.ts';
 
 export interface BotStyle {
@@ -230,10 +230,11 @@ export class Bot {
 
 export const STEP = 0.05;
 
-/** Odehraje celou hru bez obrazu. */
-export function autoplay(game: Game, style: BotStyle, watch?: (g: Game) => void): Game {
+/** Odehraje celou hru bez obrazu. Skončí výhrou, s `endless` hraje dál, dokud radnice nepadne. */
+export function autoplay(game: Game, style: BotStyle, watch?: (g: Game) => void, endless = false): Game {
   const bot = new Bot(game, style);
   for (let i = 0; i < 3600 / STEP; i++) {
+    if (game.phase === 'won' && endless) game.goOn();
     if (game.phase === 'won' || game.phase === 'lost') break;
     bot.step(STEP);
     game.step(STEP);
