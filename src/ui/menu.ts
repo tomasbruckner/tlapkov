@@ -9,17 +9,19 @@ import { UNIT_LOOKS, drawCat, drawSlime } from './art.ts';
 import { backupButtons } from './backup-ui.ts';
 import { challengesBadge, showChallenges } from './challenges.ts';
 import { gameState } from './crash.ts';
+import { touch } from './device.ts';
 import { button, canvas, choice, el } from './dom.ts';
 import { featsBadge, featsView } from './feats.ts';
 import { glossary } from './glossary.ts';
 import { forgetGuide, guideWanted } from './guide.ts';
 import { games, wipeJournal } from './journal.ts';
-import { backButton, esc, showPanel } from './panel.ts';
+import { backButton, esc, foot, showPanel } from './panel.ts';
 import { resume, returnGame, start, startGuided } from './session.ts';
 import { SPEEDS, change, settings, store } from './settings.ts';
 import { showSetup } from './setup.ts';
 import { starBar } from './stars.ts';
 import { summary } from './summary.ts';
+import { canFill, fillScreen } from './touch.ts';
 import { waveText } from './wave.ts';
 
 /** Ještě nehrál, nemá tedy před hrou z čeho vybírat. */
@@ -66,6 +68,7 @@ export function showMenu(note = ''): void {
     item(tr('Kdo je kdo'), '', false, showGlossary),
     item(tr('Jak se hraje'), '', false, () => showIntro()),
     item(tr('Nastavení'), '', false, showSettings),
+    ...(canFill() ? [item(tr('Na celou obrazovku'), '', false, () => void fillScreen().then(() => showMenu()))] : []),
   );
   const text = el('div');
   text.append(
@@ -153,9 +156,9 @@ function showSettings(): void {
       saveGame();
       location.reload();
     })),
-    line(tr('Hlasitost'), volume, tr('Zvuk vypne i klávesa M.')),
+    line(tr('Hlasitost'), volume, touch ? '' : tr('Zvuk vypne i klávesa M.')),
     line(tr('Rychlost hry'), choice(SPEEDS.map((s) => [s, `${num(s)}×`]), settings.speed, (speed) => change({ speed })),
-      tr('Během hry ji změníš klávesou F.')),
+      touch ? '' : tr('Během hry ji změníš klávesou F.')),
     line(tr('Když přepneš jinam'), choice([[false, tr('Hra běží dál')], [true, tr('Hra se zastaví')]], settings.autoPause,
       (autoPause) => change({ autoPause }))),
     line(tr('Hlášky'), choice([[true, tr('Zapnuté')], [false, tr('Vypnuté')]], settings.quips, (quips) => change({ quips })),
@@ -173,12 +176,13 @@ function showSettings(): void {
 function showIntro(): void {
   const how = el('ul', 'how');
   for (const [b, t] of [
-    [tr('Hraj karty za rybky.'), tr('Klikni na kartu a pak na stranu, kam má jít, nebo ji tam přetáhni.')],
+    [tr('Hraj karty za rybky.'), touch ? tr('Klepni na kartu a pak na stranu, kam má jít, nebo ji tam přetáhni.') : tr('Klikni na kartu a pak na stranu, kam má jít, nebo ji tam přetáhni.')],
+    ...(touch ? [[tr('Podrž prst.'), tr('Karta se zvětší a tlačítko nebo ukazatel řekne, co dělá.')]] : []),
     [tr('Nech někoho doma.'), tr('Volné obyvatelky platí daň, obránkyně ne.')],
     [tr('Hlídej obě strany.'), tr('Nahoře vidíš, odkud přijde další vlna. Obránkyně můžeš kdykoli přesunout.')],
     [tr('Vybírej cestu.'), tr('Po vlně často rozhodneš, která přijde příště. Těžší cesta má odměnu navíc.')],
     [tr('Drž se stylu.'), tr('Karty se stejným štítkem se navzájem posilují. Nabídka ti vždy jednu takovou přidá.')],
-    [tr('Řiď si čas.'), tr('Mezerník hru zastaví, když si chceš přečíst karty. Klávesa F ji zrychlí nebo zpomalí.')],
+    [tr('Řiď si čas.'), touch ? tr('Tlačítkem nahoře hru zastavíš, když si chceš přečíst karty. Vedle něj je rychlost.') : tr('Mezerník hru zastaví, když si chceš přečíst karty. Klávesa F ji zrychlí nebo zpomalí.')],
     [tr('Sbírej hvězdičky.'), tr('Za každou odraženou vlnu je jedna, i když nakonec prohraješ. Odemykají nové karty a zdobí město.')],
   ]) {
     const li = el('li');
@@ -188,12 +192,13 @@ function showIntro(): void {
   const text = el('div');
   text.append(el('h2', '', tr('Jak se hraje')), how);
   // Stejně jako v menu: dokud na výzvu čeká rozehraná hra, nejde začít nová.
+  const buttons = [back('btn')];
   if (app.aside === null) {
     if (app.started && app.game.phase !== 'won') text.append(el('p', 'news', tr('Rozehraná hra se začátkem nové zahodí.')));
-    text.append(button(tr('Hrát s průvodcem'), 'btn main', () => { audio.click(); startGuided(); }));
+    buttons.unshift(button(tr('Hrát s průvodcem'), 'btn main', () => { audio.click(); startGuided(); }));
   }
-  text.append(back('btn'));
+  text.append(foot(...buttons));
   const box = el('div', 'start');
   box.append(poster(), text);
-  showPanel(box).querySelector<HTMLButtonElement>('.main')?.focus();
+  showPanel(box).querySelector<HTMLButtonElement>('.main')?.focus({ preventScroll: true });
 }

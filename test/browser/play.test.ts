@@ -595,3 +595,118 @@ test('po výhře jde bránit dál a výhra se započítá jen jednou', async () 
     assert.equal(await stored(page, 'game'), null);
   });
 });
+
+// ---------- Telefon ----------
+
+const phone = { viewport: { width: 780, height: 320 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+
+/** Prst na obrazovce: přiloží, podrží, posune přes další body a zvedne. */
+async function finger(page: Page, path: [number, number][], hold = 0): Promise<void> {
+  const cdp = await page.context().newCDPSession(page);
+  const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', at?: [number, number]) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [{ x: at[0], y: at[1] }] : [] });
+  await send('touchStart', path[0]);
+  if (hold) await page.waitForTimeout(hold);
+  for (const at of path.slice(1)) {
+    await send('touchMove', at);
+    await page.waitForTimeout(40); // po okamžitém tahu by Chrome čekal setrvačnost a další klepnutí zahodil
+  }
+  await send('touchEnd');
+  await cdp.detach();
+}
+
+const middle = async (page: Page, what: string, text = ''): Promise<[number, number]> => {
+  const b = (await page.locator(what, text ? { hasText: text } : {}).first().boundingBox())!;
+  return [b.x + b.width / 2, b.y + b.height / 2];
+};
+
+test('telefon: hra jde ovládat jen prstem a podržení vysvětluje', async () => {
+  await play({}, async (page) => {
+    await page.locator('.menu button', { hasText: 'Nová hra' }).tap();
+    await page.getByRole('button', { name: 'Přeskočit průvodce', exact: true }).tap();
+    await playing(page);
+    await hand(page, 5);
+    await dealt(page);
+
+    // Nic nepřečnívá a na tlačítka se dá trefit.
+    const wrong = await page.evaluate(() => [...document.querySelectorAll('body > header button, #bottom button')].flatMap((b) => {
+      const r = b.getBoundingClientRect();
+      if (!r.width) return [];
+      const out = r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight;
+      return out || Math.min(r.width, r.height) < 34 ? [`${b.id || b.className} ${r.x},${r.y} ${r.width}×${r.height}`] : [];
+    }));
+    assert.deepEqual(wrong, []);
+
+    // Podržená karta se jen zvětší.
+    const job = await middle(page, '#hand .card', 'Brigáda');
+    const before = await gold(page);
+    const held = finger(page, [job], 900);
+    await page.locator('#tip.peek .card.big', { hasText: 'Brigáda' }).waitFor();
+    await held;
+    await page.locator('#tip').waitFor({ state: 'hidden' });
+    assert.equal(await page.locator('#hand .card').count(), 5);
+
+    // Klepnutí na ukazatel ho vysvětlí, podržené tlačítko se nezmáčkne.
+    await page.locator('.stat.gold').tap();
+    await page.locator('#tip', { hasText: 'Rybky.' }).waitFor();
+    await finger(page, [await middle(page, '#draw')], 600);
+    await page.locator('#tip', { hasText: 'Odhodí ruku' }).waitFor();
+    assert.equal(await page.locator('#hand .card').count(), 5);
+
+    await page.locator('#hand .card', { hasText: 'Brigáda' }).first().tap();
+    await hand(page, 4);
+    assert.ok(await gold(page) >= before + 4);
+
+    // Obránkyně přetažením doprava.
+    await dealt(page);
+    const from = await middle(page, '#hand .card', 'Drápalka');
+    await finger(page, [from, [from[0] + 20, from[1] - 40], [600, 120], [640, 110]]);
+    await hand(page, 3);
+    await page.locator('#pause').tap();
+    await page.locator('#banner.stay').waitFor();
+    assert.equal((await stored(page, 'game')).state.units[0].wall[0], 1);
+
+    // Na výšku hra požádá o otočení a čeká.
+    await page.locator('#pause').tap();
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.locator('#turn').waitFor();
+    await page.setViewportSize(phone.viewport);
+    await page.locator('#turn').waitFor({ state: 'hidden' });
+    await page.locator('#banner.stay').waitFor();
+  }, '?seed=7', phone);
+});
+
+test('telefon: okna se vejdou na šířku a tlačítka jsou pořád vidět', async () => {
+  for (const kind of ['card', 'improve', 'event', 'path', 'advisor']) {
+    await play(inGame(kind), async (page) => {
+      await page.locator('.menu button', { hasText: 'Pokračovat' }).tap();
+      await page.locator('#modal .pick').first().waitFor();
+      await page.waitForFunction(() => document.querySelector('#modal')!.getAnimations({ subtree: true }).every((a) => a.playState === 'finished')); // okno teprve přilétá
+      const view = await page.evaluate(() => {
+        const panel = document.querySelector('#modal .panel')!;
+        const foot = panel.querySelector('.foot')!.getBoundingClientRect();
+        return { wide: panel.scrollWidth - panel.clientWidth, low: Math.max(panel.getBoundingClientRect().bottom, foot.bottom) - innerHeight };
+      });
+      assert.ok(view.wide <= 0 && view.low <= 0, `${kind}: ${JSON.stringify(view)}`);
+      await page.locator('#modal .pick').first().tap();
+      if (kind === 'improve') await page.locator('.foot .btn', { hasText: 'Vylepšit' }).tap();
+      if (kind === 'event') await page.locator('#modal .btn', { hasText: 'Jít dál' }).tap();
+      const was = JSON.stringify(samples[kind].choice);
+      await page.waitForFunction((c) => JSON.stringify(JSON.parse(localStorage.getItem('tlapkov.game')!).state.choice) !== c, was);
+    }, '', phone);
+  }
+});
+
+test('telefon: průvodce dovede hráče k odměně a okno s ní se vejde', async () => {
+  await play(slow, async (page) => {
+    await page.locator('.menu button', { hasText: 'Nová hra' }).tap();
+    await page.locator('#guide').waitFor();
+    await follow(page, /Vyber si odměnu/, (x, y) => page.touchscreen.tap(x, y));
+    for (const what of ['#modal > #guide', '#modal .panel', '#modal .foot .btn']) {
+      const b = (await page.locator(what).boundingBox())!;
+      assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.width <= 780 && b.y + b.height <= 320, `${what} ${JSON.stringify(b)}`);
+    }
+    await page.locator('#modal .pick').first().tap();
+    await page.locator('#modal .path').first().waitFor();
+  }, '?seed=7', phone);
+});

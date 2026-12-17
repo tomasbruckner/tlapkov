@@ -6,6 +6,7 @@ import { BASE_SETUP } from '../sim/game.ts';
 import type { Setup } from '../sim/game.ts';
 import { unlockedKeys } from '../sim/progress.ts';
 import { app, cancel, newGame, note, saveGame, savedGame, scene, takeBack } from './app.ts';
+import { touch } from './device.ts';
 import { $ } from './dom.ts';
 import { banner, toast } from './feedback.ts';
 import { newGuide } from './guide-steps.ts';
@@ -109,6 +110,6 @@ export function resume(): void {
   app.ended = false; // po výhře se znovu ukáže okno s volbou, jestli hrát dál
   app.shownChoice = null;
   togglePause(app.restored && !guideHolds()); // s průvodcem čas stojí i bez pauzy
-  if (app.restored && app.paused) toast(tr('Až se rozkoukáš, pokračuj mezerníkem'));
+  if (app.restored && app.paused) toast(touch ? tr('Až se rozkoukáš, pokračuj tlačítkem nahoře') : tr('Až se rozkoukáš, pokračuj mezerníkem'));
   app.restored = false;
 }

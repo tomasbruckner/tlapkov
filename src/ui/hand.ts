@@ -7,6 +7,7 @@ import { app, live, scene } from './app.ts';
 import { castCard, dealCards, slideCards, tossCard } from './card-fx.ts';
 import { $, el, put } from './dom.ts';
 import { cardFace } from './faces.ts';
+import { wasHeld } from './explain.ts';
 import { refuse, report, toast } from './feedback.ts';
 
 /** Kolik karta s proměnlivým účinkem dá právě teď. */
@@ -31,6 +32,7 @@ export function syncHand(): void {
     if (cast?.id === id) castCard(e, cast.to);
     else tossCard(e, i);
     handEls.delete(id);
+    if (drag?.card.id === id) drag = null; // zmizelá karta už zvednutí prstu neohlásí
     if (app.chosen === id) app.chosen = null;
   });
   app.game.hand.forEach((card, i) => {
@@ -101,11 +103,24 @@ export function clearHand(): void {
 
 // ---------- Tažení ----------
 
-let drag: { card: Card; x: number; y: number; moved: boolean } | null = null;
+let drag: { card: Card; id: number; x: number; y: number; moved: boolean; finger: boolean } | null = null;
 
 function startDrag(ev: PointerEvent, card: Card): void {
-  if (ev.button !== 0) return;
-  drag = { card, x: ev.clientX, y: ev.clientY, moved: false };
+  if (ev.button !== 0 || !ev.isPrimary) return; // druhý prst nic nebere
+  drag = { card, id: ev.pointerId, x: ev.clientX, y: ev.clientY, moved: false, finger: ev.pointerType === 'touch' };
+}
+
+/** Pod prstem není kurzor, tažená karta proto jede s ním. */
+function carry(to: PointerEvent): void {
+  const e = drag?.finger ? handEls.get(drag.card.id) : undefined;
+  if (!e || !drag) return;
+  e.classList.add('drag');
+  e.style.translate = `${to.clientX - drag.x}px ${to.clientY - drag.y}px`;
+}
+
+function putBack(e: HTMLElement): void {
+  e.classList.remove('drag');
+  e.style.translate = '';
 }
 
 const overField = (y: number) => y < innerHeight - $('bottom').offsetHeight - 4;
@@ -113,22 +128,38 @@ const overField = (y: number) => y < innerHeight - $('bottom').offsetHeight - 4;
 export function initHand(): void {
   addEventListener('pointermove', (ev) => {
     app.hover = overField(ev.clientY) ? ev.clientX : null;
-    if (!drag || drag.moved || Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) < 12) return;
+    if (!drag || ev.pointerId !== drag.id) return;
+    if (drag.moved) return carry(ev);
+    if (Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) < 12) return;
     drag.moved = true;
+    carry(ev);
     if (app.chosen !== drag.card.id && CARDS[drag.card.key].target !== 'none') useCard(drag.card);
   });
 
   addEventListener('pointerup', (ev) => {
-    if (!drag) return;
+    if (ev.pointerType === 'touch') app.hover = null; // zvednutý prst už nikam neukazuje
+    if (!drag || ev.pointerId !== drag.id) return;
     const { card, moved } = drag;
+    const lifted = drag.finger ? handEls.get(card.id) : undefined;
     drag = null;
-    if (!moved) return useCard(card);
+    drop(card, moved, ev);
+    // Zahraná karta letí odtud, kde ji prst pustil. Ostatní se vrátí do ruky.
+    if (lifted && app.game.hand.includes(card)) putBack(lifted);
+  });
+  addEventListener('pointercancel', (ev) => {
+    if (ev.pointerId !== drag?.id) return;
+    const lifted = handEls.get(drag.card.id);
+    drag = null;
+    if (lifted) putBack(lifted);
+  });
+
+  const drop = (card: Card, moved: boolean, ev: PointerEvent) => {
+    if (!moved) return wasHeld() ? undefined : useCard(card);
     if (!overField(ev.clientY)) {
       app.chosen = null;
       return;
     }
     if (CARDS[card.key].target === 'none') useCard(card);
     else if (app.chosen === card.id) playAt(scene.targetAt(ev.clientX, app.game, aimKind()));
-  });
-  addEventListener('pointercancel', () => { drag = null; });
+  };
 }

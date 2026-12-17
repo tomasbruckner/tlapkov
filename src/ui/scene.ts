@@ -56,6 +56,8 @@ export class Scene {
   private W = 0;
   private H = 0;
   private S = 1;
+  /** Kolikrát zvětšit čísla, aby šla přečíst i na telefonu. */
+  private read = 1;
   private ground = 0;
   private t = 0;
   private shake = 0;
@@ -114,6 +116,7 @@ export class Scene {
     this.W = innerWidth;
     this.H = innerHeight;
     this.S = this.W / VIEW;
+    this.read = Math.max(1, Math.min(1.6, 0.75 / this.S));
     this.ground = this.H - bottom - 26;
     for (const cv of [this.canvas, this.bg]) {
       cv.width = Math.round(this.W * dpr);
@@ -148,10 +151,11 @@ export class Scene {
     return best === undefined ? { side } : { side: best < 0 ? 0 : 1, x: best };
   }
 
-  /** Budova pod myší, nebo null. */
-  buildingAt(px: number, py: number, game: Game): Building | null {
-    if (py < this.ground - 110 * this.S || py > this.ground + 14 * this.S) return null;
-    return game.buildings.find((b) => Math.abs(this.screenX(b.x) - px) < 32 * this.S) ?? null;
+  /** Budova pod myší, nebo null. `slack` je o kolik bodů se smí netrefit prst. */
+  buildingAt(px: number, py: number, game: Game, slack = 0): Building | null {
+    if (py < this.ground - 110 * this.S - slack || py > this.ground + 14 * this.S + slack) return null;
+    const off = (b: Building) => Math.abs(this.screenX(b.x) - px);
+    return game.buildings.filter((b) => off(b) < 32 * this.S + slack).sort((a, b) => off(a) - off(b))[0] ?? null;
   }
 
   /** Bod na obrazovce nad místem ve městě, kam se dá přichytit okénko. */
@@ -167,7 +171,7 @@ export class Scene {
 
   unitAt(px: number, py: number, game: Game): Unit | null {
     let best: Unit | null = null;
-    let dist = 30 * this.S + 8;
+    let dist = Math.max(30 * this.S + 8, 24); // prst potřebuje místo i na malé obrazovce
     for (const u of game.units) {
       if (u.inside) continue;
       const d = Math.hypot(this.screenX(u.x) - px, this.ground + this.depth(u) * this.S - 40 * this.S - py);
@@ -177,8 +181,8 @@ export class Scene {
   }
 
   /** Šipka nad hradbou přesune všechny obránkyně na druhou stranu. */
-  arrowAt(px: number, py: number, game: Game): Wall | null {
-    return this.arrows(game).find((a) => Math.hypot(a.x - px, a.y - py) < 20)?.wall ?? null;
+  arrowAt(px: number, py: number, game: Game, slack = 0): Wall | null {
+    return this.arrows(game).find((a) => Math.hypot(a.x - px, a.y - py) < 20 + slack)?.wall ?? null;
   }
 
   /** Klik, o který nikdo jiný nestál: když je pod ním skrytý vtípek, spustí ho a vrátí jeho zvuk. */
@@ -394,6 +398,10 @@ export class Scene {
 
   private bar(c: CanvasRenderingContext2D, y: number, w: number, f: number, color: string, label?: string): void {
     const h = label ? 12 : 7;
+    c.save();
+    c.translate(0, y + h);
+    c.scale(this.read, this.read);
+    y = -h;
     c.fillStyle = INK;
     c.beginPath();
     c.roundRect(-w / 2 - 2, y - 2, w + 4, h + 4, 5);
@@ -411,6 +419,7 @@ export class Scene {
       c.strokeText(label, 0, y + 11.5);
       c.fillText(label, 0, y + 11.5);
     }
+    c.restore();
   }
 
   private drawTown(c: CanvasRenderingContext2D, game: Game, chosen: number | null): void {
@@ -785,7 +794,7 @@ export class Scene {
       const p = t.age / 1.1;
       c.globalAlpha = p > 0.6 ? (1 - p) / 0.4 : 1;
       const y = t.y - 42 * (1 - Math.pow(1 - p, 3));
-      c.font = `800 ${t.size + 5}px ${FONT}`;
+      c.font = `800 ${(t.size + 5) * this.read}px ${FONT}`;
       c.lineWidth = 5;
       c.strokeStyle = INK;
       c.strokeText(t.text, t.x, y);

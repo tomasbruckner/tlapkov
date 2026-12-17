@@ -224,7 +224,7 @@ Hltoun s plným břichem a Šamanka zůstávají vzadu, dokud na jejich straně 
 
 Ve 4. a 7. vlně se losuje miniboss. Na Velký sliz stačí vydržet a střílet, na Sliz v hrnci jsou potřeba silné rány nebo vylepšené obránkyně.
 
-U těchto čtyř druhů je v předpovědi vlny i při volbě cesty napsané, co umí. U ostatních se popis ukáže po najetí myší. Že na každý platí něco jiného, hlídá test.
+U těchto čtyř druhů je v předpovědi vlny i při volbě cesty napsané, co umí. U ostatních se popis ukáže po najetí myší, na telefonu po klepnutí na předpověď. Že na každý platí něco jiného, hlídá test.
 
 ### Loužičky
 
@@ -530,6 +530,17 @@ Všechno se ukládá v prohlížeči, takže je v každém prohlížeči a na ka
 
 **Záloha postupu** je soubor nebo text ke zkopírování. Jsou v ní hvězdičky, úspěchy, výzvy, rekordy, odehrané hry, nastavení, jazyk i rozehraná hra, hlášení chyb ne. Nahrává se v nastavení. Hra nejdřív zálohu celou ověří, ukáže, co je teď ve hře a co v záloze, a přepíše postup až po potvrzení. Poškozenou nebo cizí zálohu odmítne a nic nezmění. Když nejde načíst jen rozehraná hra, nahraje zbytek a řekne to.
 
+### Telefon a tablet
+
+- **Telefon se hraje na šířku.** Na výšku hra požádá o otočení a zatím stojí. Tablet funguje oběma směry.
+- **Karty:** klepnutí kartu zahraje nebo vybere, druhé klepnutí vybere stranu. Jde je i přetáhnout, karta pak jede s prstem.
+- **Vysvětlivky:** co myš ukáže po najetí, ukáže podržený prst. U ukazatelů, které nejsou tlačítko, stačí klepnout. Podržená karta se zvětší, protože na malé kartě se nejdelší texty nevejdou celé.
+- **Málo místa:** s lištou prohlížeče zbývá na šířku jen asi 300 bodů výšky. Horní lišta je proto jeden řádek se značkami místo slov, předpověď ukazuje jen slizy a počty a okna zaberou celou obrazovku, s tlačítky pořád na očích dole.
+- **Na celou obrazovku:** v menu na Androidu. Safari na iPhonu to stránkám nedovoluje, tam tlačítko není.
+- **Přerušení:** na dotykovém zařízení se hra ve výchozím nastavení zastaví, když hráč přepne jinam nebo mu někdo zavolá.
+
+Zatím je to vyzkoušené jen v Chromu, který telefon a tablet napodobuje. Na skutečný Android a iPhone se teprve musí sáhnout.
+
 ## 7. Rozsah prototypu
 
 **Je v něm:** jedna hra na 10 vln (zhruba 10–15 minut), 40 karet ve 4 stylech, 8 druhů slizů, 2 minibossové, 3 finální bossové, 12 rádkyň, 3 vůdkyně, volba cesty, 18 událostí a 8 pokračování, nekonečný režim po výhře, postup mezi hrami, 20 úspěchů, 6 výzev, uložení rozehrané hry, čeština a angličtina a jednoduchá kreslená grafika z tvarů.
@@ -544,6 +555,7 @@ Všechno se ukládá v prohlížeči, takže je v každém prohlížeči a na ka
 - **Pravidla jsou oddělená od vykreslování.** Hra tak jde spustit i bez obrazu a automaticky přehrát stovky her kvůli vyvážení.
 - Náhoda vychází z čísla hry, takže každou hru lze se stejným nastavením přesně zopakovat při hledání chyby.
 - Cesty a události mají vlastní náhodu. Stejné číslo hry má stejné cesty, ať hráč dobírá karty jakkoli.
+- Vzhled pro telefon a tablet je v jednom souboru `touch.css`. Na počítači s oknem širším než 1080 bodů nic nemění.
 - Čas hry nezávisí na kreslení. Hra proto běží stejně rychle, i když prohlížeč schovanou záložku přestane kreslit.
 - Když hra narazí na chybu, zastaví se, řekne to a nabídne hlášení ke zkopírování. Nic neodesílá sama.
 - Texty jsou v kódu česky a překládají se přes slovník. Že v něm nic nechybí, hlídá test.

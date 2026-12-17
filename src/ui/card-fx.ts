@@ -22,10 +22,13 @@ function layer(): HTMLElement {
 /** Vytrhne kartu ze stránky a nechá ji viset přesně tam, kde byla. */
 function lift(e: HTMLElement): Point | null {
   const r = e.getBoundingClientRect();
+  // V telefonu jsou karty v okně a v ruce různě velké, duch má zůstat takový, jaký byl.
+  const look = getComputedStyle(e);
+  const size = ['--card-w', '--card-h', '--art'].map((v) => `${v}:${look.getPropertyValue(v)};`).join('');
   e.remove();
   if (quiet() || !r.width) return null;
-  e.className = e.className.replace(/\b(new|sel|off|pick)\b/g, '');
-  e.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px`;
+  e.className = e.className.replace(/\b(new|sel|off|pick|drag)\b/g, '');
+  e.style.cssText = `${size}left:${r.left}px;top:${r.top}px;width:${r.width}px`;
   layer().append(e);
   return middle(r);
 }

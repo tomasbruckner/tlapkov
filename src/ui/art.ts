@@ -1077,7 +1077,7 @@ export function drawBuilding(c: Ctx, key: CardKey, t: number, level = 0): void {
 export const FRONT_DECOR: ReadonlySet<DecorKey> = new Set(['zahony', 'truhliky', 'kote', 'motyli', 'stopy', 'maskot']);
 
 /** Výzdoba vysoko nad městem. */
-export const FAR_DECOR: ReadonlySet<DecorKey> = new Set(['balon', 'drak', 'duha']);
+export const FAR_DECOR: ReadonlySet<DecorKey> = new Set(['balon', 'drak', 'duha', 'oblacek', 'vlastovky', 'mesicek']);
 
 /** Výzdoba města z postupu. */
 export const DECOR_ART: Record<DecorKey, (c: Ctx, t: number) => void> = {

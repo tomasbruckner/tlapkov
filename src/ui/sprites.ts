@@ -14,7 +14,7 @@ const SMALL = 32; // větších slizů je na bojišti pár, ty se kreslí rovnou
 export const CAT: Box = { left: -64, top: -120, right: 74, bottom: 12 };
 export const HOUSE: Box = { left: -66, top: -156, right: 66, bottom: 16 };
 export const HALL: Box = { left: -84, top: -216, right: 84, bottom: 14 };
-export const SQUARE: Box = { left: -280, top: -232, right: 280, bottom: 30 };
+export const SQUARE: Box = { left: -280, top: -232, right: 280, bottom: 36 };
 const LIMIT = 900;
 
 /**

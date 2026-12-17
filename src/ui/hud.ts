@@ -7,6 +7,7 @@ import { STAGES, WAVE_COUNT, variants } from '../sim/encounters.ts';
 import type { Group } from '../sim/encounters.ts';
 import { app, scene } from './app.ts';
 import { ADVISOR_LOOKS, LEADER_LOOKS, UNIT_LOOKS, drawCat, fish } from './art.ts';
+import { touch } from './device.ts';
 import { $, clock, el, put } from './dom.ts';
 import { portrait } from './faces.ts';
 import { slimeIcon } from './scene.ts';
@@ -68,13 +69,14 @@ export function syncHud(): void {
   const call = $('call');
   call.hidden = !more;
   put(call, tr('Zavolat hned (+{0})', app.game.earlyBonus));
+  call.dataset.n = `+${app.game.earlyBonus}`;
   call.title = tr('Zavolá vlnu dřív a dá rybky za ušetřený čas (N)');
 
   const draw = $('draw');
   const cost = app.game.redrawCost;
   draw.classList.toggle('ready', cost === 0);
   draw.style.setProperty('--p', String(1 - app.game.drawTimer / app.game.drawPeriod));
-  put(draw.querySelector('.big')!, cost ? String(cost) : 'R');
+  put(draw.querySelector('.big')!, cost ? String(cost) : touch ? '0' : 'R');
   put(draw.querySelector('small')!, cost ? `${cost} ${plural(cost, 'rybka', 'rybky', 'rybek')}` : tr('zdarma'));
 
   const lead = $('leader');
@@ -86,13 +88,15 @@ export function syncHud(): void {
     : app.game.setup.leader === 'micka' ? `+${haul} ${plural(haul, 'rybka', 'rybky', 'rybek')}` : tr('připravený'));
 
   put($('deck'), tr('Balíček {0}', app.game.allCards().length));
+  $('deck').dataset.n = String(app.game.allCards().length);
+  $('pause').classList.toggle('on', app.paused);
   put($('pause'), app.paused ? tr('Pokračovat') : tr('Pauza'));
   put($('speed'), `${num(settings.speed)}×`);
   $('speed').classList.toggle('fast', settings.speed > 1);
 
   for (const s of [0, 1]) $(`fore-${s}`).classList.toggle('soon', more && app.game.waveTimer < 12);
   const next = app.game.nextWave;
-  const key = `${app.game.wave}|${app.game.bossWave}|${firstPip(app.game)}|${app.game.advisors.join()}`;
+  const key = `${app.game.setup.level}|${app.game.wave}|${app.game.bossWave}|${firstPip(app.game)}|${app.game.advisors.join()}`;
   if (key !== hudKey || next !== shownWave) {
     hudKey = key;
     shownWave = next;
@@ -113,6 +117,9 @@ export function syncHud(): void {
       cv.title = `${ADVISORS[a].name}: ${ADVISORS[a].text}`;
       return cv;
     }));
+    // V telefonu jsou přes sebe a klepnutí je vysvětlí všechny.
+    $('advisors').dataset.tip = app.game.advisors.map((a) => `${ADVISORS[a].name}: ${ADVISORS[a].text}`).join('\n');
+    $('advisors').dataset.more = app.game.advisors.length > 3 ? `+${app.game.advisors.length - 2}` : '';
   }
 }
 
@@ -146,6 +153,8 @@ function dressPips(): void {
     }
     return pip;
   }));
+  const big = [...$('pips').querySelectorAll<HTMLElement>('.boss')].map((p) => p.title);
+  $('pips').parentElement!.dataset.tip = [levelText(app.game.setup.level), ...big].join('\n');
 }
 
 /** Odražené vlny jsou plné, ta, co právě běží, svítí, a do další se plní odpočet. */
@@ -164,8 +173,11 @@ function syncPips(): void {
 
 function forecast(box: HTMLElement, groups: Group[]): void {
   box.replaceChildren();
+  box.dataset.tip = slimeNotes(groups);
   if (groups.length) box.append(tr('Další vlna'), slimeList(groups), ...hints(groups));
 }
+
+const slimeNotes = (groups: Group[]) => [...new Set(groups.map(([key]) => `${ENEMIES[key].name}: ${ENEMIES[key].note}`))].join('\n');
 
 export function slimeList(groups: Group[]): HTMLElement {
   const list = el('div', 'slimes');

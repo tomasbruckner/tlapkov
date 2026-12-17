@@ -2,6 +2,7 @@
 import { tr } from '../i18n.ts';
 import { wallX } from '../sim/game.ts';
 import { app, audio, saveGame, scene } from './app.ts';
+import { touch } from './device.ts';
 import { $, button, el, put } from './dom.ts';
 import { STEPS, accept, advance, place, tip } from './guide-steps.ts';
 import type { Box, Spot, Tip } from './guide-steps.ts';
@@ -64,7 +65,8 @@ export function syncGuide(): void {
   if (box.parentElement !== home) home.prepend(box);
   put(title, t.title);
   put(count, `${STEPS.indexOf(app.guide!.step) + 1}/${STEPS.length}`);
-  put(text, t.text);
+  // Myš vysvětlivky ukáže sama, na podržení prstu by hráč nepřišel.
+  put(text, touch && app.guide!.step === 'tax' && t.button ? `${t.text} ${tr('Podrž prst na čemkoli a uvidíš, co to dělá.')}` : t.text);
   ok.hidden = !t.button;
   still.hidden = !t.hold;
   foot.hidden = inModal; // výběrem průvodce končí, není už co přeskočit

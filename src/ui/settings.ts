@@ -1,4 +1,5 @@
 // Nastavení hráče a bezpečný zápis do prohlížeče.
+import { touch } from './device.ts';
 
 export const SPEEDS = [0.5, 1, 2, 3] as const;
 
@@ -64,8 +65,8 @@ export async function keepStorage(): Promise<void> {
   } catch { /* prohlížeč to neumí, hra se ukládá i tak */ }
 }
 
-/** Načte nastavení, poškozené nebo chybějící hodnoty nahradí výchozími. */
-export function parseSettings(text: string | null): Settings {
+/** Načte nastavení, poškozené nebo chybějící hodnoty nahradí výchozími. Telefon hru ve výchozím stavu zastaví, třeba při hovoru. */
+export function parseSettings(text: string | null, phone = false): Settings {
   let raw: Partial<Record<keyof Settings, unknown>> = {};
   try {
     raw = (JSON.parse(text ?? '{}') ?? {}) as typeof raw;
@@ -74,13 +75,13 @@ export function parseSettings(text: string | null): Settings {
     speed: SPEEDS.find((s) => s === raw.speed) ?? 1,
     volume: typeof raw.volume === 'number' && raw.volume >= 0 && raw.volume <= 1 ? raw.volume : 1,
     muted: raw.muted === true,
-    autoPause: raw.autoPause === true,
+    autoPause: typeof raw.autoPause === 'boolean' ? raw.autoPause : phone,
     quips: raw.quips !== false,
   };
 }
 
 // Dřív se ukládalo jen vypnutí zvuku.
-export const settings: Settings = parseSettings(read(SETTINGS) ?? (read('tlapkov.muted') === '1' ? '{"muted":true}' : null));
+export const settings: Settings = parseSettings(read(SETTINGS) ?? (read('tlapkov.muted') === '1' ? '{"muted":true}' : null), touch);
 
 export function change(part: Partial<Settings>): void {
   Object.assign(settings, part);

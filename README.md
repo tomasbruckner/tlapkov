@@ -19,23 +19,27 @@ V prohlížeči se ukládá postup (`tlapkov.progress`), rozehraná hra (`tlapko
 
 ## Ovládání
 
-| Akce | Myš | Klávesa |
-|---|---|---|
-| Vybrat nebo zahrát kartu | klik, nebo přetažení na bojiště | 1–8 |
-| Zvolit stranu | klik na bojiště | A / D nebo šipky |
-| Postavit budovu | klik na zvýrazněné místo ve městě | A / D postaví na první volné místo na straně |
-| Vylepšit budovu | klik na ni, pak na Vylepšit | |
-| Nová ruka | tlačítko vpravo dole | R |
-| Výprodej Starostky | tlačítko vlevo dole | Q |
-| Zavolat vlnu dřív | tlačítko nahoře | N |
-| Přesunout obránkyni | klik na ni, pak na cíl | A / D |
-| Vybrat všechny stejné u hradby | dvojklik | |
-| Přesunout celou hradbu | šipka nad hradbou | |
-| Pauza | tlačítko | mezerník |
-| Rychlost 0,5×, 1×, 2×, 3× | tlačítko | F |
-| Zrušit výběr | pravé tlačítko | Esc |
-| Menu | tlačítko | Esc, když nic není vybrané |
-| Vypnout zvuk | Menu → Nastavení | M |
+| Akce | Myš | Prst | Klávesa |
+|---|---|---|---|
+| Vybrat nebo zahrát kartu | klik, nebo přetažení na bojiště | klepnutí, nebo přetažení | 1–8 |
+| Přečíst si kartu zblízka | | podržet | |
+| Zvolit stranu | klik na bojiště | klepnutí na bojiště | A / D nebo šipky |
+| Postavit budovu | klik na zvýrazněné místo ve městě | klepnutí na zvýrazněné místo | A / D postaví na první volné místo na straně |
+| Vylepšit budovu | klik na ni, pak na Vylepšit | klepnutí na ni, pak na Vylepšit | |
+| Nová ruka | tlačítko vpravo dole | tlačítko vpravo dole | R |
+| Výprodej Starostky | tlačítko vlevo dole | tlačítko vlevo dole | Q |
+| Zavolat vlnu dřív | tlačítko nahoře | tlačítko nahoře | N |
+| Přesunout obránkyni | klik na ni, pak na cíl | klepnutí na ni, pak na cíl | A / D |
+| Vybrat všechny stejné u hradby | dvojklik | dvojité klepnutí | |
+| Přesunout celou hradbu | šipka nad hradbou | šipka nad hradbou | |
+| Co která věc znamená | najet myší | podržet, u ukazatelů stačí klepnout | |
+| Pauza | tlačítko | tlačítko | mezerník |
+| Rychlost 0,5×, 1×, 2×, 3× | tlačítko | tlačítko | F |
+| Zrušit výběr | pravé tlačítko | klepnout znovu na kartu nebo obránkyni | Esc |
+| Menu | tlačítko | tlačítko | Esc, když nic není vybrané |
+| Vypnout zvuk | Menu → Nastavení | Menu → Nastavení | M |
+
+Telefon se drží na šířku, tablet jde i na výšku.
 
 ## Vývoj
 
@@ -72,6 +76,8 @@ V prohlížeči se ukládá postup (`tlapkov.progress`), rozehraná hra (`tlapko
 | `src/ui/app.ts` | Stav společný pro celou obrazovku, ukládání |
 | `src/ui/session.ts` | Začátek, pauza a pokračování hry |
 | `src/ui/controls.ts`, `src/ui/hand.ts` | Myš a klávesy, karty v ruce |
+| `src/ui/touch.css`, `src/ui/touch.ts`, `src/ui/device.ts` | Vzhled pro telefon a tablet, výzva k otočení, celá obrazovka |
+| `src/ui/explain.ts` | Vysvětlivky po podržení prstu. Berou text z `title`, u skupin z `data-tip` |
 | `src/ui/hud.ts`, `src/ui/wave.ts`, `src/ui/feedback.ts` | Ukazatele kolem bojiště, číslo vlny, krátké zprávy |
 | `src/ui/windows.ts`, `src/ui/end.ts` | Okna během hry a po ní |
 | `src/ui/guide-steps.ts`, `src/ui/guide.ts` | Průvodce první hrou: kroky a texty bez stránky, bublina a zvýraznění |

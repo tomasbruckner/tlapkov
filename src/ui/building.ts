@@ -24,8 +24,8 @@ export function syncBuilding(): void {
   }
   const { left, top } = scene.above(b.x);
   box.style.left = `${Math.max(115, Math.min(innerWidth - 115, left))}px`;
-  box.style.top = `${top}px`;
   box.hidden = false;
+  box.style.top = `${Math.max(top, box.offsetHeight + 4)}px`; // v nízkém okně by sahalo nad obrazovku
   const cost = g.upgradeCost(b);
   const key = `${b.x}|${b.level}|${g.working(b)}|${Math.ceil(b.off)}|${cost !== null && g.gold >= cost}`;
   if (key === shown) return;

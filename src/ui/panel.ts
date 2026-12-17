@@ -6,9 +6,20 @@ import { $, button, el } from './dom.ts';
 const LATER = 2450; // ms, než boss dohraje svůj konec
 let waiting = 0;
 
+const isButton = (e: Node | string) => e instanceof HTMLButtonElement && e.classList.contains('btn');
+
+/** Tlačítka na konci okna. V telefonu zůstávají vidět, i když se obsah posouvá. */
+export function foot(...buttons: (Node | string)[]): HTMLElement {
+  const f = el('div', 'foot');
+  f.append(...buttons);
+  return f;
+}
+
 export function showPanel(...content: (Node | string)[]): HTMLElement {
   const panel = el('div', 'panel');
-  panel.append(...content);
+  let end = content.length;
+  while (end && isButton(content[end - 1])) end--;
+  panel.append(...content.slice(0, end), foot(...content.slice(end)));
   const modal = $('modal');
   // Přilétá jen nově otevřené okno, ne to, které se po kliknutí překreslí.
   panel.classList.toggle('in', !!modal.hidden);
