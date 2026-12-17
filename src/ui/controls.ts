@@ -24,6 +24,7 @@ export function initControls(): void {
       const ids = app.game.units.filter((u) => u.wall === wall).map((u) => u.id);
       return report(app.game.moveUnits(ids, { side: (1 - wall.side) as Side }));
     }
+    const free = !app.picked.size && app.building === null; // klik nic neruší
     const unit = scene.unitAt(x, y, app.game);
     const building = unit || app.picked.size ? null : scene.buildingAt(x, y, app.game);
     if (building) {
@@ -43,6 +44,9 @@ export function initControls(): void {
       report(app.game.moveUnits([...app.picked], scene.targetAt(x, app.game, aimKind())));
       app.picked.clear();
     }
+    // Skrytý vtípek až nakonec, když klik nikomu jinému nepatřil.
+    const sound = free ? scene.poke(x, y) : null;
+    if (sound) audio[sound]();
   });
 
   scene.canvas.addEventListener('contextmenu', (ev) => {
@@ -51,7 +55,12 @@ export function initControls(): void {
   });
 
   $('draw').onclick = () => { if (live()) report(app.game.redraw()); };
-  $('leader').onclick = () => { if (live()) report(app.game.useLeader()); };
+  $('leader').onclick = () => {
+    if (!live()) return;
+    const no = app.game.useLeader();
+    report(no);
+    if (!no) scene.talk.leader(app.game.setup.leader, 'skill');
+  };
   $('call').onclick = () => { if (live()) report(app.game.callWave()); };
   $('pause').onclick = () => togglePause();
   $('speed').onclick = () => {

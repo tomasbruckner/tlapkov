@@ -158,6 +158,8 @@ function showSettings(): void {
       tr('Během hry ji změníš klávesou F.')),
     line(tr('Když přepneš jinam'), choice([[false, tr('Hra běží dál')], [true, tr('Hra se zastaví')]], settings.autoPause,
       (autoPause) => change({ autoPause }))),
+    line(tr('Hlášky'), choice([[true, tr('Zapnuté')], [false, tr('Vypnuté')]], settings.quips, (quips) => change({ quips })),
+      tr('Co obránkyně a vůdkyně občas prohodí.')),
     line(tr('Něco nefunguje?'), button(tr('Nahlásit chybu'), 'btn', () => { audio.click(); showReport(); }), versionText()),
     line(tr('Záloha postupu'), backupButtons({
       progress: app.progress, game: app.started ? savedGame() : null, audio, showPanel, showSettings, forget: () => { app.started = false; },

@@ -310,6 +310,12 @@ body:has(> #guide) #toast { z-index: 13; }
 .how b { color: var(--gold); }
 .sums { display: grid; grid-template-columns: repeat(4, auto); gap: 6px 30px; justify-content: center; margin: 18px 0 22px; }
 .sums b { font-size: 30px; line-height: 1; display: block; color: var(--gold); }
+/* Co na výsledek řekne vůdkyně. */
+.panel .quip {
+  position: relative; width: fit-content; padding: 5px 16px 6px; border-radius: 14px; border: 2.5px solid var(--ink);
+  background: #fff6e0; color: var(--ink); font-weight: 700;
+}
+.quip small { margin-left: 10px; font-weight: 600; opacity: .7; }
 
 /* ---------- Rozcestí a události ---------- */
 .path {
@@ -616,6 +622,8 @@ body:has(#modal:not([hidden], .wait)) #feat { top: 8px; }
   :root { --card-h: 168px; --art: 62px; }
   #leader, #draw { height: 132px; }
   .panel { padding-block: 16px 18px; }
+  .settings { margin: 6px 0 12px; }
+  .settings .line { min-height: 50px; padding: 4px 0; }
   .start h1 { font-size: 42px; }
   .start p { margin-bottom: 10px; }
   .menu { gap: 6px; margin-bottom: 12px; }

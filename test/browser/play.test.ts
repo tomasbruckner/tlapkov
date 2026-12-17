@@ -124,6 +124,47 @@ test('nový hráč přeskočí průvodce, zahraje karty a po obnovení stránky 
   }, '?seed=7');
 });
 
+test('klik na skrytý vtípek ukáže bublinu, ale s vybranou kartou ji zahraje', async () => {
+  const saved = inGame('battle');
+  saved.game.state = { ...saved.game.state, gold: 200 };
+  saved.settings = { speed: 1, muted: true };
+  await play(saved, async (page) => {
+    // Spící kočka na kopci vlevo, viz SPOTS v jokes.ts. Země je 26 bodů nad spodním panelem.
+    const cat = await page.evaluate(() => ({
+      x: innerWidth / 2 - 340 * (innerWidth / 1500), y: innerHeight - document.querySelector<HTMLElement>('#bottom')!.offsetHeight - 26 - 125 * (innerWidth / 1500),
+    }));
+    /** Kolik bodů nad kočkou má barvu bubliny. */
+    const paper = () => page.evaluate(({ x, y }) => {
+      const cv = document.querySelector<HTMLCanvasElement>('#stage')!;
+      const { data } = cv.getContext('2d')!.getImageData(x - 20, y - 70, 160, 60);
+      let n = 0;
+      for (let i = 0; i < data.length; i += 4) if (data[i] === 255 && data[i + 1] === 246 && data[i + 2] === 224) n++;
+      return n;
+    }, cat);
+    await menu(page, 'Pokračovat');
+    await playing(page);
+    await page.keyboard.press('Space');
+    await page.locator('#banner.stay').waitFor({ state: 'hidden' });
+    const cards = await page.locator('#hand .card').count();
+
+    await page.locator('#hand .card', { hasText: 'Drápalka' }).first().click();
+    await page.locator('#hand .card.sel').waitFor();
+    await page.mouse.click(cat.x, cat.y);
+    await hand(page, cards - 1);
+
+    await page.mouse.click(cat.x, cat.y);
+    await page.waitForTimeout(400);
+    assert.ok(await paper() > 1500, 'kočka odpověděla');
+    assert.equal(await page.locator('#hand .card').count(), cards - 1);
+
+    // Vypnuté hlášky: bublina zmizí a nastavení vydrží.
+    await page.keyboard.press('Escape');
+    await menu(page, 'Nastavení');
+    await click(page, 'Vypnuté');
+    assert.equal((await stored(page, 'settings')).quips, false);
+  });
+});
+
 test('karta jde přetáhnout na bojiště', async () => {
   await play({}, async (page) => {
     await menu(page, 'Nová hra');

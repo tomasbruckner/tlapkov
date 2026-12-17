@@ -24,7 +24,7 @@ const game = played(3);
 const full: Backup = {
   progress: { off: [openCards(42)[0]], feats: ['hradba', 'zasoby'], challenges: ['sklo'], stars: 42, games: 7, wins: 2, bestWave: 10, fastest: 612.5, beaten: 2, level: 3, leader: 'micka' },
   history: [describe(game, ['0:58 wave 1']), describe(new Game(3), [])],
-  settings: { speed: 2, volume: 0.4, muted: true, autoPause: true },
+  settings: { speed: 2, volume: 0.4, muted: true, autoPause: true, quips: false },
   lang: 'en',
   game: JSON.parse(JSON.stringify({ starsBefore: 40, credited: 2, log: ['0:00 boss x'], state: game.save() })),
 };
@@ -123,7 +123,7 @@ test('záloha ze starší verze hry se nahraje, co tehdy nebylo, dostane výchoz
   }));
   assert.equal(b.version, '0.5.0');
   assert.deepEqual(b.progress, parseProgress('{"stars":12,"games":3}'));
-  assert.deepEqual(b.settings, { speed: 1, volume: 1, muted: true, autoPause: false });
+  assert.deepEqual(b.settings, { speed: 1, volume: 1, muted: true, autoPause: false, quips: true });
   assert.deepEqual([b.history.length, b.historyLost], [2, true]);
   assert.ok(!('tlapkov.lang' in backupEntries(b)), 'neznámý jazyk nechá ten současný');
 });

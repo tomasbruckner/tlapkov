@@ -155,6 +155,8 @@ function draw(now: number): void {
   syncHud();
   syncBuilding();
   syncGuide();
+  // Průvodce první hrou mluví sám, hlášky by se mu pletly do výkladu.
+  if (live()) scene.talk.step(app.game, dt, !settings.quips || !!app.guide);
   const card = app.game.hand.find((c) => c.id === app.chosen);
   const target = card ? CARDS[card.key].target : 'none';
   scene.draw(app.game, live() ? debt / STEP : 1, app.paused || app.browsing || (app.started && !app.running) ? 0 : dt * (app.running ? settings.speed : 1), {

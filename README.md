@@ -62,6 +62,8 @@ V prohlížeči se ukládá postup (`tlapkov.progress`), rozehraná hra (`tlapko
 | `src/ui/scene.ts` | Bojiště |
 | `src/ui/bosses.ts` | Představení finálních bossů: příchod, varování, kousky a konce |
 | `src/ui/attacks.ts`, `src/ui/effects.ts` | Útok každé obránkyně, rozplácnutí, suť, stavba a další efekty v boji |
+| `src/ui/quips.ts`, `src/ui/talk.ts` | Hlášky: texty, výběr a časování bez stránky, kdo mluví a kresba bublin |
+| `src/ui/jokes.ts` | Skryté vtípky na bojišti: místa, texty, co se stane po kliknutí |
 | `src/ui/townsfolk.ts`, `src/ui/coins.ts` | Obyvatelky na náměstí, rybky letící k počítadlu |
 | `src/ui/card-fx.ts`, `src/ui/celebrate.ts`, `src/ui/motion.css` | Pohyb karet a oken, výhra, prohra a odemčení |
 | `src/ui/motion.ts` | Pozná omezený pohyb v systému. Třesení a velké efekty se pak vynechají |
@@ -108,6 +110,10 @@ Když by výchozí hodnota o starší hře tvrdila něco, co se neví, použij `
 ### Nová výzva
 
 Přidej klíč a záznam do `src/sim/challenges.ts` a další ozdobu do `PRIZES` (`need` o jednu víc). Pravidla, která výzva mění, jsou v `Mods`. Když tam potřebné chybí, přidej ho s výchozí hodnotou do `modsFor`. Test `test/challenges.test.ts` ověří, že jde vyhrát. Když ji nevyhraje žádný automatický hráč, zkus jiné `seed` nebo slabší vlny.
+
+### Nová hláška nebo vtípek
+
+Hlášku přidáš do `UNIT_QUIPS` nebo `LEADER_QUIPS` v `src/ui/quips.ts`. Musí sedět i na druhou větev vylepšení (Trubačka v ní bubnuje, Kopinice stojí vzadu) a vejít se do 52 znaků, česky i anglicky. Vtípek patří do `JOKES` v `src/ui/jokes.ts` a jeho místo do `SPOTS`. Nesmí ležet tam, kde se staví, bojuje nebo mačká šipka, to hlídá `test/jokes.test.ts`.
 
 ### Hlášení a deník hry
 

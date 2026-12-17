@@ -12,8 +12,10 @@ import { BossShow, isBoss, spread } from './bosses.ts';
 import { STRIKE, drawFighter, drawTrail } from './attacks.ts';
 import { Coins } from './coins.ts';
 import { Effects, shotTail } from './effects.ts';
+import { CLOUDS, JOKES, Jokes, cloud, jokeAt } from './jokes.ts';
 import { calm } from './motion.ts';
 import { CAT, HALL, HOUSE, SQUARE, Sprites } from './sprites.ts';
+import { Talk } from './talk.ts';
 import { Townsfolk } from './townsfolk.ts';
 
 const VIEW = 1500; // kolik světových jednotek se vejde na šířku; slizy přicházejí zpoza okraje
@@ -80,6 +82,8 @@ export class Scene {
   private swings: Swing[] = [];
   private fx = new Effects();
   private folk = new Townsfolk();
+  private jokes = new Jokes();
+  readonly talk = new Talk();
   private coins = new Coins(() => this.purse.land());
   private sprites = new Sprites();
 
@@ -99,6 +103,8 @@ export class Scene {
     this.seen = [];
     this.fx.clear();
     this.folk.clear();
+    this.jokes.clear();
+    this.talk.clear();
     this.coins.clear();
     this.shake = this.flash = 0;
   }
@@ -175,6 +181,16 @@ export class Scene {
     return this.arrows(game).find((a) => Math.hypot(a.x - px, a.y - py) < 20)?.wall ?? null;
   }
 
+  /** Klik, o který nikdo jiný nestál: když je pod ním skrytý vtípek, spustí ho a vrátí jeho zvuk. */
+  poke(px: number, py: number): 'meow' | 'click' | null {
+    const { W, S, ground, t } = this;
+    const found = jokeAt({ px, py, x: this.worldX(px), y: (py - ground) / S, S, W, ground, t, decors: this.town.decors, folk: this.folk.list });
+    if (!found) return null;
+    this.talk.answer(this.jokes.hit(found), found.x, found.y, found.below);
+    if (found.key === 'obyvatelka') this.folk.list[found.i].hop = 0.35;
+    return JOKES[found.key].sound;
+  }
+
   private arrows(game: Game): { wall: Wall; x: number; y: number }[] {
     return game.walls.flat()
       .filter((w) => w.up && game.units.some((u) => u.wall === w && !u.inside) && game.frontWall((1 - w.side) as Side))
@@ -190,6 +206,7 @@ export class Scene {
 
   consume(events: GameEvent[]): void {
     this.show.consume(events);
+    this.talk.consume(events);
     const still = calm();
     for (const e of events) {
       switch (e.k) {
@@ -313,6 +330,7 @@ export class Scene {
     }
     this.shake *= Math.pow(0.02, dt);
     this.drawClouds(c);
+    this.jokes.drawSky(c, this.t, this.W, this.ground);
 
     c.translate(this.W / 2, this.ground);
     c.scale(this.S, this.S);
@@ -321,6 +339,7 @@ export class Scene {
     this.show.under(c, game);
     this.folk.step(dt, game.free, game.phase === 'lost' || game.enemies.some((e) => e.d < 215));
 
+    this.jokes.drawFar(c, this.t, calm(), this.sprites);
     this.drawAim(c, game, aim);
     for (const p of game.puddles) this.at((p.side ? 1 : -1) * p.d, 7, 1, () => drawPuddle(c, p.key, p.r, p.left, this.t));
     for (const side of [0, 1] as const) {
@@ -336,6 +355,7 @@ export class Scene {
 
     this.fx.drawBack(c);
     this.drawTown(c, game, aim.building);
+    this.jokes.drawTown(c, this.t, calm(), game.setup.leader);
     this.drawFolk(c, game);
     this.drawUnits(c, game, alpha, aim, false);
     for (const w of game.walls.flat()) this.at(wallX(w) + this.fx.sway(wallX(w)), 4, 1, () => {
@@ -355,6 +375,7 @@ export class Scene {
     this.coins.draw(c);
     this.sprites.tidy();
 
+    this.talk.draw(c, { W: this.W, S: this.S, ground: this.ground });
     this.drawArrows(c, game);
     if (this.flash > 0) {
       c.fillStyle = `rgba(214,52,52,${this.flash * 0.6})`;
@@ -660,6 +681,7 @@ export class Scene {
     this.shots = live(this.shots, (o) => o.dur);
     this.fx.step(dt);
     this.coins.step(dt);
+    this.jokes.step(dt);
     this.runners = live(this.runners, (o) => (Math.abs(o.x) < 25 ? 0 : 4));
     this.sweeps = live(this.sweeps, () => 0.9);
     this.rings = live(this.rings, () => 0.8);
@@ -778,10 +800,8 @@ export class Scene {
 
   private drawClouds(c: CanvasRenderingContext2D): void {
     c.fillStyle = 'rgba(255,240,222,.5)';
-    for (let i = 0; i < 5; i++) {
-      const w = 90 + (i % 3) * 40;
-      const x = ((this.t * (5 + i * 1.5) + i * 390) % (this.W + 400)) - 200;
-      const y = this.ground * (0.2 + ((i * 37) % 40) / 120);
+    for (let i = 0; i < CLOUDS; i++) {
+      const { x, y, w } = cloud(i, this.t, this.W, this.ground);
       c.beginPath();
       c.ellipse(x, y, w, w * 0.13, 0, 0, 7);
       c.ellipse(x - w * 0.25, y - w * 0.09, w * 0.4, w * 0.14, 0, 0, 7);

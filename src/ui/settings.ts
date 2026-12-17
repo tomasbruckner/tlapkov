@@ -12,6 +12,8 @@ export interface Settings {
   muted: boolean;
   /** Zastavit hru, když hráč přepne na jinou záložku nebo okno. */
   autoPause: boolean;
+  /** Bubliny s hláškami obránkyň a vůdkyně. */
+  quips: boolean;
 }
 
 export const SETTINGS = 'tlapkov.settings';
@@ -73,6 +75,7 @@ export function parseSettings(text: string | null): Settings {
     volume: typeof raw.volume === 'number' && raw.volume >= 0 && raw.volume <= 1 ? raw.volume : 1,
     muted: raw.muted === true,
     autoPause: raw.autoPause === true,
+    quips: raw.quips !== false,
   };
 }
 
