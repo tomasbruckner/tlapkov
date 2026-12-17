@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { after, before, test } from 'node:test';
+import { after, before, describe, it } from 'node:test';
 import { chromium } from 'playwright-core';
 import type { Browser, BrowserContextOptions, Locator, Page } from 'playwright-core';
 import { build, preview } from 'vite';
@@ -31,11 +31,29 @@ after(async () => {
   rmSync(outDir, { recursive: true, force: true });
 });
 
+/** Zkoušky běží po několika naráz, každá ve vlastním čistém okně. */
+const AT_ONCE = Number(process.env.AT_ONCE ?? 3);
+const tests: [string, () => Promise<void>][] = [];
+const test = (name: string, run: () => Promise<void>) => tests.push([name, run]);
+
+/** Zrychlí hodiny stránky, ať se nečeká na herní čas. Animace okna a karet běží dál normálně. */
+function hurry(rate: number): void {
+  const real = performance.now.bind(performance);
+  const frame = window.requestAnimationFrame.bind(window);
+  const later = window.setTimeout.bind(window);
+  performance.now = () => real() * rate;
+  window.requestAnimationFrame = (f) => frame(() => f(performance.now()));
+  window.setTimeout = ((f: () => void, ms = 0) => later(f, ms / rate)) as typeof setTimeout;
+}
+
+interface Options extends BrowserContextOptions { rate?: number }
+
 /** Otevře hru v čistém prohlížeči, případně s uloženými daty, a nakonec ověří, že nikde nevznikla chyba. */
-async function play(saved: Record<string, unknown>, run: (page: Page) => Promise<void>, query = '', options: BrowserContextOptions = {}): Promise<void> {
+async function play(saved: Record<string, unknown>, run: (page: Page) => Promise<void>, query = '', { rate = 1, ...options }: Options = {}): Promise<void> {
   const context = await browser!.newContext({ locale: 'cs-CZ', viewport: { width: 1366, height: 768 }, ...options });
   try {
     const page = await context.newPage();
+    if (rate !== 1) await page.addInitScript(hurry, rate);
     page.setDefaultTimeout(20_000);
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String(e.stack ?? e)));
@@ -60,6 +78,13 @@ const click = (page: Page, name: string) => page.getByRole('button', { name, exa
 const menu = (page: Page, name: string) => page.locator('.menu button', { hasText: name }).click();
 const gold = async (page: Page) => Number(await page.locator('#gold').textContent());
 const stored = (page: Page, key: string) => page.evaluate((k) => JSON.parse(localStorage.getItem(`tlapkov.${k}`) ?? 'null'), key);
+/** Počká, až to ze stránky zmizí. Překresluje se až v dalším snímku, hned po kliknutí tam ještě být může. */
+const gone = (page: Page, what: string) => page.locator(what).waitFor({ state: 'detached' });
+/** Počká, až se po kliknutí všechno překreslí. */
+const drawn = (page: Page) => page.evaluate(() => new Promise<void>((done) => { requestAnimationFrame(() => requestAnimationFrame(() => done())); }));
+/** Počká, až uložená hra dojde za tenhle čas. */
+const later = (page: Page, time: number) =>
+  page.waitForFunction((t) => JSON.parse(localStorage.getItem('tlapkov.game')!).state.time > t, time);
 const playing = (page: Page) => page.locator('#modal').waitFor({ state: 'hidden' });
 
 /** Počká, až bude v ruce tolik karet. */
@@ -123,8 +148,8 @@ test('nový hráč přeskočí průvodce, zahraje karty a po obnovení stránky 
     await hand(page, 3);
     await page.locator('#banner.stay').waitFor();
     await page.keyboard.press('Space');
-    await page.waitForFunction((t) => JSON.parse(localStorage.getItem('tlapkov.game')!).state.time > t, state.time);
-  }, '?seed=7');
+    await later(page, state.time);
+  }, '?seed=7', { rate: 4 });
 });
 
 test('klik na skrytý vtípek ukáže bublinu, ale s vybranou kartou ji zahraje', async () => {
@@ -136,13 +161,13 @@ test('klik na skrytý vtípek ukáže bublinu, ale s vybranou kartou ji zahraje'
     const cat = await page.evaluate(() => ({
       x: innerWidth / 2 - 340 * (innerWidth / 1500), y: innerHeight - document.querySelector<HTMLElement>('#bottom')!.offsetHeight - 26 - 125 * (innerWidth / 1500),
     }));
-    /** Kolik bodů nad kočkou má barvu bubliny. */
-    const paper = () => page.evaluate(({ x, y }) => {
+    /** Počká, až má nad kočkou dost bodů barvu bubliny. */
+    const bubble = () => page.waitForFunction(({ x, y }) => {
       const cv = document.querySelector<HTMLCanvasElement>('#stage')!;
       const { data } = cv.getContext('2d')!.getImageData(x - 20, y - 70, 160, 60);
       let n = 0;
       for (let i = 0; i < data.length; i += 4) if (data[i] === 255 && data[i + 1] === 246 && data[i + 2] === 224) n++;
-      return n;
+      return n > 1500;
     }, cat);
     await menu(page, 'Pokračovat');
     await playing(page);
@@ -156,8 +181,7 @@ test('klik na skrytý vtípek ukáže bublinu, ale s vybranou kartou ji zahraje'
     await hand(page, cards - 1);
 
     await page.mouse.click(cat.x, cat.y);
-    await page.waitForTimeout(400);
-    assert.ok(await paper() > 1500, 'kočka odpověděla');
+    await bubble();
     assert.equal(await page.locator('#hand .card').count(), cards - 1);
 
     // Vypnuté hlášky: bublina zmizí a nastavení vydrží.
@@ -181,39 +205,43 @@ test('karta jde přetáhnout na bojiště', async () => {
     await page.mouse.up();
     await hand(page, 4);
     await page.keyboard.press('Space');
-    assert.equal((await stored(page, 'game')).state.units[0].wall[0], 1);
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('tlapkov.game')!).state.units[0]?.wall[0] === 1);
   }, '?seed=7');
 });
 
 /** Udělá, co průvodce chce: odklepne vysvětlení, nebo klepne doprostřed toho, co zvýraznil. */
 async function follow(page: Page, until: RegExp, tap: (x: number, y: number) => Promise<void>): Promise<void> {
-  for (let i = 0; i < 400; i++) {
+  for (let i = 0; i < 1000; i++) {
     const title = await page.locator('#guide > b').textContent() ?? '';
     if (until.test(title)) return;
     await dealt(page); // karta, která teprve letí do ruky, by utekla zpod prstu
     const spot = await page.evaluate(() => {
       const ok = document.querySelector<HTMLElement>('#guide .ok:not([hidden])');
+      const ring = document.querySelector('#guide-ring.hold');
       const call = document.querySelector('#guide > .count')?.textContent?.startsWith('8/') ? document.querySelector('#call') : null;
-      const r = (ok ?? document.querySelector('#guide-ring.hold') ?? call)?.getBoundingClientRect();
-      return r ? [r.left + r.width / 2, r.top + r.height / 2] : null;
+      const r = (ok ?? ring ?? call)?.getBoundingClientRect();
+      return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2, call: !ok && !ring } : null;
     });
-    if (spot) await tap(spot[0], spot[1]);
-    await page.waitForTimeout(150);
+    if (spot) await tap(spot.x, spot.y);
+    // Vlna se volá jen jednou, druhé klepnutí by přivolalo i další.
+    if (spot?.call) await page.waitForFunction(() => !document.querySelector('#guide > .count')?.textContent?.startsWith('8/'));
+    else if (spot) await drawn(page); // jinak by další klepnutí mířilo tam, kde už je něco jiného, třeba Přeskočit
+    else await page.waitForTimeout(50);
   }
   assert.fail(`průvodce nedošel k ${until}`);
 }
 
-const slow = { settings: { speed: 3, muted: true } };
+const third = { settings: { speed: 3, muted: true } };
 
 test('průvodce dovede nového hráče až k odměně, i po zavření stránky, a pak už se neukáže', async () => {
-  await play(slow, async (page) => {
+  await play(third, async (page) => {
     const tap = (x: number, y: number) => page.mouse.click(x, y);
     await menu(page, 'Nová hra');
     await page.locator('#guide', { hasText: 'Zahraj kartu' }).waitFor();
     await page.waitForTimeout(500);
     await page.keyboard.press('Escape');
     await page.locator('.menu').waitFor();
-    await page.locator('#guide').waitFor({ state: 'detached' }); // v menu průvodce není
+    await gone(page, '#guide'); // v menu průvodce není
     assert.equal((await stored(page, 'game')).state.time, 0, 'čas stojí');
     await menu(page, 'Pokračovat');
 
@@ -229,7 +257,7 @@ test('průvodce dovede nového hráče až k odměně, i po zavření stránky, 
     await page.locator('#modal > #guide').waitFor();
     await page.locator('#modal .pick').first().click();
     await page.locator('#modal .path').first().waitFor();
-    assert.equal(await page.locator('#guide').count(), 0);
+    await gone(page, '#guide');
     const after = await stored(page, 'game');
     assert.deepEqual([after.guide, after.state.cleared, (await stored(page, 'progress')).stars], [null, 1, 1]);
 
@@ -241,11 +269,11 @@ test('průvodce dovede nového hráče až k odměně, i po zavření stránky, 
     await menu(page, 'Jak se hraje');
     await click(page, 'Hrát s průvodcem');
     await page.locator('#guide').waitFor();
-  }, '?seed=7');
+  }, '?seed=7', { rate: 6 });
 });
 
 test('průvodce funguje i dotykem, v malém okně a anglicky', async () => {
-  await play(slow, async (page) => {
+  await play(third, async (page) => {
     await menu(page, 'New game');
     await page.locator('#guide').waitFor();
     await follow(page, /Choose your reward/, (x, y) => page.touchscreen.tap(x, y));
@@ -255,19 +283,19 @@ test('průvodce funguje i dotykem, v malém okně a anglicky', async () => {
       const b = (await page.locator(what).boundingBox())!;
       assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.width <= 800 && b.y + b.height <= 600, `${what} ${JSON.stringify(b)}`);
     }
-  }, '?seed=3', { locale: 'en-US', viewport: { width: 800, height: 600 }, hasTouch: true });
+  }, '?seed=3', { locale: 'en-US', viewport: { width: 800, height: 600 }, hasTouch: true, rate: 6 });
 });
 
 test('přeskočený průvodce se sám znovu nespustí, dokud hráč nesmaže postup', async () => {
   await play({}, async (page) => {
     await menu(page, 'Nová hra');
     await click(page, 'Přeskočit průvodce');
-    await page.locator('#guide').waitFor({ state: 'detached' });
+    await gone(page, '#guide');
     await page.keyboard.press('Escape');
     await menu(page, 'Nová hra');
     await playing(page);
     await hand(page, 5);
-    assert.equal(await page.locator('#guide').count(), 0);
+    await gone(page, '#guide');
     await page.keyboard.press('Escape');
     await menu(page, 'Nastavení');
     await click(page, 'Smazat postup');
@@ -355,8 +383,8 @@ test('výzva nechá rozehranou hru počkat, nedá za sebe hvězdičky a po proh�
     await playing(page);
     await page.locator('#wave-title', { hasText: 'z 10' }).waitFor();
     await page.keyboard.press('Space');
-    await page.waitForFunction((t) => JSON.parse(localStorage.getItem('tlapkov.game')!).state.time > t, samples.battle.time);
-  });
+    await later(page, samples.battle.time);
+  }, '', { rate: 8 });
 });
 
 test('vyhraná hra počká na výzvu, výhra se nezapočítá dvakrát a pak jde bránit dál', async () => {
@@ -382,7 +410,7 @@ test('vyhraná hra počká na výzvu, výhra se nezapočítá dvakrát a pak jde
     assert.deepEqual((await stored(page, 'history')).map((g: { result: string }) => g.result).slice(0, 2), ['lost', 'won']);
     await click(page, 'Bránit dál');
     await page.locator('#modal .pick').first().waitFor();
-  });
+  }, '', { rate: 8 });
 });
 
 test('hra s průvodcem počká na výzvu a průvodce v ní pokračuje', async () => {
@@ -395,7 +423,7 @@ test('hra s průvodcem počká na výzvu a průvodce v ní pokračuje', async ()
     await click(page, 'Začít výzvu');
     await playing(page);
     await hand(page, 5);
-    assert.equal(await page.locator('#guide').count(), 0, 've výzvě průvodce není');
+    await gone(page, '#guide'); // ve výzvě průvodce není
     await page.keyboard.press('Escape');
     await menu(page, 'Zpět k odložené hře');
     await menu(page, 'Pokračovat');
@@ -481,11 +509,11 @@ for (const name of ['battle', 'fort', 'boss']) {
       }
       await playing(page);
       await page.keyboard.press('Space');
-      await page.waitForFunction((t) => JSON.parse(localStorage.getItem('tlapkov.game')!).state.time > t + 4, samples[name].time);
+      await later(page, samples[name].time + 4);
       assert.ok(await colors(page) > 50);
       await page.keyboard.press('Escape');
       await page.locator('.menu').waitFor();
-    });
+    }, '', { rate: 4 });
   });
 }
 
@@ -496,8 +524,9 @@ for (const [name, title, won] of [['nearWin', 'Tlapkov je zachráněný!', 1], [
       await playing(page);
       await page.keyboard.press('Space');
       if (won) {
-        await page.locator('#modal.wait').waitFor({ state: 'attached' });
-        assert.equal(await page.locator('#finale').count(), 0, 'konfety počkají na konec bosse');
+        // Obojí v jednom snímku, okno čeká jen chvíli.
+        const early = await page.waitForFunction(() => document.querySelector('#modal.wait') && { finale: !!document.querySelector('#finale') });
+        assert.deepEqual(await early.jsonValue(), { finale: false }, 'konfety počkají na konec bosse');
       }
       await page.locator('#modal h1', { hasText: title }).waitFor();
       await page.locator('#finale').waitFor();
@@ -543,10 +572,15 @@ test('nekonečný režim: odměna počká na konec bosse a naslepo ji vybrat nej
     await menu(page, 'Pokračovat');
     await playing(page);
     await page.keyboard.press('Space');
-    const modal = page.locator('#modal');
-    await page.waitForFunction(() => document.querySelector('#modal')!.textContent!.includes('13'));
-    assert.equal(await modal.isVisible(), false);
-    await page.keyboard.press('Digit1');
+    // Klávesa přijde ve stejném snímku, ve kterém je okno ještě schované.
+    const blind = await page.waitForFunction(() => {
+      const modal = document.querySelector<HTMLElement>('#modal')!;
+      if (!modal.textContent!.includes('Vlna 13 odražená')) return null;
+      const seen = modal.getClientRects().length > 0;
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit1', key: '1', bubbles: true }));
+      return { seen };
+    });
+    assert.deepEqual(await blind.jsonValue(), { seen: false });
     await page.locator('#modal h2', { hasText: 'Vlna 13 odražená' }).waitFor();
     await page.keyboard.press('Digit1');
     await page.waitForFunction(() => !document.querySelector('#modal')!.textContent!.includes('Vlna 13 odražená'));
@@ -575,11 +609,10 @@ test('po výhře jde bránit dál a výhra se započítá jen jednou', async () 
     await click(page, 'Bránit dál');
     await page.locator('#modal .pick').first().waitFor(); // okno po výhře se vymění až v dalším snímku
     for (let i = 0; i < 6 && await page.locator('#modal').isVisible(); i++) {
-      const was = await page.locator('#modal').innerHTML();
+      const { state } = await stored(page, 'game');
       await page.locator('#modal .pick').first().click();
-      const up = await upgrade(page);
-      if (await up.count()) await up.click();
-      await page.waitForFunction((html) => document.querySelector('#modal')!.innerHTML !== html, was);
+      if (state.choice.kind === 'improve') await (await upgrade(page)).click();
+      await chosen(page, state);
     }
     await playing(page);
     await page.locator('#wave-title', { hasText: /^Vlna.11$/ }).waitFor();
@@ -615,13 +648,13 @@ test('po výhře jde bránit dál a výhra se započítá jen jednou', async () 
 
 const phone = { viewport: { width: 780, height: 320 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 
-/** Prst na obrazovce: přiloží, podrží, posune přes další body a zvedne. */
-async function finger(page: Page, path: [number, number][], hold = 0): Promise<void> {
+/** Prst na obrazovce: přiloží, podrží, posune přes další body a zvedne. Drží, dokud neplatí `hold`. */
+async function finger(page: Page, path: [number, number][], hold?: () => Promise<unknown>): Promise<void> {
   const cdp = await page.context().newCDPSession(page);
   const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', at?: [number, number]) =>
     cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [{ x: at[0], y: at[1] }] : [] });
   await send('touchStart', path[0]);
-  if (hold) await page.waitForTimeout(hold);
+  await hold?.();
   for (const at of path.slice(1)) {
     await send('touchMove', at);
     await page.waitForTimeout(40); // po okamžitém tahu by Chrome čekal setrvačnost a další klepnutí zahodil
@@ -655,17 +688,14 @@ test('telefon: hra jde ovládat jen prstem a podržení vysvětluje', async () =
     // Podržená karta se jen zvětší.
     const job = await middle(page, '#hand .card', 'Brigáda');
     const before = await gold(page);
-    const held = finger(page, [job], 900);
-    await page.locator('#tip.peek .card.big', { hasText: 'Brigáda' }).waitFor();
-    await held;
+    await finger(page, [job], () => page.locator('#tip.peek .card.big', { hasText: 'Brigáda' }).waitFor());
     await page.locator('#tip').waitFor({ state: 'hidden' });
     assert.equal(await page.locator('#hand .card').count(), 5);
 
     // Klepnutí na ukazatel ho vysvětlí, podržené tlačítko se nezmáčkne.
     await page.locator('.stat.gold').tap();
     await page.locator('#tip', { hasText: 'Rybky.' }).waitFor();
-    await finger(page, [await middle(page, '#draw')], 600);
-    await page.locator('#tip', { hasText: 'Odhodí ruku' }).waitFor();
+    await finger(page, [await middle(page, '#draw')], () => page.locator('#tip', { hasText: 'Odhodí ruku' }).waitFor());
     assert.equal(await page.locator('#hand .card').count(), 5);
 
     await page.locator('#hand .card', { hasText: 'Brigáda' }).first().tap();
@@ -685,6 +715,7 @@ test('telefon: hra jde ovládat jen prstem a podržení vysvětluje', async () =
     await page.locator('#pause').tap();
     await page.setViewportSize({ width: 360, height: 740 });
     await page.locator('#turn').waitFor();
+    await page.locator('#banner.stay').waitFor(); // dvě otočení v jednom snímku by stránka nepoznala
     await page.setViewportSize(phone.viewport);
     await page.locator('#turn').waitFor({ state: 'hidden' });
     await page.locator('#banner.stay').waitFor();
@@ -712,7 +743,7 @@ test('telefon: okna se vejdou na šířku a tlačítka jsou pořád vidět', asy
 });
 
 test('telefon: průvodce dovede hráče k odměně a okno s ní se vejde', async () => {
-  await play(slow, async (page) => {
+  await play(third, async (page) => {
     await page.locator('.menu button', { hasText: 'Nová hra' }).tap();
     await page.locator('#guide').waitFor();
     await follow(page, /Vyber si odměnu/, (x, y) => page.touchscreen.tap(x, y));
@@ -723,5 +754,9 @@ test('telefon: průvodce dovede hráče k odměně a okno s ní se vejde', async
     }
     await page.locator('#modal .pick').first().tap();
     await page.locator('#modal .path').first().waitFor();
-  }, '?seed=7', phone);
+  }, '?seed=7', { ...phone, rate: 6 });
+});
+
+describe('hra v Chromu', { concurrency: AT_ONCE }, () => {
+  for (const [name, run] of tests) it(name, run);
 });
